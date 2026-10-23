@@ -27,6 +27,12 @@ Space handbrake
 
 Any time: Esc pause · F12 screenshot (saved to `user://`, i.e. `~/.local/share/godot/app_userdata/Hradov 91/`)
 
+## Life on the estate
+
+24 townspeople walk the pavements and footpaths and cross at zebra crossings. Six cars drive
+right-hand lanes, take turns at junctions, and stop for anyone in the road. Press E beside a
+traffic car that has stopped to pull its driver out and take it.
+
 ## Rules
 
 - **No asset files.** Textures come from `scripts/gfx/tex_gen.gd`, meshes from code. Do not add

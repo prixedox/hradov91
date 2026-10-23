@@ -81,7 +81,7 @@ func _enter_first_car(main: Node) -> Car:
 
 func test_main_has_cars_and_seat() -> void:
 	var main: Node = await _boot()
-	assert_eq(main.get_node("World/Cars").get_child_count(), main.layout.parked.size())
+	assert_eq(main.get_node("World/Cars").get_child_count(), main.layout.parked.size() + Population.TRAFFIC, "parked cars plus traffic")
 	assert_not_null(main.seat)
 	var car := await _enter_first_car(main)
 	assert_same(main.seat.car, car)
@@ -100,3 +100,13 @@ func test_pause_while_driving() -> void:
 	await wait_seconds(1.0)
 	Input.action_release("move_forward")
 	assert_gt(before.distance_to(car.global_position), 1.0, "driving resumes")
+
+
+func test_main_populated() -> void:
+	var main: Node = await _boot()
+	assert_eq(main.population.pedestrians.size(), Population.PEDESTRIANS)
+	assert_eq(main.population.traffic.size(), Population.TRAFFIC)
+	for p in main.population.pedestrians:
+		assert_gt(p.global_position.distance_to(main.layout.spawn), Population.CLEAR_OF_SPAWN - 1.0)
+	for car in main.population.traffic:
+		assert_eq(car.get_parent(), main.get_node("World/Cars"), "traffic can be carjacked")

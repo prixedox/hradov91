@@ -12,6 +12,9 @@ var player: Player
 var camera: FollowCamera
 var pause_menu: PauseMenu
 var seat: CarSeat
+var walk_graph: WalkGraph
+var lane_graph: LaneGraph
+var population: Population
 var _shots := 0
 
 
@@ -34,9 +37,13 @@ func _ready() -> void:
 	camera.yaw = PI
 	camera.follow(player)
 	camera.camera.make_current()
+	walk_graph = WalkGraph.from_layout(layout)
+	lane_graph = LaneGraph.from_layout(layout)
+	population = Population.spawn(layout, walk_graph, lane_graph, 1991, world.get_node("Cars"))
+	add_child(population)
 	seat = CarSeat.new()
 	add_child(seat)
-	seat.setup(player, camera, world.get_node("Cars"))
+	seat.setup(player, camera, world.get_node("Cars"), walk_graph)
 	var ui := CanvasLayer.new()
 	add_child(ui)
 	pause_menu = PauseMenu.new()
