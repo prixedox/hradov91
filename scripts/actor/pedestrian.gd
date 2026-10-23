@@ -90,7 +90,8 @@ func _physics_process(delta: float) -> void:
 		return
 	var wish := _wish_dir()
 	var gait := FootMotor.Gait.RUN if brain.is_fleeing() else FootMotor.Gait.WALK
-	if wish != Vector3.ZERO and _blocked(wish):
+	# Someone fleeing shoulders past and slides along obstacles instead of waiting.
+	if wish != Vector3.ZERO and not brain.is_fleeing() and _blocked(wish):
 		brain.blocked(delta)
 		wish = Vector3.ZERO
 	else:

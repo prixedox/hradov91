@@ -5,6 +5,7 @@ extends Node
 
 signal entered(car: Car)
 signal exited(car: Car)
+signal carjacked(car: Car, driver: Pedestrian)
 
 const ENTER_REACH := 2.0
 const MAX_ENTER_SPEED := 2.0
@@ -18,12 +19,15 @@ var car: Car
 var _player: Player
 var _camera: FollowCamera
 var _cars: Node3D
+var _walk: WalkGraph
 
 
-func setup(player: Player, camera: FollowCamera, cars: Node3D) -> void:
+## `walk_graph` lets carjacked drivers walk off; without it they simply vanish.
+func setup(player: Player, camera: FollowCamera, cars: Node3D, walk_graph: WalkGraph = null) -> void:
 	_player = player
 	_camera = camera
 	_cars = cars
+	_walk = walk_graph
 
 
 func use() -> void:
@@ -60,19 +64,39 @@ func _try_enter() -> void:
 	if best == null:
 		return
 	car = best
-	car.occupied = true
 	_player.set_driving(true)
+	if car.has_meta("traffic"):
+		_carjack(car)
+	car.occupied = true
 	_camera.follow(car)
 	_camera.set_profile(CHASE_HEIGHT, CHASE_ARM)
 	_camera.auto_align = true
 	entered.emit(car)
 
 
+## The traffic driver is pulled out and runs off; the player takes the wheel.
+func _carjack(taken: Car) -> void:
+	var driver: TrafficDriver = taken.get_node_or_null("TrafficDriver")
+	if driver:
+		driver.queue_free()
+	taken.remove_meta("traffic")
+	if _walk == null:
+		return
+	for spot in _exit_spots(taken):
+		if _is_free(taken, spot):
+			var ped := Pedestrian.spawn(_walk, _walk.nearest(Vector2(spot.x, spot.z)), taken.get_instance_id())
+			_cars.get_parent().add_child(ped)
+			ped.global_position = spot + Vector3.UP * 0.02
+			ped.flee_from(_player.global_position)
+			carjacked.emit(taken, ped)
+			return
+
+
 func _try_exit() -> void:
 	if car.linear_velocity.length() > MAX_ENTER_SPEED:
 		return
-	for spot in _exit_spots():
-		if _is_free(spot):
+	for spot in _exit_spots(car):
+		if _is_free(car, spot):
 			var left := car
 			car.set_controls(0, 0, 0, false)
 			car.occupied = false
@@ -88,19 +112,19 @@ func _try_exit() -> void:
 
 ## Where the player can stand after getting out, in order of preference: driver's door,
 ## passenger door, past the bonnet, past the boot, and the roof so a boxed-in car never traps.
-func _exit_spots() -> Array[Vector3]:
-	var body: Vector3 = car.spec.body
+func _exit_spots(from: Car) -> Array[Vector3]:
+	var body: Vector3 = from.spec.body
 	var ground: Array[Vector3] = [
-		car.door_point(Car.LEFT),
-		car.door_point(Car.RIGHT),
-		car.global_transform * Vector3(0, 0, -body.z / 2.0 - EXIT_END_GAP),
-		car.global_transform * Vector3(0, 0, body.z / 2.0 + EXIT_END_GAP),
+		from.door_point(Car.LEFT),
+		from.door_point(Car.RIGHT),
+		from.global_transform * Vector3(0, 0, -body.z / 2.0 - EXIT_END_GAP),
+		from.global_transform * Vector3(0, 0, body.z / 2.0 + EXIT_END_GAP),
 	]
 	var spots: Array[Vector3] = []
 	for p in ground:
 		spots.append(_floor_under(p))
-	var roof_y: float = CarBuilder.CLEARANCE + body.y + car.spec.cabin.y + 0.1
-	spots.append(car.global_transform * Vector3(0, roof_y, car.spec.cabin_offset))
+	var roof_y: float = CarBuilder.CLEARANCE + body.y + from.spec.cabin.y + 0.1
+	spots.append(from.global_transform * Vector3(0, roof_y, from.spec.cabin_offset))
 	return spots
 
 
@@ -113,7 +137,7 @@ func _floor_under(p: Vector3) -> Vector3:
 
 
 ## True when a standing player fits with their feet at `spot`, clear of the world and other cars.
-func _is_free(spot: Vector3) -> bool:
+func _is_free(from: Car, spot: Vector3) -> bool:
 	var capsule := CapsuleShape3D.new()
 	capsule.height = Player.HEIGHT
 	capsule.radius = Player.RADIUS
@@ -121,7 +145,7 @@ func _is_free(spot: Vector3) -> bool:
 	q.shape = capsule
 	q.transform = Transform3D(Basis.IDENTITY, spot + Vector3.UP * (0.05 + Player.HEIGHT / 2.0))
 	q.collision_mask = Layers.WORLD | Layers.VEHICLES
-	q.exclude = [car.get_rid()]
+	q.exclude = [from.get_rid()]
 	return _player.get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
 
 
