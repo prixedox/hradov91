@@ -12,9 +12,14 @@ const PASS_RADIUS := 4.0
 
 var graph: LaneGraph
 var lane: int
+## Cruise speed on open road; police drive faster than traffic.
+var cruise := CRUISE
+var junction_speed := JUNCTION
 
 var _index := 1
 var _rng := RandomNumberGenerator.new()
+## Lanes still to drive, in order, before random turns resume.
+var _route := PackedInt32Array()
 
 
 func _init(lane_graph: LaneGraph, start_lane: int, seed: int) -> void:
@@ -34,7 +39,12 @@ func steer_point(pos: Vector2, lookahead: float) -> Vector2:
 
 func target_speed(pos: Vector2) -> float:
 	var pts: PackedVector2Array = graph.lanes[lane].points
-	return JUNCTION if pos.distance_to(pts[pts.size() - 1]) < SLOW_WITHIN else CRUISE
+	return junction_speed if pos.distance_to(pts[pts.size() - 1]) < SLOW_WITHIN else cruise
+
+
+## Follow `lanes` (starting with the current lane) instead of turning at random.
+func set_route(lanes: PackedInt32Array) -> void:
+	_route = lanes.slice(1) if not lanes.is_empty() and lanes[0] == lane else lanes
 
 
 func _advance(pos: Vector2) -> void:
@@ -44,5 +54,10 @@ func _advance(pos: Vector2) -> void:
 		_index += 1
 	if _index >= pts.size():
 		var options: PackedInt32Array = graph.next[lane]
-		lane = options[_rng.randi() % options.size()]
+		if not _route.is_empty() and _route[0] in options:
+			lane = _route[0]
+			_route = _route.slice(1)
+		else:
+			_route = PackedInt32Array()
+			lane = options[_rng.randi() % options.size()]
 		_index = 1

@@ -46,3 +46,15 @@ func test_every_lane_reaches_every_point() -> void:
 		var route := LaneRoute.find(graph, from, to)
 		assert_eq(route[0], from)
 		assert_eq(route[-1], graph.nearest_lane(to))
+
+
+func test_route_takes_the_short_way() -> void:
+	# From the north ring heading east, to a point just west along the north ring:
+	# going round the whole estate is far longer than any route via the junctions.
+	var start := graph.nearest_lane(Vector2(300, 22.25))
+	var route := LaneRoute.find(graph, start, Vector2(380, 380))
+	var total := 0.0
+	for lane in route:
+		var pts: PackedVector2Array = graph.lanes[lane].points
+		total += pts[0].distance_to(pts[pts.size() - 1])
+	assert_lt(total, 900.0, "no detour round the whole ring")
