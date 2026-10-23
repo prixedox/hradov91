@@ -41,6 +41,14 @@ func launch(velocity: Vector3) -> void:
 	_prev_velocity = velocity
 
 
+## A 25-damage pistol round costs a car 4 health.
+const BULLET_SHARE := 0.16
+
+
+func take_damage(amount: float, _from: Node3D) -> void:
+	damage.hit(amount * BULLET_SHARE)
+
+
 func forward_speed() -> float:
 	return linear_velocity.dot(-global_basis.z)
 

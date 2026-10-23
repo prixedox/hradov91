@@ -10,6 +10,7 @@ const STEP_HEIGHT := 0.35
 const TURN_RATE := 12.0
 
 @export var camera_yaw_source: Node3D
+var health := Health.new()
 
 var _input_enabled := true
 var _body: BodyMesh
@@ -32,6 +33,10 @@ func _init() -> void:
 	add_child(shape)
 	_body = BodyMesh.build(0)
 	add_child(_body)
+
+
+func take_damage(amount: float, _from: Node3D) -> void:
+	health.damage(amount)
 
 
 func set_input_enabled(on: bool) -> void:

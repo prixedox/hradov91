@@ -13,6 +13,7 @@ const HIT_RADIUS := 0.55
 const TURN_RATE := 8.0
 
 var brain: PedBrain
+var health := Health.new()
 
 var _body: BodyMesh
 var _down_s := 0.0
@@ -46,6 +47,10 @@ func _init() -> void:
 	probe.radius = HIT_RADIUS
 	_hit_probe.shape = probe
 	_hit_probe.collision_mask = Layers.VEHICLES
+
+
+func take_damage(amount: float, _from: Node3D) -> void:
+	health.damage(amount)
 
 
 func is_down() -> bool:
