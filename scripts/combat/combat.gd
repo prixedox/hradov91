@@ -20,9 +20,14 @@ static func melee_hits(world: World3D, origin: Vector3, forward: Vector3, reach:
 	q.collision_mask = Layers.BODIES
 	q.exclude = exclude
 	var out: Array[Node3D] = []
+	var eye := origin + Vector3.UP * CHEST_HEIGHT
 	for hit in world.direct_space_state.intersect_shape(q, 8):
 		var body := hit.collider as Node3D
-		if body and body.has_method("take_damage") and not body in out:
+		if body == null or not body.has_method("take_damage") or body in out:
+			continue
+		# No punching through walls: the target's chest must be in plain sight.
+		var los := PhysicsRayQueryParameters3D.create(eye, body.global_position + Vector3.UP * CHEST_HEIGHT, Layers.WORLD)
+		if world.direct_space_state.intersect_ray(los).is_empty():
 			out.append(body)
 	return out
 

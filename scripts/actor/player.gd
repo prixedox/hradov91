@@ -91,6 +91,19 @@ func facing() -> Vector3:
 	return -_body.global_basis.z
 
 
+## Where the gun's barrel is, turned with the body.
+const MUZZLE_OFFSET := Vector3(0.3, 1.4, -0.3)
+const CHEST := Vector3(0, 1.4, 0)
+
+
+func muzzle() -> Vector3:
+	return global_position + _body.global_basis * MUZZLE_OFFSET
+
+
+func chest() -> Vector3:
+	return global_position + CHEST
+
+
 func right_hand() -> Node3D:
 	return _body.right_hand()
 

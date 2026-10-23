@@ -133,3 +133,51 @@ func test_aim_switches_camera_profile() -> void:
 	await wait_physics_frames(3)
 	assert_false(_arsenal.aiming)
 	assert_almost_eq(_cam.target_height, FollowCamera.TARGET_HEIGHT, 0.001)
+
+
+func _wall(center: Vector3, size: Vector3) -> void:
+	var wall := StaticBody3D.new()
+	wall.collision_layer = Layers.WORLD
+	MeshKit.add_box_shape(wall, size, Vector3(0, -size.y / 2.0, 0))
+	add_child_autofree(wall)
+	wall.global_position = center
+
+
+func test_muzzle_follows_facing() -> void:
+	_cam.yaw = PI
+	Input.action_press("aim")
+	await wait_physics_frames(5)
+	assert_gt(_player.muzzle().z, _player.global_position.z, "facing south, the gun is south of the player")
+
+
+func test_muzzle_inside_a_corner_does_not_shoot_through() -> void:
+	var ped := await _dummy(Vector3(250, 0.05, 222))
+	_arsenal.give(&"pistol", 12)
+	_arsenal.select(&"pistol")
+	await _aim_camera_at(ped.global_position + Vector3.UP * 1.2)
+	_wall(_player.muzzle(), Vector3(0.5, 0.5, 0.5))
+	await wait_physics_frames(2)
+	await _pull_trigger()
+	assert_eq(ped.health.hp, 100.0, "the box around the muzzle stops the shot")
+
+
+func test_bat_does_not_hit_through_a_wall() -> void:
+	_arsenal.give(&"bat")
+	_arsenal.select(&"bat")
+	var ped := await _dummy(Vector3(250, 0.05, 228.8))
+	_wall(Vector3(250, 1.5, 229.45), Vector3(2, 3, 0.15))
+	await wait_physics_frames(2)
+	await _pull_trigger()
+	assert_eq(ped.health.hp, 100.0)
+
+
+func test_shot_never_goes_backwards_into_someone_behind() -> void:
+	var behind := await _dummy(Vector3(250, 0.05, 231.3))
+	var ahead := await _dummy(Vector3(250, 0.05, 215))
+	_arsenal.give(&"pistol", 12)
+	_arsenal.select(&"pistol")
+	await _aim_camera_at(ahead.global_position + Vector3.UP * 1.2)
+	behind.global_position = _cam.camera.global_position.lerp(_player.global_position, 0.5) * Vector3(1, 0, 1) + Vector3(0, 0.05, 0)
+	await wait_physics_frames(2)
+	await _pull_trigger()
+	assert_eq(behind.health.hp, 100.0, "nobody behind the player is hit")

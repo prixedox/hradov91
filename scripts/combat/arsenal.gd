@@ -8,7 +8,6 @@ signal noise(at: Vector3, radius: float)
 signal changed
 
 const GUNSHOT_RADIUS := 25.0
-const MUZZLE_OFFSET := Vector3(0.3, 1.4, -0.3)
 const FLASH_S := 0.05
 const TRACER_S := 0.06
 
@@ -113,8 +112,10 @@ func _set_aim(on: bool) -> void:
 	if on == aiming:
 		return
 	aiming = on
-	_camera.set_aim(on)
 	_player.set_aiming(on)
+	# In a car the camera belongs to the chase view; leave it alone.
+	if not _player.is_driving():
+		_camera.set_aim(on)
 
 
 func _attack() -> void:
@@ -126,7 +127,7 @@ func _attack() -> void:
 			target.take_damage(spec.damage, _player)
 		fired.emit(current, {hit = hits[0] if not hits.is_empty() else null})
 		return
-	var muzzle := _player.global_transform * MUZZLE_OFFSET
+	var muzzle := _safe_muzzle(exclude)
 	var aim_point := _crosshair_point(spec.range, exclude)
 	var dir := _spread((aim_point - muzzle).normalized(), spec)
 	var result := Combat.shoot(_player.get_world_3d(), muzzle, muzzle + dir * spec.range, exclude)
@@ -138,11 +139,22 @@ func _attack() -> void:
 	noise.emit(muzzle, GUNSHOT_RADIUS)
 
 
-## Where the crosshair (screen centre) points, out to `reach`.
+## The gun's muzzle, or the chest when the muzzle pokes into a wall or a car:
+## a ray starting inside a shape does not see that shape and would pass through it.
+func _safe_muzzle(exclude: Array[RID]) -> Vector3:
+	var chest := _player.chest()
+	var muzzle := _player.muzzle()
+	var r := Combat.shoot(_player.get_world_3d(), chest, muzzle, exclude)
+	return chest if r.point.distance_to(muzzle) > 0.001 else muzzle
+
+
+## Where the crosshair (screen centre) points, out to `reach`. The ray starts level
+## with the player, so nothing between the camera and the player becomes the target.
 func _crosshair_point(reach: float, exclude: Array[RID]) -> Vector3:
 	var cam := _camera.camera
-	var from := cam.global_position
-	var to := from - cam.global_basis.z * reach
+	var forward := -cam.global_basis.z
+	var from := cam.global_position + forward * maxf((_player.chest() - cam.global_position).dot(forward), 0.0)
+	var to := from + forward * reach
 	var r := Combat.shoot(_player.get_world_3d(), from, to, exclude)
 	return r.point
 

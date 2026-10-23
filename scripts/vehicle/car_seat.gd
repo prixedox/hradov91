@@ -31,6 +31,8 @@ func setup(player: Player, camera: FollowCamera, cars: Node3D, walk_graph: WalkG
 
 
 func use() -> void:
+	if _player.health.is_dead():
+		return
 	if car:
 		_try_exit()
 	else:
@@ -38,6 +40,11 @@ func use() -> void:
 
 
 func _physics_process(_delta: float) -> void:
+	if _player.health.is_dead():
+		# A dead driver's foot comes off the pedal and the handbrake goes on.
+		if car:
+			car.set_controls(0, 0, 0, true)
+		return
 	if Input.is_action_just_pressed("use"):
 		use()
 	if car == null:

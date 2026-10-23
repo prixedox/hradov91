@@ -82,3 +82,52 @@ func test_dead_player_cannot_move() -> void:
 	await wait_seconds(1.0)
 	Input.action_release("move_forward")
 	assert_lt(_flat(at).distance_to(_flat(main.player.global_position)), 0.1)
+
+
+func test_dead_player_cannot_take_a_car() -> void:
+	var main: Node = await _boot()
+	var car: Car = main.get_node("World/Cars").get_child(0)
+	main.player.teleport(car.door_point(Car.LEFT) + Vector3.UP * 0.1)
+	await wait_physics_frames(5)
+	main.player.take_damage(500.0, null)
+	main.seat.use()
+	assert_null(main.seat.car, "the dead do not drive")
+
+
+func test_dying_with_throttle_held_stops_the_car() -> void:
+	var main: Node = await _boot()
+	var car: Car = main.get_node("World/Cars").get_child(0)
+	main.player.teleport(car.door_point(Car.LEFT) + Vector3.UP * 0.1)
+	await wait_physics_frames(5)
+	main.seat.use()
+	var at := car.global_position
+	Input.action_press("move_forward")
+	main.player.take_damage(500.0, null)
+	await wait_seconds(Main.RESPAWN_DELAY - 0.2)
+	Input.action_release("move_forward")
+	assert_lt(at.distance_to(car.global_position), 1.0, "a dead driver's foot is off the pedal")
+
+
+func test_entering_a_car_while_aiming_uses_the_chase_camera() -> void:
+	var main: Node = await _boot()
+	var car: Car = main.get_node("World/Cars").get_child(0)
+	main.player.teleport(car.door_point(Car.LEFT) + Vector3.UP * 0.1)
+	await wait_physics_frames(5)
+	Input.action_press("aim")
+	await wait_physics_frames(3)
+	main.seat.use()
+	await wait_physics_frames(3)
+	assert_almost_eq(main.camera.target_height, CarSeat.CHASE_HEIGHT, 0.001)
+	Input.action_release("aim")
+	await wait_physics_frames(3)
+	assert_almost_eq(main.camera.target_height, CarSeat.CHASE_HEIGHT, 0.001, "still the chase view after letting go of aim")
+
+
+func test_killed_townspeople_are_replaced_out_of_sight() -> void:
+	var main: Node = await _boot()
+	var victim: Pedestrian = main.population.pedestrians[0]
+	victim.take_damage(500.0, main.player)
+	await wait_seconds(Pedestrian.CORPSE_TIME + 1.0)
+	assert_eq(main.population.pedestrians.size(), Population.PEDESTRIANS)
+	var newest: Pedestrian = main.population.pedestrians[-1]
+	assert_gt(newest.global_position.distance_to(main.player.global_position), Population.REFILL_CLEAR_OF - 1.0)
