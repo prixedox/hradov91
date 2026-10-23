@@ -7,6 +7,7 @@ const CROSS := 8.0
 var _player: Player
 var _arsenal: Arsenal
 var _wallet: Wallet
+var _wanted: Wanted
 var _label := Label.new()
 var _cross := Control.new()
 
@@ -26,10 +27,11 @@ func _init() -> void:
 	add_child(_cross)
 
 
-func setup(player: Player, arsenal: Arsenal, wallet: Wallet) -> void:
+func setup(player: Player, arsenal: Arsenal, wallet: Wallet, wanted: Wanted = null) -> void:
 	_player = player
 	_arsenal = arsenal
 	_wallet = wallet
+	_wanted = wanted
 
 
 func status_text() -> String:
@@ -39,8 +41,9 @@ func status_text() -> String:
 		ammo = "  %d/%d" % [weapon.ammo_in_mag, weapon.reserve]
 		if weapon.is_reloading():
 			ammo += " (nabíjí)"
-	return "Zdraví %d   Vesta %d   |   %s%s   |   %d Kčs" % [
-		ceili(_player.health.hp), ceili(_player.health.armour), weapon.spec.name, ammo, _wallet.money]
+	var stars := "   %s" % "★".repeat(_wanted.stars) if _wanted and _wanted.stars > 0 else ""
+	return "Zdraví %d   Vesta %d   |   %s%s   |   %d Kčs%s" % [
+		ceili(_player.health.hp), ceili(_player.health.armour), weapon.spec.name, ammo, _wallet.money, stars]
 
 
 func _process(_delta: float) -> void:
