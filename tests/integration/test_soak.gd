@@ -23,8 +23,8 @@ func test_ten_minute_soak() -> void:
 				return
 		for car in pop.traffic:
 			var driver: TrafficDriver = car.get_node_or_null("TrafficDriver")
-			if driver and driver.stuck_s > 30.0:
-				fail_test("traffic %s stuck for %.0f s at %s (%d s in)" % [car.name, driver.stuck_s, car.global_position, second])
+			if driver and driver.standstill_s > 30.0:
+				fail_test("traffic %s standing still for %.0f s at %s (%d s in), blocked by %s" % [car.name, driver.standstill_s, car.global_position, second, driver.blocked_by])
 				return
 	var walked := 0
 	for i in pop.pedestrians.size():

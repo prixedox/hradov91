@@ -13,7 +13,8 @@ var traffic: Array[Car] = []
 var junction_locks := JunctionLocks.new()
 
 
-static func spawn(layout: EstateLayout, walk: WalkGraph, lanes: LaneGraph, seed: int, cars: Node3D) -> Population:
+## `player` keeps stuck traffic from being recycled where it can be seen.
+static func spawn(layout: EstateLayout, walk: WalkGraph, lanes: LaneGraph, seed: int, cars: Node3D, player: Node3D) -> Population:
 	var pop := Population.new()
 	pop.name = "Population"
 	var rng := RandomNumberGenerator.new()
@@ -47,7 +48,7 @@ static func spawn(layout: EstateLayout, walk: WalkGraph, lanes: LaneGraph, seed:
 		car.position = Vector3(at.x, WorldBuilder.PARKED_DROP, at.y)
 		car.rotation.y = atan2(-info.dir.x, -info.dir.y)
 		cars.add_child(car)
-		TrafficDriver.attach(car, lanes, lane, rng.randi(), pop.junction_locks)
+		TrafficDriver.attach(car, lanes, lane, rng.randi(), pop.junction_locks).keep_clear_of = player
 		pop.traffic.append(car)
 		placed.append(at)
 	return pop

@@ -113,3 +113,111 @@ func test_four_way_standoff_clears() -> void:
 	await wait_seconds(30.0)
 	for k in cars.size():
 		assert_gt(starts[k].distance_to(cars[k].global_position), 35.0, "car %d got through the junction" % k)
+
+
+## An empty car standing in `lane`, `ahead` metres past `back`-from-the-end, optionally facing the traffic.
+func _abandoned(lane: int, back: float, facing_traffic: bool) -> Car:
+	var info: Dictionary = _lanes.lanes[lane]
+	var pts: PackedVector2Array = info.points
+	var at: Vector2 = pts[pts.size() - 1] - info.dir * back
+	var car := CarBuilder.build(&"dvoutaktka", 7)
+	add_child_autofree(car)
+	car.global_position = Vector3(at.x, 0.3, at.y)
+	var d: Vector2 = -info.dir if facing_traffic else info.dir
+	car.rotation.y = atan2(-d.x, -d.y)
+	return car
+
+
+func _passes(facing: bool) -> void:
+	var lane := _long_lane()
+	var info: Dictionary = _lanes.lanes[lane]
+	var traffic := _traffic(lane, 150.0)
+	var empty := _abandoned(lane, 110.0, facing)
+	await wait_seconds(1.0)
+	var parked_at := empty.global_position
+	await wait_seconds(30.0)
+	var past: float = (_flat(traffic.global_position) - _flat(parked_at)).dot(info.dir)
+	var pushed := parked_at.distance_to(empty.global_position)
+	assert_lt(pushed, 1.0, "traffic did not shove the empty car (moved %.1f m)" % pushed)
+	assert_gt(past, 10.0, "traffic got past the empty car")
+
+
+func test_passes_abandoned_car() -> void:
+	await _passes(false)
+
+
+func test_does_not_ram_car_facing_it() -> void:
+	await _passes(true)
+
+
+func test_wrecked_lock_holder_does_not_freeze_junction() -> void:
+	var junction := Vector2(200, 200)
+	var incoming: Array[int] = []
+	for i in _lanes.lanes.size():
+		var pts: PackedVector2Array = _lanes.lanes[i].points
+		if pts[pts.size() - 1].distance_to(junction) < 8.0:
+			incoming.append(i)
+	var cars: Array[Car] = []
+	for k in incoming.size():
+		cars.append(_traffic(incoming[k], 20.0, k + 1))
+	var holder: Car = null
+	for tick in 60 * 15:
+		await wait_physics_frames(1)
+		for c in cars:
+			var d: TrafficDriver = c.get_node("TrafficDriver")
+			if d.holding >= 0 and _flat(c.global_position).distance_to(junction) < 6.0:
+				holder = c
+		if holder:
+			break
+	assert_not_null(holder, "someone entered the junction")
+	if holder == null:
+		return
+	holder.damage.wreck()
+	var starts: Array[Vector3] = []
+	for c in cars:
+		starts.append(c.global_position)
+	await wait_seconds(40.0)
+	for k in cars.size():
+		if cars[k] != holder:
+			assert_gt(starts[k].distance_to(cars[k].global_position), 25.0, "car %d got through past the wreck" % k)
+
+
+func _crate_ahead(lane: int, back: float) -> void:
+	var info: Dictionary = _lanes.lanes[lane]
+	var pts: PackedVector2Array = info.points
+	var at: Vector2 = pts[pts.size() - 1] - info.dir * back
+	var crate := CharacterBody3D.new()
+	crate.collision_layer = Layers.BODIES
+	MeshKit.add_box_shape(crate, Vector3(2.5, 1.2, 1.5), Vector3.ZERO)
+	add_child_autofree(crate)
+	crate.global_position = Vector3(at.x, 0.0, at.y)
+
+
+func test_stuck_traffic_respawns_away_from_player() -> void:
+	var lane := _long_lane()
+	var car := _traffic(lane, 150.0)
+	_crate_ahead(lane, 120.0)
+	var watcher := Node3D.new()
+	add_child_autofree(watcher)
+	watcher.global_position = Vector3(0, 0, 0)
+	car.get_node("TrafficDriver").keep_clear_of = watcher
+	await wait_seconds(8.0)
+	var stuck_at := car.global_position
+	await wait_seconds(TrafficDriver.RESPAWN_AFTER + 5.0)
+	assert_gt(stuck_at.distance_to(car.global_position), 30.0, "moved on to another lane")
+	assert_gt(car.global_position.distance_to(watcher.global_position), TrafficDriver.RESPAWN_CLEAR_OF)
+	assert_lt(car.global_basis.y.angle_to(Vector3.UP), 0.2, "upright after the move")
+
+
+func test_stuck_traffic_near_player_stays() -> void:
+	var lane := _long_lane()
+	var car := _traffic(lane, 150.0)
+	_crate_ahead(lane, 120.0)
+	var watcher := Node3D.new()
+	add_child_autofree(watcher)
+	car.get_node("TrafficDriver").keep_clear_of = watcher
+	await wait_seconds(8.0)
+	var stuck_at := car.global_position
+	watcher.global_position = stuck_at + Vector3(10, 0, 0)
+	await wait_seconds(TrafficDriver.RESPAWN_AFTER + 5.0)
+	assert_lt(stuck_at.distance_to(car.global_position), 3.0, "no teleporting in front of the player")

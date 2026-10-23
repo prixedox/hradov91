@@ -110,3 +110,9 @@ func test_main_populated() -> void:
 		assert_gt(p.global_position.distance_to(main.layout.spawn), Population.CLEAR_OF_SPAWN - 1.0)
 	for car in main.population.traffic:
 		assert_eq(car.get_parent(), main.get_node("World/Cars"), "traffic can be carjacked")
+
+
+func test_traffic_keeps_clear_of_player() -> void:
+	var main: Node = await _boot()
+	for car in main.population.traffic:
+		assert_same(car.get_node("TrafficDriver").keep_clear_of, main.player)

@@ -39,7 +39,7 @@ func _ready() -> void:
 	camera.camera.make_current()
 	walk_graph = WalkGraph.from_layout(layout)
 	lane_graph = LaneGraph.from_layout(layout)
-	population = Population.spawn(layout, walk_graph, lane_graph, 1991, world.get_node("Cars"))
+	population = Population.spawn(layout, walk_graph, lane_graph, 1991, world.get_node("Cars"), player)
 	add_child(population)
 	seat = CarSeat.new()
 	add_child(seat)
