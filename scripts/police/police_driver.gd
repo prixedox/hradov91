@@ -11,6 +11,10 @@ const LOOKAHEAD := 8.0
 const PURSUIT_RANGE := 60.0
 const STOP_AT := 9.0
 const ARRIVED_WITHIN := 10.0
+## Stopped this long within GOOD_ENOUGH (a lamp post, a parked car in the way): the
+## officers get out and run the rest.
+const STALLED_S := 1.0
+const GOOD_ENOUGH := 25.0
 const REROUTE_S := 3.0
 
 var brain: TrafficBrain
@@ -20,6 +24,7 @@ var target: Player
 var arrived := false
 
 var _reroute_s := 0.0
+var _stalled_s := 0.0
 
 
 static func attach(police_car: Car, graph: LaneGraph, lane: int, player: Player) -> PoliceDriver:
@@ -66,7 +71,9 @@ func _physics_process(delta: float) -> void:
 				_reroute_s = REROUTE_S
 				brain.set_route(LaneRoute.find(brain.graph, brain.lane, goal))
 		var speed := absf(car.forward_speed())
-		if not arrived and not target.is_driving() and dist <= ARRIVED_WITHIN and speed < 0.5:
+		_stalled_s = _stalled_s + delta if speed < 0.5 and dist <= GOOD_ENOUGH else 0.0
+		var close_and_still := dist <= ARRIVED_WITHIN and speed < 0.5
+		if not arrived and not target.is_driving() and (close_and_still or _stalled_s >= STALLED_S):
 			arrived = true
 			arrived_at_target.emit()
 	_drive(aim, want)
