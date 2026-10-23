@@ -1,0 +1,126 @@
+extends GutTest
+
+var _layout: EstateLayout
+var _car: Car
+
+
+func before_each() -> void:
+	_layout = EstateDruzba.build()
+	add_child_autofree(WorldBuilder.build(_layout))
+
+
+## A Hranatka on the west ring road, facing north (-Z), occupied so it obeys controls.
+func _spawn(pos := Vector3(20, 0.3, 360), yaw := 0.0, kind := &"hranatka") -> Car:
+	_car = CarBuilder.build(kind, 1)
+	add_child_autofree(_car)
+	_car.global_position = pos
+	_car.rotation.y = yaw
+	_car.occupied = true
+	await wait_physics_frames(30)
+	return _car
+
+
+func _speed() -> float:
+	return _car.linear_velocity.length()
+
+
+func _drive(throttle: float, brake: float, steer: float, seconds: float, handbrake := false) -> void:
+	_car.set_controls(throttle, brake, steer, handbrake)
+	await wait_seconds(seconds)
+	_car.set_controls(0, 0, 0, false)
+
+
+func test_settles_on_four_wheels() -> void:
+	await _spawn()
+	await wait_seconds(1.0)
+	for w: VehicleWheel3D in _car.wheels:
+		assert_true(w.is_in_contact(), "wheel %s on the ground" % w.name)
+	assert_lt(rad_to_deg(_car.global_basis.y.angle_to(Vector3.UP)), 3.0)
+
+
+func test_accelerates() -> void:
+	await _spawn()
+	await _drive(1, 0, 0, 6.0)
+	assert_gt(_car.forward_speed(), 18.0)
+	assert_lte(_car.forward_speed(), _car.spec.top_speed + 0.5)
+
+
+func test_steers_left() -> void:
+	await _spawn(Vector3(200, 0.3, 230))
+	_car.launch(-_car.global_basis.z * 10.0)
+	var yaw0 := _car.global_rotation.y
+	await _drive(0.3, 0, 1, 1.0)
+	assert_gt(angle_difference(yaw0, _car.global_rotation.y), 0.3)
+
+
+func test_brakes_to_stop() -> void:
+	await _spawn()
+	_car.launch(-_car.global_basis.z * 15.0)
+	# Holding the pedal reverses once stopped, so look for the stop on the way.
+	_car.set_controls(0, 1, 0, false)
+	var slowest := INF
+	for i in 180:
+		await wait_physics_frames(1)
+		slowest = minf(slowest, _speed())
+	assert_lt(slowest, 0.5)
+
+
+func test_reverses() -> void:
+	await _spawn()
+	await _drive(0, 1, 0, 3.0)
+	assert_between(_car.forward_speed(), -6.5, -3.0)
+
+
+func test_wall_stops_car_at_top_speed() -> void:
+	# Block 0's south wall is at z = 74; drive north into it.
+	await _spawn(Vector3(130, 0.3, 100))
+	_car.launch(Vector3(0, 0, -_car.spec.top_speed))
+	_car.set_controls(1, 0, 0, false)
+	var min_z := INF
+	for i in 120:
+		await wait_physics_frames(1)
+		min_z = minf(min_z, _car.global_position.z)
+	assert_gt(min_z, 74.0, "car centre never enters the block")
+	assert_lt(_car.damage.health, 100.0)
+
+
+func test_boundary_stops_car() -> void:
+	await _spawn(Vector3(30, 0.3, 205), PI / 2.0)
+	_car.launch(Vector3(-_car.spec.top_speed, 0, 0))
+	_car.set_controls(1, 0, 0, false)
+	await wait_seconds(3.0)
+	assert_gte(_car.global_position.x, 0.0)
+
+
+func test_drives_over_kerb() -> void:
+	# East off the west ring road over its inner pavement onto the grass.
+	var z := _clear_lane_z(20.0, 50.0)
+	await _spawn(Vector3(17, 0.3, z), -PI / 2.0)
+	_car.launch(Vector3(8, 0, 0))
+	await _drive(0.25, 0, 0, 2.0)
+	assert_gt(_car.global_position.x, 27.0, "crossed the pavement")
+	assert_gt(_speed(), 5.0)
+	for w: VehicleWheel3D in _car.wheels:
+		assert_true(w.is_in_contact(), "wheel %s back on the ground" % w.name)
+
+
+func test_parked_car_holds_still() -> void:
+	await _spawn()
+	_car.occupied = false
+	await wait_seconds(0.5)
+	var start := _car.global_position
+	await wait_seconds(3.0)
+	assert_lt(start.distance_to(_car.global_position), 0.05)
+
+
+## A z on the west side where nothing stands between x0 and x1.
+func _clear_lane_z(x0: float, x1: float) -> float:
+	for z in range(220, 360, 5):
+		var clear := true
+		for p: Dictionary in _layout.props:
+			if p.pos.x > x0 - 3 and p.pos.x < x1 + 3 and absf(p.pos.y - z) < 4.0:
+				clear = false
+		if clear:
+			return z
+	fail_test("no clear lane east of the west ring road")
+	return 300.0
