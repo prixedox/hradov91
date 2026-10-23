@@ -141,3 +141,14 @@ func test_shooting_in_main_scatters_people() -> void:
 	var calm: Array = main.population.pedestrians.filter(func(p: Pedestrian) -> bool:
 		return p.global_position.distance_to(main.player.global_position) < Arsenal.GUNSHOT_RADIUS and not p.tough and not p.brain.is_fleeing())
 	assert_eq(calm.size(), 0, "everyone nearby who is not tough runs")
+
+
+func test_pause_slider_changes_camera() -> void:
+	var main: Node = await _boot()
+	main.pause_menu.open()
+	main.pause_menu.sensitivity_slider().value = 2.0
+	assert_almost_eq(main.camera.sensitivity, 2.0, 0.001)
+	main.pause_menu.close()
+	var reread := Settings.new()
+	assert_eq(reread.load(main.settings_path), OK)
+	assert_almost_eq(reread.mouse_sensitivity, 2.0, 0.001, "saved when the menu closes")

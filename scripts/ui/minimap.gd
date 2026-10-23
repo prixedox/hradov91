@@ -110,7 +110,9 @@ func _draw_rect_world(rect: Rect2, color: Color) -> void:
 	])
 	var square := PackedVector2Array([Vector2.ZERO, Vector2(SIZE.x, 0), SIZE, Vector2(0, SIZE.y)])
 	for piece in Geometry2D.intersect_polygons(corners, square):
-		draw_colored_polygon(piece, color)
+		# Clipping at the map edge can leave slivers too thin to fill.
+		if not Geometry2D.triangulate_polygon(piece).is_empty():
+			draw_colored_polygon(piece, color)
 
 
 func _draw_player_arrow() -> void:

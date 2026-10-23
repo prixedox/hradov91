@@ -31,6 +31,8 @@ var minimap: Minimap
 ## Where the game is saved. HRADOV91_SAVE_PATH (set by tools/test.sh) keeps test runs
 ## away from the player's real save; tests may also set this before _ready.
 var save_path := OS.get_environment("HRADOV91_SAVE_PATH") if OS.has_environment("HRADOV91_SAVE_PATH") else "user://save.json"
+var settings_path := OS.get_environment("HRADOV91_SETTINGS_PATH") if OS.has_environment("HRADOV91_SETTINGS_PATH") else "user://settings.cfg"
+var settings := Settings.new()
 var _going_home := false
 var _shots := 0
 
@@ -93,6 +95,11 @@ func _ready() -> void:
 		SaveGame.apply(saved, self)
 	pause_menu = PauseMenu.new()
 	ui.add_child(pause_menu)
+	var settings_err := settings.load(settings_path)
+	if settings_err != OK and settings_err != ERR_FILE_NOT_FOUND:
+		push_error("main: could not read settings %s (%s); using defaults" % [settings_path, error_string(settings_err)])
+	camera.sensitivity = settings.mouse_sensitivity
+	pause_menu.setup(settings, settings_path, camera)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
