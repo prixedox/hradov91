@@ -1,11 +1,11 @@
-# DEVADESÁTKY Roadmap (master plan)
+# HRADOV '91 Roadmap (master plan)
 
 > **For agentic workers:** this is the milestone roadmap. Each milestone gets its own detailed
 > plan at `docs/superpowers/plans/YYYY-MM-DD-mN-<name>.md`, written just before it starts
 > (superpowers:writing-plans, from the spec section cited). Do not start M(n+1) before M(n)'s
 > exit gate passes. M0's detailed plan is `2026-10-23-m0-walking-skeleton.md`.
 
-**Spec:** `docs/superpowers/specs/2026-10-23-devadesatky-design.md`
+**Spec:** `docs/superpowers/specs/2026-10-23-hradov91-design.md`
 
 ## Phase 1 — Sídliště Družba vertical slice (the first prototype)
 

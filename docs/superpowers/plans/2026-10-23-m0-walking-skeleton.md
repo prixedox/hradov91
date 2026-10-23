@@ -1,4 +1,4 @@
-# DEVADESÁTKY M0 — Walking Skeleton Implementation Plan
+# HRADOV '91 M0 — Walking Skeleton Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -8,7 +8,7 @@
 
 **Tech Stack:** Godot 4.7.2-stable (standard build), GDScript, GUT 9.7.1.
 
-**Spec:** `docs/superpowers/specs/2026-10-23-devadesatky-design.md` · **Roadmap:** `docs/superpowers/plans/2026-10-23-devadesatky-roadmap.md`
+**Spec:** `docs/superpowers/specs/2026-10-23-hradov91-design.md` · **Roadmap:** `docs/superpowers/plans/2026-10-23-hradov91-roadmap.md`
 
 ## Global Constraints
 
@@ -83,7 +83,7 @@ tests/
 
 - [ ] **Step 1:** Write `tests/unit/test_smoke.gd`: `test_layers_are_distinct_bits` asserts the four constants are 1, 2, 4, 8; `test_input_actions_exist` asserts `InputMap.has_action(a)` for every action above.
 - [ ] **Step 2:** Run `tools/test.sh` — expected FAIL (no `Layers`, no actions). Write `tools/test.sh` first by copying `../fps/tools/test.sh` and changing `--fixed-fps 64` to `60`.
-- [ ] **Step 3:** Create `project.godot` (name "Devadesatky", main scene, autoload `InputSetup`, layer names, physics ticks 60, physics interpolation on, window 1600×900), `layers.gd`, `input_setup.gd`, `main.tscn`.
+- [ ] **Step 3:** Create `project.godot` (name "Hradov 91", main scene, autoload `InputSetup`, layer names, physics ticks 60, physics interpolation on, window 1600×900), `layers.gd`, `input_setup.gd`, `main.tscn`.
 - [ ] **Step 4:** Run `tools/test.sh` — expected PASS, 2 tests.
 - [ ] **Step 5:** Commit "Scaffold the Godot project with a headless GUT harness".
 

@@ -1,6 +1,6 @@
-# DEVADESÁTKY — Design (free-roam foundation + first prototype)
+# HRADOV '91 — Design (free-roam foundation + first prototype)
 
-Working title. An original open-world action game set in a fictional Czech/Slovak city in the
+Title: **HRADOV '91** (Czech subtitle: *Devadesátky*). An original open-world action game set in a fictional Czech/Slovak city in the
 wild early 1990s ("divoká devadesátá"): the years after the Velvet Revolution, when state
 property was being privatised, black-market money changers worked the streets, car theft and
 racketeering boomed, and post-Soviet and Balkan gangs moved in.
