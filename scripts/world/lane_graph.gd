@@ -101,6 +101,19 @@ func _link_ends() -> void:
 				next[i].append(j)
 
 
+## The lane with a point closest to `p`.
+func nearest_lane(p: Vector2) -> int:
+	var best := 0
+	var best_d := INF
+	for i in lanes.size():
+		for q: Vector2 in lanes[i].points:
+			var d := q.distance_squared_to(p)
+			if d < best_d:
+				best = i
+				best_d = d
+	return best
+
+
 func junction_of(lane: int) -> int:
 	return _junction_of[lane]
 
