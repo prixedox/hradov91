@@ -20,6 +20,7 @@ var lane_graph: LaneGraph
 var population: Population
 var wallet := Wallet.new()
 var arsenal: Arsenal
+var hud: Hud
 var _shots := 0
 
 
@@ -53,8 +54,12 @@ func _ready() -> void:
 	player.add_child(arsenal)
 	arsenal.setup(player, camera)
 	player.died.connect(_on_player_died)
+	arsenal.noise.connect(population.hear)
 	var ui := CanvasLayer.new()
 	add_child(ui)
+	hud = Hud.new()
+	ui.add_child(hud)
+	hud.setup(player, arsenal, wallet)
 	pause_menu = PauseMenu.new()
 	ui.add_child(pause_menu)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED

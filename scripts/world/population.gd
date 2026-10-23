@@ -54,3 +54,10 @@ static func spawn(layout: EstateLayout, walk: WalkGraph, lanes: LaneGraph, seed:
 		pop.traffic.append(car)
 		placed.append(at)
 	return pop
+
+
+## A loud noise at `at`: everyone within `radius` reacts.
+func hear(at: Vector3, radius: float) -> void:
+	for p in pedestrians:
+		if p.global_position.distance_to(at) <= radius:
+			p.hear_gunshot(at)

@@ -116,3 +116,28 @@ func test_traffic_keeps_clear_of_player() -> void:
 	var main: Node = await _boot()
 	for car in main.population.traffic:
 		assert_same(car.get_node("TrafficDriver").keep_clear_of, main.player)
+
+
+func test_main_combat_wired() -> void:
+	var main: Node = await _boot()
+	assert_not_null(main.arsenal)
+	assert_not_null(main.wallet)
+	assert_not_null(main.hud)
+	assert_eq(main.get_node("World/Pickups").get_child_count(), main.layout.pickups.size())
+
+
+func test_shooting_in_main_scatters_people() -> void:
+	var main: Node = await _boot()
+	var ped: Pedestrian = main.population.pedestrians[0]
+	main.player.teleport(ped.global_position + Vector3(3, 0.2, 0))
+	await wait_physics_frames(5)
+	main.arsenal.give(&"pistol", 12)
+	main.arsenal.select(&"pistol")
+	main.camera.pitch = deg_to_rad(30)
+	Input.action_press("fire")
+	await wait_physics_frames(2)
+	Input.action_release("fire")
+	await wait_physics_frames(2)
+	var calm: Array = main.population.pedestrians.filter(func(p: Pedestrian) -> bool:
+		return p.global_position.distance_to(main.player.global_position) < Arsenal.GUNSHOT_RADIUS and not p.tough and not p.brain.is_fleeing())
+	assert_eq(calm.size(), 0, "everyone nearby who is not tough runs")
