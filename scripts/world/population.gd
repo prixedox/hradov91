@@ -16,16 +16,18 @@ var junction_locks := JunctionLocks.new()
 
 var _walk: WalkGraph
 var _player: Node3D
+var _crime_log: CrimeLog
 var _rng := RandomNumberGenerator.new()
 var _spawned := 0
 
 
 ## `player` keeps stuck traffic from being recycled where it can be seen.
-static func spawn(layout: EstateLayout, walk: WalkGraph, lanes: LaneGraph, seed: int, cars: Node3D, player: Node3D) -> Population:
+static func spawn(layout: EstateLayout, walk: WalkGraph, lanes: LaneGraph, seed: int, cars: Node3D, player: Node3D, crime_log: CrimeLog = null) -> Population:
 	var pop := Population.new()
 	pop.name = "Population"
 	pop._walk = walk
 	pop._player = player
+	pop._crime_log = crime_log
 	pop._rng.seed = seed
 	var rng := pop._rng
 	var home := Vector2(layout.spawn.x, layout.spawn.z)
@@ -68,6 +70,7 @@ func hear(at: Vector3, radius: float) -> void:
 
 func _add_pedestrian(node: int) -> void:
 	var p := Pedestrian.spawn(_walk, node, _rng.randi())
+	p.crime_log = _crime_log
 	p.name = "Pedestrian%d" % _spawned
 	_spawned += 1
 	add_child(p)

@@ -20,14 +20,16 @@ var _player: Player
 var _camera: FollowCamera
 var _cars: Node3D
 var _walk: WalkGraph
+var _crime_log: CrimeLog
 
 
 ## `walk_graph` lets carjacked drivers walk off; without it they simply vanish.
-func setup(player: Player, camera: FollowCamera, cars: Node3D, walk_graph: WalkGraph = null) -> void:
+func setup(player: Player, camera: FollowCamera, cars: Node3D, walk_graph: WalkGraph = null, crime_log: CrimeLog = null) -> void:
 	_player = player
 	_camera = camera
 	_cars = cars
 	_walk = walk_graph
+	_crime_log = crime_log
 
 
 func use() -> void:
@@ -87,6 +89,8 @@ func _carjack(taken: Car) -> void:
 	if driver:
 		driver.queue_free()
 	taken.remove_meta("traffic")
+	if _crime_log:
+		_crime_log.report(Wanted.Crime.CARJACK, taken.global_position)
 	if _walk == null:
 		return
 	for spot in _exit_spots(taken):

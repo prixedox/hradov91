@@ -21,6 +21,8 @@ var population: Population
 var wallet := Wallet.new()
 var arsenal: Arsenal
 var hud: Hud
+var crime_log := CrimeLog.new()
+var wanted := Wanted.new()
 var _shots := 0
 
 
@@ -45,14 +47,16 @@ func _ready() -> void:
 	camera.camera.make_current()
 	walk_graph = WalkGraph.from_layout(layout)
 	lane_graph = LaneGraph.from_layout(layout)
-	population = Population.spawn(layout, walk_graph, lane_graph, 1991, world.get_node("Cars"), player)
+	add_child(crime_log)
+	crime_log.crime.connect(func(kind: Wanted.Crime, _at: Vector3) -> void: wanted.report(kind))
+	population = Population.spawn(layout, walk_graph, lane_graph, 1991, world.get_node("Cars"), player, crime_log)
 	add_child(population)
 	seat = CarSeat.new()
 	add_child(seat)
-	seat.setup(player, camera, world.get_node("Cars"), walk_graph)
+	seat.setup(player, camera, world.get_node("Cars"), walk_graph, crime_log)
 	arsenal = Arsenal.new()
 	player.add_child(arsenal)
-	arsenal.setup(player, camera)
+	arsenal.setup(player, camera, crime_log)
 	player.died.connect(_on_player_died)
 	arsenal.noise.connect(population.hear)
 	var ui := CanvasLayer.new()
