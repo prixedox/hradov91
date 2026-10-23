@@ -147,3 +147,54 @@ func test_two_units_do_not_crash_into_each_other() -> void:
 	for unit: Dictionary in _dispatch.units:
 		assert_gt(unit.car.damage.health, 60.0, "%s arrived in one piece" % unit.car.name)
 		assert_gt(unit.car.global_basis.y.y, 0.8, "%s is on its wheels" % unit.car.name)
+
+
+func test_dead_officer_corpse_does_not_break_dispatch() -> void:
+	_wanted.report(Wanted.Crime.GUNFIRE)
+	await wait_physics_frames(3)
+	var unit: Dictionary = _dispatch.units[0]
+	unit.officers[0].take_damage(500.0, null)
+	await wait_seconds(Officer.CORPSE_TIME + 5.0)
+	assert_eq(_dispatch.active_units(), 1)
+	assert_eq(_dispatch.units.size(), 1, "the unit with one officer left is still the only one")
+
+
+func test_crewless_unit_leaves() -> void:
+	_wanted.report(Wanted.Crime.GUNFIRE)
+	await wait_physics_frames(3)
+	var unit: Dictionary = _dispatch.units[0]
+	for o: Officer in unit.officers:
+		o.take_damage(500.0, null)
+	await wait_seconds(1.0)
+	assert_true(unit.leaving, "an empty car goes off duty")
+	# Far from the player it may already be gone; if not, its siren is off.
+	if is_instance_valid(unit.car):
+		assert_false(unit.car.siren)
+	assert_eq(_dispatch.active_units(), 1, "and a replacement comes")
+
+
+func test_wrecked_unit_officers_stand_down() -> void:
+	_wanted.report(Wanted.Crime.GUNFIRE)
+	await wait_physics_frames(3)
+	var unit: Dictionary = _dispatch.units[0]
+	unit.car.damage.wreck()
+	await wait_seconds(3.0)
+	assert_true(unit.leaving)
+	for o: Officer in unit.officers:
+		if is_instance_valid(o):
+			assert_ne(o.state, Officer.State.CHASE, "a wrecked unit's officers do not chase")
+
+
+func test_escaping_police_clears_a_star() -> void:
+	_wanted.report(Wanted.Crime.GUNFIRE)
+	# Wait until the unit is close enough to be searching, then get away for good.
+	for half in 120:
+		await wait_seconds(0.5)
+		if _dispatch.units[0].car.global_position.distance_to(_player.global_position) < PoliceDispatch.SEARCH_RANGE:
+			break
+	for unit: Dictionary in _dispatch.units:
+		unit.driver.set_physics_process(false)
+		unit.car.set_controls(0, 0, 0, true)
+	_player.teleport(Vector3(380, 0.2, 395))
+	await wait_seconds(Wanted.DECAY_S + 2.0)
+	assert_eq(_wanted.stars, 0, "out of reach for thirty seconds")

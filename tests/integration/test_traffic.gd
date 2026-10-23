@@ -230,6 +230,9 @@ func test_traffic_pulls_over_for_a_siren() -> void:
 	await wait_seconds(3.0)
 	var police := CarBuilder.build_police(3)
 	add_child_autofree(police)
+	# A police car on a chase: it has a driver (frozen here so the test places it).
+	var pursuer := PoliceDriver.attach(police, _lanes, lane, null)
+	pursuer.set_physics_process(false)
 	var lane_point: Vector2 = _flat(traffic.global_position)
 	police.rotation.y = traffic.rotation.y
 	police.siren = true

@@ -3,6 +3,9 @@ extends Node3D
 ## Keeps one police unit (car + two officers) per wanted star on the player's tail,
 ## tells the wanted level whether the police can see the player, and sends units
 ## away once the stars are gone.
+##
+## A unit's life: active (chasing) -> leaving (stars gone, car wrecked or stolen,
+## or crew dead; officers stand down, siren off) -> removed (out of the player's way).
 
 signal busted
 
@@ -14,8 +17,7 @@ const SPAWN_TRIES := 40
 const SPAWN_CANDIDATES := 6
 const CAR_SIGHT_RANGE := 60.0
 const REMOVE_BEYOND := 80.0
-const DOOR_GAP := 1.6
-## A unit this close is searching for the player; farther ones are still driving in.
+## Police this close (a car or an officer) are searching for the player.
 const SEARCH_RANGE := 120.0
 
 ## {car: Car, driver: PoliceDriver, officers: Array[Officer], leaving: bool}
@@ -29,6 +31,8 @@ var _wanted: Wanted
 var _crime_log: CrimeLog
 var _rng := RandomNumberGenerator.new()
 var _spawned := 0
+## Once police have been close during this wanted spell, getting away from them counts.
+var _searched := false
 
 
 func _init() -> void:
@@ -44,9 +48,15 @@ func setup(world_cars: Node3D, lanes: LaneGraph, player: Player, wanted: Wanted,
 	_wanted = wanted
 	_crime_log = crime_log
 	_rng.seed = 1990
+	_wanted.changed.connect(_on_wanted_changed)
 
 
-## Units still able to chase: car not wrecked, not sent away, someone alive.
+func _on_wanted_changed(stars: int) -> void:
+	if stars == 0:
+		_searched = false
+
+
+## Units still able to chase.
 func active_units() -> int:
 	return units.filter(_is_active).size()
 
@@ -54,11 +64,18 @@ func active_units() -> int:
 func _is_active(unit: Dictionary) -> bool:
 	if unit.leaving or not is_instance_valid(unit.car) or unit.car.is_wrecked():
 		return false
-	return unit.officers.any(func(o: Officer) -> bool: return is_instance_valid(o) and not o.is_dead())
+	if not is_instance_valid(unit.driver) or unit.car.has_meta("stolen"):
+		return false
+	return unit.officers.any(func(o: Officer) -> bool: return not o.is_dead())
 
 
 func _physics_process(delta: float) -> void:
-	_wanted.tick(delta, _police_see_player(), _police_searching())
+	for unit in units:
+		if not unit.leaving and not _is_active(unit):
+			_send_away(unit)
+	if _wanted.stars > 0 and _police_near():
+		_searched = true
+	_wanted.tick(delta, _police_see_player(), _searched)
 	var active := units.filter(_is_active)
 	while active.size() > _wanted.stars:
 		_send_away(active.pop_back())
@@ -71,10 +88,15 @@ func _physics_process(delta: float) -> void:
 		_run(unit)
 
 
-func _police_searching() -> bool:
+func _police_near() -> bool:
 	for unit in units:
-		if not unit.leaving and is_instance_valid(unit.car) and unit.car.global_position.distance_to(_player.global_position) <= SEARCH_RANGE:
+		if unit.leaving:
+			continue
+		if is_instance_valid(unit.car) and unit.car.global_position.distance_to(_player.global_position) <= SEARCH_RANGE:
 			return true
+		for o: Officer in unit.officers:
+			if not o.is_in_car() and not o.is_dead() and o.global_position.distance_to(_player.global_position) <= SEARCH_RANGE:
+				return true
 	return false
 
 
@@ -85,73 +107,72 @@ func _police_see_player() -> bool:
 		if unit.leaving:
 			continue
 		for o: Officer in unit.officers:
-			if is_instance_valid(o) and o.sees(_player):
+			if o.sees(_player):
 				return true
 		var car: Car = unit.car
-		if is_instance_valid(car) and not car.is_wrecked():
-			var eye := car.global_position + Vector3.UP * 1.4
-			if eye.distance_to(_player.chest()) <= CAR_SIGHT_RANGE and Officer.clear_line(get_world_3d(), eye, _player.chest()):
-				return true
+		var eye := car.global_position + Vector3.UP * 1.4
+		if eye.distance_to(_player.chest()) <= CAR_SIGHT_RANGE and Officer.clear_line(get_world_3d(), eye, _player.chest()):
+			return true
 	return false
 
 
 func _run(unit: Dictionary) -> void:
-	var car: Car = unit.car
 	if unit.leaving:
-		for o: Officer in unit.officers:
-			if is_instance_valid(o):
-				o.stand_down()
-		var all_aboard: bool = unit.officers.all(func(o: Officer) -> bool: return not is_instance_valid(o) or o.is_in_car() or o.is_dead())
-		var gone := not is_instance_valid(car) or car.global_position.distance_to(_player.global_position) > REMOVE_BEYOND
-		if gone and all_aboard:
+		if _can_remove(unit):
 			_remove(unit)
 		return
-	if not is_instance_valid(car) or car.is_wrecked():
-		# Officers of a wrecked car keep chasing on foot; a replacement car is on its way.
-		for o: Officer in unit.officers:
-			if is_instance_valid(o) and o.is_in_car():
-				_step_out(o, car, Car.LEFT if o == unit.officers[0] else Car.RIGHT)
-		return
+	var car: Car = unit.car
 	var driver: PoliceDriver = unit.driver
-	var on_foot := not _player.is_driving()
-	if driver.arrived and on_foot:
-		for k in unit.officers.size():
-			var o: Officer = unit.officers[k]
-			if is_instance_valid(o) and o.is_in_car():
-				_step_out(o, car, Car.LEFT if k == 0 else Car.RIGHT)
-	elif not on_foot:
-		# The player drove off: everyone back in, the car gives chase again.
-		for o: Officer in unit.officers:
-			if is_instance_valid(o):
-				o.stand_down()
-		var aboard: bool = unit.officers.all(func(o: Officer) -> bool: return not is_instance_valid(o) or o.is_in_car() or o.is_dead())
-		if aboard:
-			driver.arrived = false
+	if not _player.is_driving():
+		if driver.arrived:
+			for k in unit.officers.size():
+				var o: Officer = unit.officers[k]
+				if o.is_in_car():
+					o.get_out(car.door_point(Car.LEFT if k == 0 else Car.RIGHT) + Vector3.UP * 0.1)
+					o.chase(_player)
+		return
+	# The player drove off: everyone back in, the car gives chase again.
+	for o: Officer in unit.officers:
+		o.stand_down()
+	if unit.officers.all(func(o: Officer) -> bool: return o.is_in_car() or o.is_dead()):
+		driver.arrived = false
 
 
-func _step_out(o: Officer, car: Car, side: int) -> void:
-	o.car = car
-	o.get_out(car.door_point(side) + Vector3.UP * 0.1)
-	o.chase(_player)
+## Out of the player's way: the car (if it still drives) and every officer on foot are far.
+func _can_remove(unit: Dictionary) -> bool:
+	var far := func(n: Node3D) -> bool: return n.global_position.distance_to(_player.global_position) > REMOVE_BEYOND
+	var car_ok: bool = not is_instance_valid(unit.car) or unit.car.is_wrecked() or unit.car.has_meta("stolen") or far.call(unit.car)
+	var crew_ok: bool = unit.officers.all(func(o: Officer) -> bool: return o.is_dead() or o.is_in_car() or far.call(o))
+	return car_ok and crew_ok
 
 
 func _send_away(unit: Dictionary) -> void:
 	unit.leaving = true
+	if is_instance_valid(unit.car):
+		unit.car.siren = false
 	if is_instance_valid(unit.driver):
 		unit.driver.leave()
-
-
-func _remove(unit: Dictionary) -> void:
+	var car_gone: bool = not is_instance_valid(unit.car) or unit.car.is_wrecked() or unit.car.has_meta("stolen")
 	for o: Officer in unit.officers:
-		if is_instance_valid(o) and not o.is_dead():
+		if car_gone:
+			o.car = null
+		o.stand_down()
+
+
+## Frees what belongs to the unit; a wreck or a stolen car stays in the world. The dead
+## are left to their corpse timer.
+func _remove(unit: Dictionary) -> void:
+	for o: Officer in unit.officers.duplicate():
+		if not o.is_dead():
 			o.queue_free()
-	if is_instance_valid(unit.car) and not unit.car.is_wrecked():
-		unit.car.queue_free()
+	var car: Car = unit.car
+	if is_instance_valid(car) and not car.is_wrecked() and not car.has_meta("stolen"):
+		car.queue_free()
 	units.erase(unit)
 
 
 ## A police car on a free lane point SPAWN_MIN_DISTANCE or more from the player,
-## pointed along the lane with the shorter route to them; {} if none is free.
+## pointed along the lane with the shortest drive to them; {} if none is free.
 func _spawn_unit() -> Dictionary:
 	var target := Vector2(_player.global_position.x, _player.global_position.z)
 	var best_at := Vector2.INF
@@ -175,30 +196,30 @@ func _spawn_unit() -> Dictionary:
 			best_at = at
 			best_lane = start
 			best_len = length
-	if best_lane >= 0:
-		var at := best_at
-		var start := best_lane
-		var info: Dictionary = _lanes.lanes[start]
-		var car := CarBuilder.build_police(_spawned)
-		car.name = "Police%d" % _spawned
-		car.position = Vector3(at.x, WorldBuilder.PARKED_DROP, at.y)
-		car.rotation.y = atan2(-info.dir.x, -info.dir.y)
-		_cars.add_child(car)
-		var driver := PoliceDriver.attach(car, _lanes, start, _player)
-		var officers: Array[Officer] = []
-		for k in 2:
-			var o := Officer.spawn(_spawned * 2 + k, _crime_log, _wanted)
-			o.car = car
-			o.walk = _walk
-			add_child(o)
-			o.global_position = car.global_position
-			o.arrested.connect(func(_p: Player) -> void: busted.emit())
-			officers.append(o)
-		_spawned += 1
-		var unit := {car = car, driver = driver, officers = officers, leaving = false}
-		units.append(unit)
-		return unit
-	return {}
+	if best_lane < 0:
+		return {}
+	var info: Dictionary = _lanes.lanes[best_lane]
+	var car := CarBuilder.build_police(_spawned)
+	car.name = "Police%d" % _spawned
+	car.position = Vector3(best_at.x, WorldBuilder.PARKED_DROP, best_at.y)
+	car.rotation.y = atan2(-info.dir.x, -info.dir.y)
+	_cars.add_child(car)
+	var driver := PoliceDriver.attach(car, _lanes, best_lane, _player)
+	var officers: Array[Officer] = []
+	var unit := {car = car, driver = driver, officers = officers, leaving = false}
+	for k in 2:
+		var o := Officer.spawn(_spawned * 2 + k, _crime_log, _wanted)
+		o.car = car
+		o.walk = _walk
+		add_child(o)
+		o.global_position = car.global_position
+		o.arrested.connect(func(_p: Player) -> void: busted.emit())
+		# A freed corpse must not linger in the unit.
+		o.tree_exiting.connect(officers.erase.bind(o))
+		officers.append(o)
+	_spawned += 1
+	units.append(unit)
+	return unit
 
 
 func _free(at: Vector2) -> bool:
@@ -214,6 +235,8 @@ func _free(at: Vector2) -> bool:
 func _process(_delta: float) -> void:
 	# Officers riding along stay with their car.
 	for unit in units:
+		if not is_instance_valid(unit.car):
+			continue
 		for o: Officer in unit.officers:
-			if is_instance_valid(o) and o.is_in_car() and is_instance_valid(unit.car):
+			if o.is_in_car():
 				o.global_position = unit.car.global_position

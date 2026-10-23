@@ -163,14 +163,19 @@ func _physics_process(delta: float) -> void:
 		_respawn()
 
 
-## A police car with its siren on, close behind (not ahead) of this car.
+## A police car on a chase (siren on, driver not yet at the player), close behind
+## this car and heading the same way. A parked or arrived police car is no reason to stop.
 func _siren_behind() -> bool:
+	var fwd := -car.global_basis.z
 	for node in car.get_parent().get_children():
 		var other := node as Car
 		if other == null or other == car or not other.siren:
 			continue
+		var pursuer: PoliceDriver = other.get_node_or_null("PoliceDriver")
+		if pursuer == null or pursuer.arrived or (-other.global_basis.z).dot(fwd) <= 0.5:
+			continue
 		var rel := other.global_position - car.global_position
-		if rel.length() <= YIELD_RANGE and rel.dot(-car.global_basis.z) < 0.0:
+		if rel.length() <= YIELD_RANGE and rel.dot(fwd) < 0.0:
 			return true
 	return false
 

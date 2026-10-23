@@ -68,6 +68,7 @@ func leave() -> void:
 
 func _physics_process(delta: float) -> void:
 	if car.is_wrecked():
+		car.siren = false
 		set_physics_process(false)
 		return
 	var pos := Vector2(car.global_position.x, car.global_position.z)

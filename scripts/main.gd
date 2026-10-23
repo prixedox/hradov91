@@ -96,7 +96,8 @@ func _send_home(heal: bool) -> void:
 	wallet.penalise(DEATH_PENALTY)
 	arsenal.strip_to_fists()
 	wanted.clear()
-	if heal:
+	# Killed while being taken away still counts as dying.
+	if heal or player.health.is_dead():
 		player.respawn_at(layout.spawn)
 	else:
 		player.teleport(layout.spawn)

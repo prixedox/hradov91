@@ -76,11 +76,24 @@ func _try_enter() -> void:
 	_player.set_driving(true)
 	if car.has_meta("traffic"):
 		_carjack(car)
+	if car.has_meta("police") and not car.has_meta("stolen"):
+		_steal_police_car(car)
 	car.occupied = true
 	_camera.follow(car)
 	_camera.set_profile(CHASE_HEIGHT, CHASE_ARM)
 	_camera.auto_align = true
 	entered.emit(car)
+
+
+## The police car is the player's now: no more driver, no siren, and a serious crime.
+func _steal_police_car(taken: Car) -> void:
+	var driver: PoliceDriver = taken.get_node_or_null("PoliceDriver")
+	if driver:
+		driver.queue_free()
+	taken.siren = false
+	taken.set_meta("stolen", true)
+	if _crime_log:
+		_crime_log.report(Wanted.Crime.POLICE_CAR, taken.global_position)
 
 
 ## The traffic driver is pulled out and runs off; the player takes the wheel.
