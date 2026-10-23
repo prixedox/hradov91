@@ -7,18 +7,23 @@ extends Node3D
 signal busted
 
 const SPAWN_MIN_DISTANCE := 80.0
+## Prefer spawn points this close; farther ones are only a fallback.
+const SPAWN_PREFER_WITHIN := 200.0
 const SPAWN_TRIES := 40
 ## Of this many free spawn points, the one with the shortest drive to the player wins.
 const SPAWN_CANDIDATES := 6
 const CAR_SIGHT_RANGE := 60.0
 const REMOVE_BEYOND := 80.0
 const DOOR_GAP := 1.6
+## A unit this close is searching for the player; farther ones are still driving in.
+const SEARCH_RANGE := 120.0
 
 ## {car: Car, driver: PoliceDriver, officers: Array[Officer], leaving: bool}
 var units: Array[Dictionary] = []
 
 var _cars: Node3D
 var _lanes: LaneGraph
+var _walk: WalkGraph
 var _player: Player
 var _wanted: Wanted
 var _crime_log: CrimeLog
@@ -30,9 +35,11 @@ func _init() -> void:
 	name = "PoliceDispatch"
 
 
-func setup(world_cars: Node3D, lanes: LaneGraph, player: Player, wanted: Wanted, crime_log: CrimeLog) -> void:
+## `walk` lets officers run round buildings; without it they run straight at the player.
+func setup(world_cars: Node3D, lanes: LaneGraph, player: Player, wanted: Wanted, crime_log: CrimeLog, walk: WalkGraph = null) -> void:
 	_cars = world_cars
 	_lanes = lanes
+	_walk = walk
 	_player = player
 	_wanted = wanted
 	_crime_log = crime_log
@@ -51,7 +58,7 @@ func _is_active(unit: Dictionary) -> bool:
 
 
 func _physics_process(delta: float) -> void:
-	_wanted.tick(delta, _police_see_player())
+	_wanted.tick(delta, _police_see_player(), _police_searching())
 	var active := units.filter(_is_active)
 	while active.size() > _wanted.stars:
 		_send_away(active.pop_back())
@@ -62,6 +69,13 @@ func _physics_process(delta: float) -> void:
 		active.append(unit)
 	for unit in units.duplicate():
 		_run(unit)
+
+
+func _police_searching() -> bool:
+	for unit in units:
+		if not unit.leaving and is_instance_valid(unit.car) and unit.car.global_position.distance_to(_player.global_position) <= SEARCH_RANGE:
+			return true
+	return false
 
 
 func _police_see_player() -> bool:
@@ -154,7 +168,9 @@ func _spawn_unit() -> Dictionary:
 			continue
 		found += 1
 		var start := LaneRoute.best_start(_lanes, at, target, 4.0)
-		var length := LaneRoute.route_length(_lanes, LaneRoute.find(_lanes, start, target))
+		var length := LaneRoute.route_length(_lanes, LaneRoute.find(_lanes, start, target), at)
+		if at.distance_to(target) > SPAWN_PREFER_WITHIN:
+			length += 10000.0
 		if length < best_len:
 			best_at = at
 			best_lane = start
@@ -173,6 +189,7 @@ func _spawn_unit() -> Dictionary:
 		for k in 2:
 			var o := Officer.spawn(_spawned * 2 + k, _crime_log, _wanted)
 			o.car = car
+			o.walk = _walk
 			add_child(o)
 			o.global_position = car.global_position
 			o.arrested.connect(func(_p: Player) -> void: busted.emit())

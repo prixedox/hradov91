@@ -25,6 +25,10 @@ const PASS_SPEED := 4.0
 const RESPAWN_AFTER := 20.0
 const RESPAWN_CLEAR_OF := 60.0
 const RESPAWN_TRIES := 24
+## A police car with its siren on this close behind: pull over to the kerb and wait.
+const YIELD_RANGE := 25.0
+const PULL_OVER_SPEED := 2.5
+const YIELD_CREEP_S := 3.0
 ## Room needed behind the car being overtaken to swing out round it.
 const PASS_GAP := 5.0
 ## Wait here for the junction to be free, and let it go once this far past its centre.
@@ -49,6 +53,7 @@ var holding := -1
 var _passing: Car
 var _pass_end := Vector2.ZERO
 var _behind_still_s := 0.0
+var _yield_s := 0.0
 var _backing_up := false
 var _clear_s := 0.0
 var _mutual_s := 0.0
@@ -97,11 +102,23 @@ func _physics_process(delta: float) -> void:
 			_passing = null
 		else:
 			target -= LaneGraph.right_of(lane_dir) * brain.graph.lanes[brain.lane].width / 2.0
+	var want := brain.target_speed(pos)
+	if _siren_behind():
+		# Creep over to the kerb (steering needs the wheels turning), then stop there.
+		var info: Dictionary = brain.graph.lanes[brain.lane]
+		var right := LaneGraph.right_of(info.dir)
+		var over: float = maxf(info.width / 4.0 - 1.0, 0.3)
+		var lane_line := Geometry2D.get_closest_point_to_segment(pos, info.points[0], info.points[info.points.size() - 1])
+		target += right * over
+		_yield_s += delta
+		var still_moving_over := (pos - lane_line).dot(right) < over - 0.3 and _yield_s < YIELD_CREEP_S
+		want = PULL_OVER_SPEED if still_moving_over else 0.0
+	else:
+		_yield_s = 0.0
 	var fwd := -car.global_basis.z
 	var to := Vector3(target.x, 0, target.y) - car.global_position
 	# Vector2.angle_to is clockwise-positive in map XZ; Godot's left steer is positive.
 	var steer := clampf(-Vector2(fwd.x, fwd.z).angle_to(Vector2(to.x, to.z)) * 2.0, -1.0, 1.0)
-	var want := brain.target_speed(pos)
 	var waiting_turn := not _right_of_way(pos)
 	if waiting_turn:
 		want = 0.0
@@ -144,6 +161,18 @@ func _physics_process(delta: float) -> void:
 	standstill_s = standstill_s + delta if absf(speed) < STUCK_SPEED else 0.0
 	if standstill_s > RESPAWN_AFTER and _out_of_sight(car.global_position):
 		_respawn()
+
+
+## A police car with its siren on, close behind (not ahead) of this car.
+func _siren_behind() -> bool:
+	for node in car.get_parent().get_children():
+		var other := node as Car
+		if other == null or other == car or not other.siren:
+			continue
+		var rel := other.global_position - car.global_position
+		if rel.length() <= YIELD_RANGE and rel.dot(-car.global_basis.z) < 0.0:
+			return true
+	return false
 
 
 func _out_of_sight(p: Vector3) -> bool:

@@ -24,8 +24,10 @@ func report(crime: Crime) -> void:
 	_set_stars(maxi(stars, mini(STARS[crime], MAX_STARS)))
 
 
-func tick(dt: float, seen: bool) -> void:
-	if stars == 0 or seen:
+## `searching`: police are close enough to be hunting the player. Stars only fade
+## while they search and fail to see; police still on their way lose nobody.
+func tick(dt: float, seen: bool, searching := true) -> void:
+	if stars == 0 or seen or not searching:
 		_unseen_s = 0.0
 		return
 	_unseen_s += dt

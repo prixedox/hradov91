@@ -62,7 +62,7 @@ func _ready() -> void:
 	player.died.connect(_on_player_died)
 	police = PoliceDispatch.new()
 	add_child(police)
-	police.setup(world.get_node("Cars"), lane_graph, player, wanted, crime_log)
+	police.setup(world.get_node("Cars"), lane_graph, player, wanted, crime_log, walk_graph)
 	police.busted.connect(_on_busted)
 	arsenal.noise.connect(population.hear)
 	var ui := CanvasLayer.new()

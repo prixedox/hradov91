@@ -36,7 +36,8 @@ func _police_at(p: Vector2) -> Car:
 
 func test_drives_route_to_distant_player() -> void:
 	_player.global_position = Vector3(26, 0.2, 200)
-	var car := _police_at(Vector2(375, 380))
+	# About 270 m by road: west along the south ring, then north up the west ring.
+	var car := _police_at(Vector2(110, 378))
 	var closest := INF
 	for half in 80:
 		await wait_seconds(0.5)

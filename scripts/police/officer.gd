@@ -15,16 +15,21 @@ const ARREST_REACH := 1.2
 const ARREST_HOLD_S := 1.0
 const SHOOT_RANGE := 30.0
 const SHOOT_KEEP := 20.0
-const SHOT_DAMAGE := 12.0
+const SHOT_DAMAGE := 8.0
+## Base chance to hit, falling by 1 % per metre.
+const HIT_CHANCE := 0.45
 const SHOT_EVERY := 1.1
 const BOARD_REACH := 2.5
 const CORPSE_TIME := 30.0
+const REPATH_S := 2.0
 
 var state := State.IN_CAR
 var health := Health.new()
 ## Shots taken so far (tests check no officer shoots from inside a car).
 var shots_fired := 0
 var car: Car
+## Pavements and paths to run along when buildings stand between officer and player.
+var walk: WalkGraph
 
 var _player: Player
 var _crime_log: CrimeLog
@@ -34,6 +39,8 @@ var _shape: CollisionShape3D
 var _rng := RandomNumberGenerator.new()
 var _arrest_s := 0.0
 var _shot_s := 0.0
+var _path := PackedVector2Array()
+var _repath_s := 0.0
 
 
 static func spawn(seed: int, crime_log: CrimeLog, wanted: Wanted) -> Officer:
@@ -60,15 +67,20 @@ func _init() -> void:
 
 
 ## Steps out at `at` (beside the car), solid and visible.
+## Collision comes on two physics frames after the move: a body that becomes solid
+## where it was riding (inside the car) would sweep out and fling the car away.
 func get_out(at: Vector3) -> void:
 	visible = true
-	collision_layer = Layers.BODIES
-	collision_mask = Layers.WORLD | Layers.BODIES | Layers.VEHICLES
 	global_position = at
 	reset_physics_interpolation()
 	velocity = Vector3.ZERO
 	state = State.RETURN if _player == null else State.CHASE
 	_arrest_s = 0.0
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	if state != State.IN_CAR and state != State.DEAD:
+		collision_layer = Layers.BODIES
+		collision_mask = Layers.WORLD | Layers.BODIES | Layers.VEHICLES
 
 
 func chase(player: Player) -> void:
@@ -163,6 +175,10 @@ func _chase(delta: float) -> void:
 		return
 	var to := (_player.global_position - global_position) * Vector3(1, 0, 1)
 	var dist := to.length()
+	var in_view := clear_line(get_world_3d(), global_position + EYE, _player.chest())
+	if not in_view and walk:
+		_follow_path(delta)
+		return
 	face(_player.global_position)
 	if _wanted.stars >= 2:
 		var can_shoot := dist <= SHOOT_RANGE and sees(_player)
@@ -171,7 +187,7 @@ func _chase(delta: float) -> void:
 			_shoot(dist)
 		return
 	_move(to.normalized() if dist > ARREST_REACH else Vector3.ZERO, delta)
-	if dist <= ARREST_REACH:
+	if dist <= ARREST_REACH and _wanted.stars >= 1:
 		_arrest_s += delta
 		if _arrest_s >= ARREST_HOLD_S:
 			_arrest_s = 0.0
@@ -180,12 +196,26 @@ func _chase(delta: float) -> void:
 		_arrest_s = 0.0
 
 
+## Runs along the walk graph toward the player while they are out of view.
+func _follow_path(delta: float) -> void:
+	_repath_s -= delta
+	var here := Vector2(global_position.x, global_position.z)
+	if _repath_s <= 0.0 or _path.is_empty():
+		_repath_s = REPATH_S
+		_path = walk.path(here, Vector2(_player.global_position.x, _player.global_position.z))
+	while _path.size() > 1 and here.distance_to(_path[0]) < 1.0:
+		_path.remove_at(0)
+	var next := Vector3(_path[0].x, global_position.y, _path[0].y)
+	face(next)
+	_move((next - global_position).normalized() * Vector3(1, 0, 1), delta)
+
+
 func _shoot(dist: float) -> void:
 	_shot_s = SHOT_EVERY
 	shots_fired += 1
 	var muzzle := global_position + _body.global_basis * Player.MUZZLE_OFFSET
 	var aim := _player.chest()
-	if _rng.randf() < 0.6 - dist / 100.0:
+	if _rng.randf() < HIT_CHANCE - dist / 100.0:
 		_player.take_damage(SHOT_DAMAGE, self)
 	else:
 		aim += Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-0.5, 0.8), _rng.randf_range(-1, 1))

@@ -71,3 +71,10 @@ func test_changed_signal() -> void:
 	assert_signal_emitted_with_parameters(w, "changed", [1])
 	w.report(Wanted.Crime.ASSAULT)
 	assert_signal_emit_count(w, "changed", 1, "no change, no signal")
+
+
+func test_no_decay_while_police_are_still_on_their_way() -> void:
+	w.report(Wanted.Crime.GUNFIRE)
+	for i in roundi((Wanted.DECAY_S + 10.0) / DT):
+		w.tick(DT, false, false)
+	assert_eq(w.stars, 1, "nobody is searching yet, so nobody has been lost")

@@ -139,3 +139,11 @@ func test_zero_stars_units_leave() -> void:
 	_wanted.clear()
 	await wait_seconds(45.0)
 	assert_eq(_dispatch.units.size(), 0, "all units gone once out of the player's way")
+
+
+func test_two_units_do_not_crash_into_each_other() -> void:
+	_wanted.report(Wanted.Crime.MURDER)
+	await wait_seconds(45.0)
+	for unit: Dictionary in _dispatch.units:
+		assert_gt(unit.car.damage.health, 60.0, "%s arrived in one piece" % unit.car.name)
+		assert_gt(unit.car.global_basis.y.y, 0.8, "%s is on its wheels" % unit.car.name)

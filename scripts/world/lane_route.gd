@@ -3,9 +3,11 @@ extends RefCounted
 ## Shortest-distance route over a LaneGraph (Dijkstra, a lane costs its length).
 
 
-## Lanes from `from_lane` to the lane passing closest to `to`, both included.
+## Lanes from `from_lane` to the road piece passing closest to `to` (either
+## direction on it), both ends included.
 static func find(graph: LaneGraph, from_lane: int, to: Vector2) -> PackedInt32Array:
-	var goal := graph.nearest_lane(to)
+	var piece: int = graph.lanes[graph.nearest_lane(to)].piece
+	var goal := -1
 	var dist := {from_lane: 0.0}
 	var came_from := {from_lane: -1}
 	var open: Array[int] = [from_lane]
@@ -15,7 +17,8 @@ static func find(graph: LaneGraph, from_lane: int, to: Vector2) -> PackedInt32Ar
 			if dist[open[k]] < dist[open[best]]:
 				best = k
 		var lane: int = open.pop_at(best)
-		if lane == goal:
+		if graph.lanes[lane].piece == piece:
+			goal = lane
 			break
 		for n in graph.next[lane]:
 			var cost: float = dist[lane] + _length(graph, n)
@@ -24,8 +27,8 @@ static func find(graph: LaneGraph, from_lane: int, to: Vector2) -> PackedInt32Ar
 				came_from[n] = lane
 				if not n in open:
 					open.append(n)
-	if not came_from.has(goal):
-		push_error("LaneRoute.find: no route from lane %d to lane %d near %s; the lane graph is not strongly connected" % [from_lane, goal, to])
+	if goal < 0:
+		push_error("LaneRoute.find: no route from lane %d to road piece %d near %s; the lane graph is not strongly connected" % [from_lane, piece, to])
 		return PackedInt32Array([from_lane])
 	var route := PackedInt32Array()
 	var at := goal
@@ -46,17 +49,22 @@ static func best_start(graph: LaneGraph, near: Vector2, to: Vector2, radius := 8
 				close = true
 				break
 		if close:
-			var length := route_length(graph, find(graph, i, to))
+			var length := route_length(graph, find(graph, i, to), near)
 			if length < best_len:
 				best = i
 				best_len = length
 	return best
 
 
-static func route_length(graph: LaneGraph, route: PackedInt32Array) -> float:
+## Metres to drive along `route`; with `start`, the first lane only counts from there to its end.
+static func route_length(graph: LaneGraph, route: PackedInt32Array, start := Vector2.INF) -> float:
 	var total := 0.0
-	for lane in route:
-		total += _length(graph, lane)
+	for k in route.size():
+		var pts: PackedVector2Array = graph.lanes[route[k]].points
+		if k == 0 and start != Vector2.INF:
+			total += start.distance_to(pts[pts.size() - 1])
+		else:
+			total += _length(graph, route[k])
 	return total
 
 
