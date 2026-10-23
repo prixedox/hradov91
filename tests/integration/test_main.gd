@@ -1,0 +1,71 @@
+extends GutTest
+
+const MAIN := preload("res://scenes/main.tscn")
+const MOVES := ["move_forward", "move_back", "move_left", "move_right", "sprint", "jump"]
+
+
+func after_each() -> void:
+	get_tree().paused = false
+	for a: String in MOVES:
+		Input.action_release(a)
+
+
+func _boot() -> Node:
+	var main := MAIN.instantiate()
+	add_child_autofree(main)
+	await wait_seconds(1.0)
+	return main
+
+
+func test_main_boots() -> void:
+	var main: Node = await _boot()
+	assert_not_null(main.player)
+	assert_not_null(main.camera)
+	assert_lt(main.player.global_position.distance_to(main.layout.spawn), 0.5)
+	assert_same(main.player.camera_yaw_source, main.camera.yaw_pivot)
+	assert_true(main.camera.camera.current)
+
+
+func test_focus_loss_pauses() -> void:
+	var main: Node = await _boot()
+	main.pause_menu.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	assert_true(get_tree().paused)
+	assert_true(main.pause_menu.is_open())
+	var before: Vector3 = main.player.global_position
+	Input.action_press("move_forward")
+	await get_tree().create_timer(1.0, true, true).timeout
+	Input.action_release("move_forward")
+	assert_eq(main.player.global_position, before, "a paused player must not move")
+
+
+func test_resume_unpauses() -> void:
+	var main: Node = await _boot()
+	main.pause_menu.open()
+	main.pause_menu.close()
+	assert_false(get_tree().paused)
+	assert_false(main.pause_menu.is_open())
+
+
+func test_soak_walk() -> void:
+	var main: Node = await _boot()
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1990
+	var size: Vector2 = main.layout.size
+	Input.action_press("move_forward")
+	for second in 120:
+		main.camera.yaw = rng.randf() * TAU
+		if rng.randf() < 0.5:
+			Input.action_press("sprint")
+		else:
+			Input.action_release("sprint")
+		for f in 60:
+			if f == 10 and rng.randf() < 0.25:
+				Input.action_press("jump")
+			elif f == 12:
+				Input.action_release("jump")
+			await wait_physics_frames(1)
+			var p: Vector3 = main.player.global_position
+			if p.y < -0.5 or p.x < 0.0 or p.z < 0.0 or p.x > size.x or p.z > size.y:
+				fail_test("player left the estate at %s after %d s" % [p, second])
+				return
+	pass_test("120 s wander stayed on the estate")

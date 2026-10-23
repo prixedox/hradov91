@@ -1,0 +1,215 @@
+class_name TexGen
+extends RefCounted
+## Procedural surface textures. Every texture in the game comes from here:
+## the repo holds no image files. Output is deterministic per (kind, seed).
+
+const KINDS: Array[StringName] = [
+	&"panel_facade", &"panel_side", &"asphalt", &"pavement", &"concrete", &"grass",
+	&"brick", &"garage_door", &"tracksuit", &"bark", &"leaves", &"shop_sign",
+]
+const SIGN_TEXTS: Array[String] = ["VEČERKA", "TRAFIKA", "NONSTOP", "HERNA"]
+
+## Facade tile: 256 px = 2 floors x 2 window bays, so each cell is 128 px.
+const FACADE_SIZE := 256
+const FACADE_CELL := 128
+## Window inside the top-left cell; the other three cells repeat it.
+const FACADE_WINDOW_RECT := Rect2i(20, 34, 88, 58)
+
+const CURTAINS: Array[Color] = [
+	Color("6b4a3a"), Color("8a7a52"), Color("4f5f6a"), Color("7a3e3e"),
+	Color("5c6b47"), Color("9a8f7a"), Color("3d3a4a"),
+]
+const TRACKSUITS: Array[Color] = [
+	Color("2b3f8c"), Color("6a1f5c"), Color("1f6b5a"), Color("8c2b2b"),
+	Color("262626"), Color("3a5c8c"),
+]
+
+## 5x7 glyphs, rows top to bottom, bit 4 is the leftmost column.
+const GLYPHS := {
+	"A": [14, 17, 17, 31, 17, 17, 17], "C": [14, 17, 16, 16, 16, 17, 14],
+	"E": [31, 16, 16, 30, 16, 16, 31], "F": [31, 16, 16, 30, 16, 16, 16],
+	"H": [17, 17, 17, 31, 17, 17, 17], "I": [14, 4, 4, 4, 4, 4, 14],
+	"K": [17, 18, 20, 24, 20, 18, 17], "N": [17, 25, 21, 19, 17, 17, 17],
+	"O": [14, 17, 17, 17, 17, 17, 14], "P": [30, 17, 17, 30, 16, 16, 16],
+	"R": [30, 17, 17, 30, 20, 18, 17], "S": [15, 16, 16, 14, 1, 1, 30],
+	"T": [31, 4, 4, 4, 4, 4, 4], "V": [17, 17, 17, 17, 17, 10, 4],
+}
+
+
+static func make(kind: StringName, seed: int) -> Image:
+	if not kind in KINDS:
+		push_error("TexGen.make: unknown kind '%s', expected one of %s" % [kind, KINDS])
+		return null
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([kind, seed])
+	var img: Image
+	match kind:
+		&"panel_facade": img = _panel_facade(rng)
+		&"panel_side": img = _panel_side(rng)
+		&"asphalt": img = _speckle(rng, 128, Color("3b3b3d"), 0.08, 0.03)
+		&"pavement": img = _tiles(rng, 128, 4, Color("8d877c"), Color("5e5a53"))
+		&"concrete": img = _speckle(rng, 128, Color("8f8c86"), 0.07, 0.05)
+		&"grass": img = _speckle(rng, 128, Color("4e6b32"), 0.12, 0.0)
+		&"brick": img = _brick(rng)
+		&"garage_door": img = _garage_door(rng)
+		&"tracksuit": img = _tracksuit(rng)
+		&"bark": img = _stripes_vertical(rng, 64, Color("4a3b2c"), 0.15)
+		&"leaves": img = _speckle(rng, 64, Color("3f5e2a"), 0.2, 0.0)
+		&"shop_sign": img = _shop_sign(rng, SIGN_TEXTS[seed % SIGN_TEXTS.size()])
+	img.generate_mipmaps()
+	return img
+
+
+## Smooth 2D value noise in [0, 1], tileable with period `cells`.
+static func _value_noise(rng: RandomNumberGenerator, size: int, cells: int) -> PackedFloat32Array:
+	var grid := PackedFloat32Array()
+	grid.resize(cells * cells)
+	for i in grid.size():
+		grid[i] = rng.randf()
+	var out := PackedFloat32Array()
+	out.resize(size * size)
+	var step := float(size) / float(cells)
+	for y in size:
+		for x in size:
+			var fx := x / step
+			var fy := y / step
+			var x0 := int(fx) % cells
+			var y0 := int(fy) % cells
+			var x1 := (x0 + 1) % cells
+			var y1 := (y0 + 1) % cells
+			var tx := smoothstep(0.0, 1.0, fx - floorf(fx))
+			var ty := smoothstep(0.0, 1.0, fy - floorf(fy))
+			var top := lerpf(grid[y0 * cells + x0], grid[y0 * cells + x1], tx)
+			var bottom := lerpf(grid[y1 * cells + x0], grid[y1 * cells + x1], tx)
+			out[y * size + x] = lerpf(top, bottom, ty)
+	return out
+
+
+## Base colour with large blotches (`blotch`) and per-pixel grain (`grain`).
+static func _speckle(rng: RandomNumberGenerator, size: int, base: Color, grain: float, blotch: float) -> Image:
+	var img := Image.create(size, size, false, Image.FORMAT_RGB8)
+	var noise := _value_noise(rng, size, 8)
+	for y in size:
+		for x in size:
+			var v := (noise[y * size + x] - 0.5) * 2.0 * blotch + rng.randf_range(-grain, grain)
+			img.set_pixel(x, y, Color(base.r + v, base.g + v, base.b + v))
+	return img
+
+
+static func _panel_facade(rng: RandomNumberGenerator) -> Image:
+	var img := _speckle(rng, FACADE_SIZE, Color("b3aea3"), 0.04, 0.05)
+	var joint := Color("7d796f")
+	for cy in 2:
+		for cx in 2:
+			var origin := Vector2i(cx * FACADE_CELL, cy * FACADE_CELL)
+			# Slab joints along the cell edges.
+			img.fill_rect(Rect2i(origin, Vector2i(FACADE_CELL, 2)), joint)
+			img.fill_rect(Rect2i(origin, Vector2i(2, FACADE_CELL)), joint)
+			var win := Rect2i(FACADE_WINDOW_RECT.position + origin, FACADE_WINDOW_RECT.size)
+			img.fill_rect(win.grow(3), Color("d8d4ca"))
+			img.fill_rect(win, Color("1d2228"))
+			# Curtains cover part of the glass; some flats have none.
+			if rng.randf() < 0.75:
+				var curtain := CURTAINS[rng.randi() % CURTAINS.size()].darkened(0.45)
+				var w := int(win.size.x * rng.randf_range(0.25, 0.5))
+				img.fill_rect(Rect2i(win.position, Vector2i(w, win.size.y)), curtain)
+				img.fill_rect(Rect2i(win.end.x - w, win.position.y, w, win.size.y), curtain)
+			# Window cross frame.
+			img.fill_rect(Rect2i(win.position.x + win.size.x / 2 - 1, win.position.y, 3, win.size.y), Color("cfcac0"))
+			img.fill_rect(Rect2i(win.position.x, win.position.y + 18, win.size.x, 3), Color("cfcac0"))
+			# Rust and water streak under the sill.
+			var streak_x := win.position.x + rng.randi_range(4, win.size.x - 8)
+			var streak_len := rng.randi_range(8, 30)
+			for s in streak_len:
+				var px := Vector2i(streak_x, win.end.y + 4 + s)
+				if px.y < origin.y + FACADE_CELL:
+					img.set_pixelv(px, img.get_pixelv(px).darkened(0.25 * (1.0 - float(s) / streak_len)))
+	return img
+
+
+static func _panel_side(rng: RandomNumberGenerator) -> Image:
+	var img := _speckle(rng, 128, Color("aaa59a"), 0.04, 0.06)
+	var joint := Color("7d796f")
+	for i in range(0, 128, 64):
+		img.fill_rect(Rect2i(0, i, 128, 2), joint)
+		img.fill_rect(Rect2i(i, 0, 2, 128), joint)
+	return img
+
+
+static func _tiles(rng: RandomNumberGenerator, size: int, count: int, base: Color, gap: Color) -> Image:
+	var img := _speckle(rng, size, base, 0.05, 0.04)
+	var step := size / count
+	for i in count:
+		img.fill_rect(Rect2i(0, i * step, size, 2), gap)
+		img.fill_rect(Rect2i(i * step, 0, 2, size), gap)
+	return img
+
+
+static func _brick(rng: RandomNumberGenerator) -> Image:
+	var img := Image.create(128, 128, false, Image.FORMAT_RGB8)
+	img.fill(Color("8f8a80"))
+	var rows := 16
+	var h := 128 / rows
+	for r in rows:
+		var offset := 8 if r % 2 == 1 else 0
+		for c in range(-1, 8):
+			var tone := Color("8a4a32").lightened(rng.randf_range(-0.1, 0.12))
+			img.fill_rect(Rect2i(c * 16 + offset + 1, r * h + 1, 14, h - 2), tone)
+	return img
+
+
+static func _garage_door(rng: RandomNumberGenerator) -> Image:
+	var paint: Color = [Color("4f6b4a"), Color("6b5a3a"), Color("4a5a6b"), Color("7a7a72")][rng.randi() % 4]
+	var img := _speckle(rng, 128, paint, 0.03, 0.04)
+	for y in range(0, 128, 8):
+		img.fill_rect(Rect2i(0, y, 128, 2), paint.darkened(0.3))
+	# Rust creeping up from the bottom edge.
+	for x in 128:
+		var height := rng.randi_range(0, 18)
+		for y in range(128 - height, 128):
+			img.set_pixel(x, y, Color("7a4a2a").lightened(rng.randf_range(-0.1, 0.1)))
+	return img
+
+
+static func _tracksuit(rng: RandomNumberGenerator) -> Image:
+	var base := TRACKSUITS[rng.randi() % TRACKSUITS.size()]
+	var img := _speckle(rng, 64, base, 0.03, 0.03)
+	var stripe := Color("e8e8e8") if rng.randf() < 0.7 else Color("d8b830")
+	# Two stripes of unequal width: three equal stripes is a real trademark.
+	img.fill_rect(Rect2i(6, 0, 4, 64), stripe)
+	img.fill_rect(Rect2i(13, 0, 1, 64), stripe)
+	return img
+
+
+static func _stripes_vertical(rng: RandomNumberGenerator, size: int, base: Color, amount: float) -> Image:
+	var img := Image.create(size, size, false, Image.FORMAT_RGB8)
+	for x in size:
+		var v := rng.randf_range(-amount, amount)
+		for y in size:
+			var g := v + rng.randf_range(-0.04, 0.04)
+			img.set_pixel(x, y, Color(base.r + g, base.g + g, base.b + g))
+	return img
+
+
+static func _shop_sign(rng: RandomNumberGenerator, text: String) -> Image:
+	var bg: Color = [Color("1f3a6b"), Color("6b1f1f"), Color("2a2a2a"), Color("1f5a3a")][rng.randi() % 4]
+	var img := Image.create(256, 256, false, Image.FORMAT_RGB8)
+	img.fill(bg)
+	var letters := text.replace("Č", "C")
+	var scale := 4
+	var advance := 6 * scale
+	var x := (256 - letters.length() * advance) / 2
+	var y := 128 - 7 * scale / 2
+	for i in letters.length():
+		var rows: Array = GLYPHS[letters[i]]
+		for r in 7:
+			for c in 5:
+				if rows[r] & (16 >> c):
+					img.fill_rect(Rect2i(x + c * scale, y + r * scale, scale, scale), Color("f2ead8"))
+		# The hacek over the C in VEČERKA.
+		if text[i] == "Č":
+			img.fill_rect(Rect2i(x + scale, y - 3 * scale, scale, scale), Color("f2ead8"))
+			img.fill_rect(Rect2i(x + 2 * scale, y - 2 * scale, scale, scale), Color("f2ead8"))
+			img.fill_rect(Rect2i(x + 3 * scale, y - 3 * scale, scale, scale), Color("f2ead8"))
+		x += advance
+	return img

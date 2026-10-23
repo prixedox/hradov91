@@ -1,0 +1,89 @@
+class_name MeshKit
+extends RefCounted
+## Code-built low-poly meshes. UVs are in world metres times `uv_per_metre`,
+## so a texture tiles at the same physical size on every mesh.
+
+enum Surface { Z_FACES, X_FACES, Y_FACES }
+
+const AO_BOTTOM := 0.75
+
+
+## Box resting on y = 0, centred on X and Z. Surfaces follow `Surface` so callers
+## can put a facade on the long walls and something else on the gables and roof.
+static func box(size: Vector3, uv_per_metre: Vector2, ao: bool = true) -> ArrayMesh:
+	var h := size / 2.0
+	var mid := Vector3(0, h.y, 0)
+	# Each face: centre, viewer's right, viewer's up; right x up = outward normal.
+	var groups := [
+		[[mid + Vector3(0, 0, h.z), Vector3.RIGHT, Vector3.UP], [mid - Vector3(0, 0, h.z), Vector3.LEFT, Vector3.UP]],
+		[[mid + Vector3(h.x, 0, 0), Vector3.FORWARD, Vector3.UP], [mid - Vector3(h.x, 0, 0), Vector3.BACK, Vector3.UP]],
+		[[mid + Vector3(0, h.y, 0), Vector3.RIGHT, Vector3.FORWARD], [mid - Vector3(0, h.y, 0), Vector3.LEFT, Vector3.FORWARD]],
+	]
+	var mesh := ArrayMesh.new()
+	for faces: Array in groups:
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for f: Array in faces:
+			_quad(st, f[0], f[1], f[2], size, uv_per_metre, ao)
+		st.commit(mesh)
+	return mesh
+
+
+static func _quad(st: SurfaceTool, centre: Vector3, right: Vector3, up: Vector3, size: Vector3, uvpm: Vector2, ao: bool) -> void:
+	var half_w := absf(right.dot(size)) / 2.0
+	var half_h := absf(up.dot(size)) / 2.0
+	var normal := right.cross(up)
+	var tl := centre - right * half_w + up * half_h
+	var tr := centre + right * half_w + up * half_h
+	var br := centre + right * half_w - up * half_h
+	var bl := centre - right * half_w - up * half_h
+	var w := half_w * 2.0 * uvpm.x
+	var hgt := half_h * 2.0 * uvpm.y
+	# Godot treats clockwise triangles (as the viewer sees them) as front faces.
+	for v: Array in [[tl, Vector2(0, 0)], [tr, Vector2(w, 0)], [br, Vector2(w, hgt)], [tl, Vector2(0, 0)], [br, Vector2(w, hgt)], [bl, Vector2(0, hgt)]]:
+		var p: Vector3 = v[0]
+		var shade := lerpf(AO_BOTTOM, 1.0, p.y / size.y) if ao else 1.0
+		st.set_color(Color(shade, shade, shade))
+		st.set_normal(normal)
+		st.set_uv(v[1])
+		st.add_vertex(p)
+
+
+static var _flat_cache: Dictionary = {}
+
+
+## A plain-colour material, shared per colour.
+static func flat(color: Color) -> StandardMaterial3D:
+	if not _flat_cache.has(color):
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = color
+		mat.roughness = 0.6
+		_flat_cache[color] = mat
+	return _flat_cache[color]
+
+
+## Adds a box MeshInstance3D with one material on every face.
+static func add_box(parent: Node3D, name: String, size: Vector3, pos: Vector3, mat: Material, uv_per_metre := Vector2(0.25, 0.25), ao := false) -> MeshInstance3D:
+	var mesh := box(size, uv_per_metre, ao)
+	for i in mesh.get_surface_count():
+		mesh.surface_set_material(i, mat)
+	return add_mesh(parent, name, mesh, pos)
+
+
+static func add_mesh(parent: Node3D, name: String, mesh: Mesh, pos: Vector3) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = name
+	mi.mesh = mesh
+	mi.position = pos
+	parent.add_child(mi)
+	return mi
+
+
+## Adds a box collider whose bottom sits at `pos`.
+static func add_box_shape(body: CollisionObject3D, size: Vector3, pos: Vector3) -> void:
+	var shape := CollisionShape3D.new()
+	var box_shape := BoxShape3D.new()
+	box_shape.size = size
+	shape.shape = box_shape
+	shape.position = pos + Vector3(0, size.y / 2.0, 0)
+	body.add_child(shape)

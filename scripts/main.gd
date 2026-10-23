@@ -1,0 +1,84 @@
+extends Node3D
+## Builds Sídliště Družba and drops the player at the door of their block.
+
+const SKY_TOP := Color("7d93a8")
+const SKY_HORIZON := Color("c9c2b0")
+const FOG := Color("a39d8f")
+const SUN_ELEVATION_DEG := 35.0
+const SUN_AZIMUTH_DEG := 40.0
+
+var layout: EstateLayout
+var player: Player
+var camera: FollowCamera
+var pause_menu: PauseMenu
+var _shots := 0
+
+
+func _ready() -> void:
+	layout = EstateDruzba.build()
+	var world := WorldBuilder.build(layout)
+	if world == null:
+		push_error("main: the estate layout did not build; see the WorldBuilder error above")
+		return
+	add_child(_environment())
+	add_child(_sun())
+	add_child(world)
+	camera = FollowCamera.new()
+	add_child(camera)
+	player = Player.new()
+	player.camera_yaw_source = camera.yaw_pivot
+	add_child(player)
+	player.global_position = layout.spawn
+	# Spawn faces away from the home block, out over the estate.
+	camera.yaw = PI
+	camera.follow(player)
+	camera.camera.make_current()
+	var ui := CanvasLayer.new()
+	add_child(ui)
+	pause_menu = PauseMenu.new()
+	ui.add_child(pause_menu)
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _environment() -> WorldEnvironment:
+	var sky_mat := ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color = SKY_TOP
+	sky_mat.sky_horizon_color = SKY_HORIZON
+	sky_mat.ground_horizon_color = SKY_HORIZON
+	sky_mat.ground_bottom_color = FOG
+	var env := Environment.new()
+	env.background_mode = Environment.BG_SKY
+	env.sky = Sky.new()
+	env.sky.sky_material = sky_mat
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.fog_enabled = true
+	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
+	env.fog_density = 0.004
+	env.fog_light_color = FOG
+	env.fog_sky_affect = 0.3
+	var we := WorldEnvironment.new()
+	we.name = "Environment"
+	we.environment = env
+	return we
+
+
+func _sun() -> DirectionalLight3D:
+	var sun := DirectionalLight3D.new()
+	sun.name = "Sun"
+	sun.rotation_degrees = Vector3(-SUN_ELEVATION_DEG, SUN_AZIMUTH_DEG, 0)
+	sun.light_color = Color("fff1dc")
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 120.0
+	return sun
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not get_tree().paused:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if event.is_action_pressed("screenshot"):
+		_shots += 1
+		var path := "user://shot_%d.png" % _shots
+		var err := get_viewport().get_texture().get_image().save_png(path)
+		if err != OK:
+			push_error("main: could not save screenshot to %s: %s" % [path, error_string(err)])
