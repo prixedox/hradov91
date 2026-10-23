@@ -1,0 +1,75 @@
+extends GutTest
+
+
+func _empty() -> EstateLayout:
+	var l := EstateLayout.new()
+	l.size = Vector2(400, 400)
+	l.spawn = Vector3(200, 0, 200)
+	return l
+
+
+func _block(rect: Rect2, floors := 8) -> Dictionary:
+	return {rect = rect, floors = floors, entrances = 2, seed = 0}
+
+
+func test_druzba_validates() -> void:
+	assert_eq(EstateDruzba.build().validate(), "")
+
+
+func test_empty_layout_validates() -> void:
+	assert_eq(_empty().validate(), "")
+
+
+func test_overlap_detected() -> void:
+	var l := _empty()
+	l.blocks = [_block(Rect2(50, 50, 40, 12)), _block(Rect2(60, 55, 40, 12))]
+	assert_string_contains(l.validate(), "block 1 overlaps block 0")
+
+
+func test_block_on_road_detected() -> void:
+	var l := _empty()
+	l.roads = [{from = Vector2(20, 100), to = Vector2(380, 100), width = 8.0}]
+	l.blocks = [_block(Rect2(50, 98, 40, 12))]
+	assert_string_contains(l.validate(), "block 0 overlaps road 0")
+
+
+func test_outside_bounds_detected() -> void:
+	var l := _empty()
+	l.blocks = [_block(Rect2(380, 50, 40, 12))]
+	assert_string_contains(l.validate(), "block 0 is outside the 400x400 estate")
+
+
+func test_prop_inside_building_detected() -> void:
+	var l := _empty()
+	l.buildings = [{kind = &"shop", rect = Rect2(100, 100, 20, 12), height = 4.0, seed = 0}]
+	l.props = [{kind = &"tree", pos = Vector2(110, 105), rot = 0.0, seed = 0}]
+	assert_string_contains(l.validate(), "prop 0 (tree) at (110.0, 105.0) is inside building 0 (shop)")
+
+
+func test_spawn_on_road_detected() -> void:
+	var l := _empty()
+	l.roads = [{from = Vector2(20, 200), to = Vector2(380, 200), width = 8.0}]
+	assert_string_contains(l.validate(), "spawn")
+
+
+func test_floors_out_of_range_detected() -> void:
+	var l := _empty()
+	l.blocks = [_block(Rect2(50, 50, 40, 12), 3)]
+	assert_string_contains(l.validate(), "block 0 has 3 floors, expected 4..13")
+
+
+func test_druzba_has_required_places() -> void:
+	var l := EstateDruzba.build()
+	var kinds := {}
+	for b: Dictionary in l.buildings:
+		kinds[b.kind] = kinds.get(b.kind, 0) + 1
+	for k: StringName in [&"shop", &"pub", &"herna", &"boiler_house"]:
+		assert_eq(kinds.get(k, 0), 1, "exactly one %s" % k)
+	assert_gte(kinds.get(&"garage_row", 0), 1)
+	var props := {}
+	for p: Dictionary in l.props:
+		props[p.kind] = props.get(p.kind, 0) + 1
+	assert_gte(props.get(&"kiosk", 0), 1)
+	assert_gte(props.get(&"tram_stop", 0), 1)
+	assert_gte(props.get(&"tree", 0), 40)
+	assert_eq(l.blocks.size(), 5)
