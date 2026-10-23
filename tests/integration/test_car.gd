@@ -237,3 +237,49 @@ func test_lap_ring_road() -> void:
 	assert_gte(travelled, lap, "completed a lap in 160 s (travelled %.0f of %.0f m)" % [travelled, lap])
 	assert_lte(worst, EstateDruzba.RING_WIDTH / 2.0 + 2.5, "stayed near the road")
 	assert_gt(_car.damage.health, 60.0)
+
+
+func _flat_pad() -> void:
+	# A big empty slab well away from the estate's props, for handling tests.
+	var pad := StaticBody3D.new()
+	pad.collision_layer = Layers.WORLD
+	MeshKit.add_box_shape(pad, Vector3(400, 1, 400), Vector3(0, -1, 0))
+	pad.position = Vector3(1000, 0, 1000)
+	add_child_autofree(pad)
+
+
+func test_full_lock_stays_upright() -> void:
+	_flat_pad()
+	for kind: StringName in CarSpecs.KINDS:
+		for speed: float in [12.0, 20.0]:
+			await _spawn(Vector3(1000, 0.3, 1100), 0.0, kind)
+			_car.launch(-_car.global_basis.z * speed)
+			_car.set_controls(0, 0, 1, false)
+			var lowest := 1.0
+			for i in 90:
+				await wait_physics_frames(1)
+				lowest = minf(lowest, _car.global_basis.y.y)
+			assert_gt(lowest, 0.5, "%s at %.0f m/s on full lock stays on its wheels" % [kind, speed])
+			_car.queue_free()
+
+
+func test_car_dropped_on_its_side_rights_itself() -> void:
+	await _spawn(Vector3(200, 2.5, 230))
+	_car.global_position = Vector3(200, 2.5, 230)
+	_car.rotation = Vector3(0, 0, PI / 2.0)
+	_car.launch(Vector3.ZERO)
+	await wait_seconds(3.0)
+	assert_gt(_car.global_basis.y.y, 0.9, "back on its wheels")
+	assert_false(_car.is_wrecked())
+
+
+func test_car_stuck_on_its_side_wrecks() -> void:
+	await _spawn(Vector3(200, 2.5, 230))
+	_car.global_position = Vector3(200, 1.0, 230)
+	_car.rotation = Vector3(0, 0, PI / 2.0)
+	# Pinned on its side, as if wedged against something.
+	_car.axis_lock_angular_x = true
+	_car.axis_lock_angular_z = true
+	_car.launch(Vector3.ZERO)
+	await wait_seconds(4.5)
+	assert_true(_car.is_wrecked(), "a car left on its side is wrecked")

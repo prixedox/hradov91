@@ -6,8 +6,9 @@ extends VehicleBody3D
 const LEFT := -1
 const RIGHT := 1
 const BURNT := Color("2a2622")
-const UPSIDE_DOWN_Y := -0.3
-const UPSIDE_DOWN_WRECK_S := 3.0
+## Tipped past ~72 degrees (on its side or roof) for this long, the car is a wreck.
+const TIPPED_UP_Y := 0.3
+const TIPPED_WRECK_S := 3.0
 
 var kind: StringName
 var spec: Dictionary
@@ -23,7 +24,7 @@ var _brake := 0.0
 var _steer := 0.0
 var _handbrake := false
 var _prev_velocity := Vector3.ZERO
-var _upside_down_s := 0.0
+var _tipped_s := 0.0
 var _shown_state := CarDamage.State.OK
 
 
@@ -76,12 +77,12 @@ func _track_damage(delta: float) -> void:
 	# Engine and brakes change speed by well under 1 m/s per tick; anything sharper is a hit.
 	damage.impact((linear_velocity - _prev_velocity).length())
 	_prev_velocity = linear_velocity
-	if global_basis.y.y < UPSIDE_DOWN_Y and linear_velocity.length() < 2.0:
-		_upside_down_s += delta
-		if _upside_down_s >= UPSIDE_DOWN_WRECK_S:
+	if global_basis.y.y < TIPPED_UP_Y and linear_velocity.length() < 2.0:
+		_tipped_s += delta
+		if _tipped_s >= TIPPED_WRECK_S:
 			damage.wreck()
 	else:
-		_upside_down_s = 0.0
+		_tipped_s = 0.0
 
 
 func _show_state() -> void:

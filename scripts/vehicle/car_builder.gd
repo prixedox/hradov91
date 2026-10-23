@@ -4,6 +4,9 @@ extends RefCounted
 
 const CLEARANCE := 0.3
 const WHEEL_MOUNT_Y := 0.4
+const COM_HEIGHT := 0.15
+const FRICTION_SLIP := 1.2
+const ROLL_INFLUENCE := 0.05
 const GLASS := Color("2a3640")
 const CHROME := Color("a8aaa8")
 const RUBBER := Color("1c1c1c")
@@ -31,7 +34,8 @@ static func build(kind: StringName, seed: int) -> Car:
 	car.continuous_cd = true
 	car.center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
 	var body: Vector3 = spec.body
-	car.center_of_mass = Vector3(0, CLEARANCE + body.y / 2.0 - 0.25, 0)
+	# Below the wheel mounts so hard cornering slides the car instead of rolling it.
+	car.center_of_mass = Vector3(0, COM_HEIGHT, 0)
 	_add_body(car, spec, seed)
 	_add_details(car, spec)
 	_add_wheels(car, spec)
@@ -97,8 +101,8 @@ static func _add_wheels(car: Car, spec: Dictionary) -> void:
 			w.suspension_max_force = 12000.0
 			w.damping_compression = 1.5
 			w.damping_relaxation = 2.5
-			w.wheel_friction_slip = 2.6
-			w.wheel_roll_influence = 0.15
+			w.wheel_friction_slip = FRICTION_SLIP
+			w.wheel_roll_influence = ROLL_INFLUENCE
 			var mi := MeshInstance3D.new()
 			mi.name = "Tyre"
 			mi.mesh = tyre

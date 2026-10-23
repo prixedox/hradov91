@@ -110,15 +110,46 @@ func test_exit_blocked_left_uses_right() -> void:
 	assert_gt(_player.global_position.z, 74.0)
 
 
-func test_exit_refused_when_both_sides_blocked() -> void:
+func test_boxed_in_car_exits_front_or_back() -> void:
+	# A wall on the left and another car on the right: get out over the bonnet or boot.
 	var car := await _park(Vector3(100, 0.3, 74.0 + 0.5 + 0.81), -PI / 2.0)
 	await _stand_at(car.door_point(Car.RIGHT))
 	_seat.use()
 	await wait_physics_frames(5)
 	await _park(Vector3(100, 0.3, 74.0 + 0.5 + 0.81 + 1.62 + 0.4), -PI / 2.0)
 	_seat.use()
-	assert_same(_seat.car, car, "still in the car")
-	assert_false(_player.visible)
+	assert_null(_seat.car, "got out")
+	assert_gt(_player.global_position.z, 74.0, "not inside the block")
+	assert_gt(Vector2(_player.global_position.x - 100, 0).length(), 1.5, "out past the bonnet or boot")
+
+
+func test_wrecked_boxed_in_car_still_lets_player_out() -> void:
+	var car := await _park(Vector3(100, 0.3, 74.0 + 0.5 + 0.81), -PI / 2.0)
+	await _stand_at(car.door_point(Car.RIGHT))
+	_seat.use()
+	await wait_physics_frames(5)
+	await _park(Vector3(100, 0.3, 74.0 + 0.5 + 0.81 + 1.62 + 0.4), -PI / 2.0)
+	car.damage.wreck()
+	await wait_physics_frames(2)
+	_seat.use()
+	assert_null(_seat.car, "a wreck never traps the player")
+
+
+func test_exit_onto_kerb() -> void:
+	# Facing north on the west ring road, right wheels against the inner pavement,
+	# with another car alongside on the left: the only door is onto the kerb.
+	var kerb_x := 20.0 + EstateDruzba.RING_WIDTH / 2.0
+	var car := await _park(Vector3(kerb_x - 0.81 - 0.3, 0.3, 300))
+	await _park(Vector3(kerb_x - 0.81 - 0.3 - 1.62 - 0.4, 0.3, 300))
+	await _stand_at(car.door_point(Car.RIGHT) + Vector3(-0.3, 0, 0))
+	_seat.use()
+	assert_same(_seat.car, car)
+	await wait_physics_frames(5)
+	_seat.use()
+	assert_null(_seat.car, "got out onto the pavement")
+	assert_gt(_player.global_position.x, kerb_x, "on the kerb side")
+	await wait_physics_frames(30)
+	assert_gte(_player.global_position.y, GroundBuilder.KERB_HEIGHT - 0.05, "standing on the pavement, not in it")
 
 
 func test_drive_with_keys() -> void:
