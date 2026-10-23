@@ -14,6 +14,9 @@ const LEATHER := Color("2b2420")
 const STRIDE_RATE := 2.4
 const MAX_SWING := 0.7
 
+## Right arm held straight out forward, as when aiming.
+var aim_pose := false
+
 var _speed := 0.0
 var _phase := 0.0
 var _limbs: Array[Node3D] = []
@@ -77,6 +80,11 @@ static func _add_hair(body: BodyMesh, hair: StringName, mat: Material) -> void:
 			MeshKit.add_box(body, "Hair", Vector3(0.32, 0.18, 0.32), Vector3(0, 1.68, 0.02), mat)
 
 
+## The right arm's shoulder pivot; held items hang from it.
+func right_hand() -> Node3D:
+	return _limbs[3]
+
+
 func set_speed(m_s: float) -> void:
 	_speed = m_s
 
@@ -97,3 +105,5 @@ func _process(delta: float) -> void:
 	for i in _limbs.size():
 		var sign := 1.0 if i in [0, 3] else -1.0
 		_limbs[i].rotation.x = swing * sign
+	if aim_pose:
+		_limbs[3].rotation.x = PI / 2.0

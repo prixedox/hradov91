@@ -13,6 +13,8 @@ const TURN_RATE := 12.0
 var health := Health.new()
 
 var _input_enabled := true
+var _driving := false
+var _aiming := false
 var _body: BodyMesh
 var _shape: CollisionShape3D
 
@@ -44,7 +46,27 @@ func set_input_enabled(on: bool) -> void:
 
 
 ## While driving the player is a hidden passenger: no collision, no physics of its own.
+func is_driving() -> bool:
+	return _driving
+
+
+## Aiming turns the body to face where the camera looks and raises the gun arm.
+func set_aiming(on: bool) -> void:
+	_aiming = on
+	_body.aim_pose = on
+
+
+## The way the body faces, flat.
+func facing() -> Vector3:
+	return -_body.global_basis.z
+
+
+func right_hand() -> Node3D:
+	return _body.right_hand()
+
+
 func set_driving(on: bool) -> void:
+	_driving = on
 	visible = not on
 	_shape.disabled = on
 	set_input_enabled(not on)
@@ -65,7 +87,9 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	var flat := Vector3(velocity.x, 0, velocity.z)
 	_body.set_speed(flat.length() if is_on_floor() else 0.0)
-	if wish != Vector3.ZERO:
+	if _aiming and camera_yaw_source:
+		_body.rotation.y = camera_yaw_source.global_rotation.y
+	elif wish != Vector3.ZERO:
 		var target := atan2(-wish.x, -wish.z)
 		_body.rotation.y = lerp_angle(_body.rotation.y, target, 1.0 - exp(-TURN_RATE * delta))
 
