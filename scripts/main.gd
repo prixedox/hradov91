@@ -24,18 +24,31 @@ var hud: Hud
 var crime_log := CrimeLog.new()
 var wanted := Wanted.new()
 var police: PoliceDispatch
+var clock := GameClock.new()
+var day_cycle: DayCycle
+var save_point: SavePoint
+var minimap: Minimap
+## Where the game is saved. HRADOV91_SAVE_PATH (set by tools/test.sh) keeps test runs
+## away from the player's real save; tests may also set this before _ready.
+var save_path := OS.get_environment("HRADOV91_SAVE_PATH") if OS.has_environment("HRADOV91_SAVE_PATH") else "user://save.json"
 var _going_home := false
 var _shots := 0
 
 
 func _ready() -> void:
+	NightLights.clear()
 	layout = EstateDruzba.build()
 	var world := WorldBuilder.build(layout)
 	if world == null:
 		push_error("main: the estate layout did not build; see the WorldBuilder error above")
 		return
-	add_child(_environment())
-	add_child(_sun())
+	var env := _environment()
+	add_child(env)
+	var sun := _sun()
+	add_child(sun)
+	day_cycle = DayCycle.new()
+	add_child(day_cycle)
+	day_cycle.setup(clock, env.environment, sun)
 	add_child(world)
 	camera = FollowCamera.new()
 	add_child(camera)
@@ -69,7 +82,15 @@ func _ready() -> void:
 	add_child(ui)
 	hud = Hud.new()
 	ui.add_child(hud)
-	hud.setup(player, arsenal, wallet, wanted)
+	hud.setup(player, arsenal, wallet, wanted, clock)
+	minimap = Minimap.new()
+	ui.add_child(minimap)
+	minimap.setup(layout, player, camera, police, world.get_node("Pickups"), wanted)
+	save_point = SavePoint.build(self, layout.spawn)
+	add_child(save_point)
+	var saved := SaveGame.read(save_path)
+	if not saved.is_empty():
+		SaveGame.apply(saved, self)
 	pause_menu = PauseMenu.new()
 	ui.add_child(pause_menu)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED

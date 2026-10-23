@@ -3,6 +3,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 dir="${1:-res://tests/unit}"
+# Never read or overwrite the player's own save or settings while testing.
+export HRADOV91_SAVE_PATH="user://test_run_save.json"
+export HRADOV91_SETTINGS_PATH="user://test_run_settings.cfg"
 # Import refreshes the class_name cache so newly added scripts resolve.
 if ! import_out=$(godot --headless --import 2>&1); then
 	echo "$import_out"
