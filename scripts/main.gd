@@ -11,6 +11,7 @@ var layout: EstateLayout
 var player: Player
 var camera: FollowCamera
 var pause_menu: PauseMenu
+var seat: CarSeat
 var _shots := 0
 
 
@@ -33,6 +34,9 @@ func _ready() -> void:
 	camera.yaw = PI
 	camera.follow(player)
 	camera.camera.make_current()
+	seat = CarSeat.new()
+	add_child(seat)
+	seat.setup(player, camera, world.get_node("Cars"))
 	var ui := CanvasLayer.new()
 	add_child(ui)
 	pause_menu = PauseMenu.new()

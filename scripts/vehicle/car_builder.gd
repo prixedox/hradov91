@@ -123,6 +123,10 @@ static func _add_smoke(car: Car, spec: Dictionary) -> void:
 	smoke.scale_amount_min = 0.4
 	smoke.scale_amount_max = 0.9
 	smoke.color = spec.smoke_tint
+	var fade := Gradient.new()
+	fade.set_color(0, Color(1, 1, 1, 0.7))
+	fade.set_color(1, Color(1, 1, 1, 0.0))
+	smoke.color_ramp = fade
 	var puff := SphereMesh.new()
 	puff.radius = 0.25
 	puff.height = 0.5
@@ -131,7 +135,6 @@ static func _add_smoke(car: Car, spec: Dictionary) -> void:
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color = Color(1, 1, 1, 0.6)
 	puff.material = mat
 	smoke.mesh = puff
 	var engine_z: float = body.z / 2.0 - 0.6 if spec.drive == &"rear" else -body.z / 2.0 + 0.6

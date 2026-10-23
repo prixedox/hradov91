@@ -164,3 +164,76 @@ func test_upside_down_car_wrecks() -> void:
 	_car.launch(Vector3.ZERO)
 	await wait_seconds(4.5)
 	assert_true(_car.is_wrecked(), "a car left on its roof is wrecked")
+
+
+## Signed distance along the ring road's centre line, driving anticlockwise on the
+## map: north up the west side, east along the north, south down the east, west along the south.
+func _ring_param(p: Vector2) -> float:
+	var lo := EstateDruzba.RING_INSET
+	var side := 400.0 - 2.0 * lo
+	var hi := lo + side
+	var d := [absf(p.x - lo), absf(p.y - lo), absf(p.x - hi), absf(p.y - hi)]
+	var i: int = d.find(d.min())
+	match i:
+		0: return clampf(hi - p.y, 0, side)
+		1: return side + clampf(p.x - lo, 0, side)
+		2: return 2 * side + clampf(p.y - lo, 0, side)
+	return 3 * side + clampf(hi - p.x, 0, side)
+
+
+func _ring_point(t: float) -> Vector2:
+	var lo := EstateDruzba.RING_INSET
+	var side := 400.0 - 2.0 * lo
+	var hi := lo + side
+	t = fposmod(t, 4 * side)
+	if t < side:
+		return Vector2(lo, hi - t)
+	if t < 2 * side:
+		return Vector2(lo + t - side, lo)
+	if t < 3 * side:
+		return Vector2(hi, lo + t - 2 * side)
+	return Vector2(hi - (t - 3 * side), hi)
+
+
+func _ring_distance(p: Vector2) -> float:
+	var lo := EstateDruzba.RING_INSET
+	var hi := 400.0 - lo
+	var inside := Rect2(lo, lo, hi - lo, hi - lo)
+	if inside.has_point(p):
+		return minf(minf(p.x - lo, hi - p.x), minf(p.y - lo, hi - p.y))
+	var clamped := Vector2(clampf(p.x, lo, hi), clampf(p.y, lo, hi))
+	return p.distance_to(clamped)
+
+
+func test_lap_ring_road() -> void:
+	await _spawn(Vector3(20, 0.3, 360))
+	var side := 400.0 - 2.0 * EstateDruzba.RING_INSET
+	var lap := 4.0 * side
+	var last := _ring_param(Vector2(20, 360))
+	var travelled := 0.0
+	var worst := 0.0
+	for tick in 160 * 60:
+		var p := Vector2(_car.global_position.x, _car.global_position.z)
+		var t := _ring_param(p)
+		var step := t - last
+		if step < -lap / 2.0:
+			step += lap
+		travelled += step
+		last = t
+		worst = maxf(worst, _ring_distance(p))
+		if travelled >= lap:
+			break
+		var target := _ring_point(t + 12.0)
+		var to := Vector3(target.x, 0, target.y) - _car.global_position
+		var fwd := -_car.global_basis.z
+		var angle := Vector2(fwd.x, fwd.z).angle_to(Vector2(to.x, to.z))
+		# Screen-space angle_to is clockwise-positive in XZ; Godot's left steer is positive.
+		var steer := clampf(-angle * 2.0, -1.0, 1.0)
+		var to_corner := side - fposmod(t, side)
+		var want := 9.0 if to_corner < 25.0 or fposmod(t, side) < 10.0 else 15.0
+		var speed := _car.forward_speed()
+		_car.set_controls(1.0 if speed < want else 0.0, 0.6 if speed > want + 2.0 else 0.0, steer, false)
+		await wait_physics_frames(1)
+	assert_gte(travelled, lap, "completed a lap in 160 s (travelled %.0f of %.0f m)" % [travelled, lap])
+	assert_lte(worst, EstateDruzba.RING_WIDTH / 2.0 + 2.5, "stayed near the road")
+	assert_gt(_car.damage.health, 60.0)
