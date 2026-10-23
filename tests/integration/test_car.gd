@@ -124,3 +124,43 @@ func _clear_lane_z(x0: float, x1: float) -> float:
 			return z
 	fail_test("no clear lane east of the west ring road")
 	return 300.0
+
+
+func test_repeated_crashes_smoke_then_wreck() -> void:
+	await _spawn(Vector3(130, 0.3, 84))
+	var saw_smoke := false
+	for attempt in 6:
+		# 8 m short of the wall at ~10 m/s: each hit costs about a third of the health,
+		# so the smoking stage is reachable before the wreck.
+		_car.global_position = Vector3(130, 0.3, 84)
+		_car.rotation = Vector3.ZERO
+		_car.launch(Vector3(0, 0, -10.0))
+		_car.set_controls(0.3, 0, 0, false)
+		await wait_seconds(2.5)
+		_car.set_controls(0, 0, 0, false)
+		if _car.damage.state() == CarDamage.State.SMOKING:
+			saw_smoke = true
+			assert_true(_car.smoke.emitting, "a smoking car emits smoke")
+		if _car.is_wrecked():
+			break
+	assert_true(saw_smoke, "passed through SMOKING")
+	assert_true(_car.is_wrecked(), "wrecked after repeated crashes")
+
+
+func test_wrecked_car_ignores_throttle() -> void:
+	await _spawn()
+	_car.damage.wreck()
+	await wait_physics_frames(2)
+	var start := _car.global_position
+	await _drive(1, 0, 0, 3.0)
+	assert_lt(start.distance_to(_car.global_position), 0.5, "wrecked car stays put")
+	assert_same(_car.body_mesh.material_override, MeshKit.flat(Car.BURNT), "burnt paint: %s vs %s" % [_car.body_mesh.material_override, MeshKit.flat(Car.BURNT)])
+
+
+func test_upside_down_car_wrecks() -> void:
+	await _spawn(Vector3(200, 2.0, 230))
+	_car.global_position = Vector3(200, 2.5, 230)
+	_car.rotation = Vector3(0, 0, PI)
+	_car.launch(Vector3.ZERO)
+	await wait_seconds(4.5)
+	assert_true(_car.is_wrecked(), "a car left on its roof is wrecked")
