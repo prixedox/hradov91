@@ -18,6 +18,9 @@ var wheels: Array[VehicleWheel3D] = []
 ## Set by CarBuilder: the painted body mesh and the smoke emitter at the engine.
 var body_mesh: MeshInstance3D
 var smoke: CPUParticles3D
+## Police light bar boxes (empty on ordinary cars) and whether they flash.
+var lights: Array[MeshInstance3D] = []
+var siren := false
 
 var _throttle := 0.0
 var _brake := 0.0
@@ -61,6 +64,20 @@ func is_wrecked() -> bool:
 func door_point(side: int) -> Vector3:
 	var local := Vector3(side * (spec.body.x / 2.0 + 0.5), 0.0, spec.cabin_offset - 0.3)
 	return global_transform * local
+
+
+const SIREN_HALF_PERIOD := 0.25
+
+var _siren_s := 0.0
+
+
+func _process(delta: float) -> void:
+	if lights.is_empty():
+		return
+	_siren_s = fmod(_siren_s + delta, SIREN_HALF_PERIOD * 2.0) if siren else 0.0
+	var first := _siren_s < SIREN_HALF_PERIOD
+	lights[0].visible = siren and first
+	lights[1].visible = siren and not first
 
 
 func _physics_process(delta: float) -> void:

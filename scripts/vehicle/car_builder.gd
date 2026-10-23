@@ -43,6 +43,23 @@ static func build(kind: StringName, seed: int) -> Car:
 	return car
 
 
+## A police Lidovka: white-and-green livery, a blue light bar, meta "police".
+static func build_police(seed: int) -> Car:
+	var car := build(&"lidovka", seed)
+	car.name = "Police"
+	car.set_meta("police", true)
+	var body: Vector3 = car.spec.body
+	var paint := TexCache.material(&"police_paint", 0)
+	car.body_mesh.material_override = paint
+	var top: float = CLEARANCE + body.y + car.spec.cabin.y + 0.06
+	MeshKit.add_box(car, "LightBar", Vector3(1.0, 0.1, 0.22), Vector3(0, top, car.spec.cabin_offset), MeshKit.flat(Color("202224")))
+	for side: float in [-1.0, 1.0]:
+		var light := MeshKit.add_box(car, "Light", Vector3(0.36, 0.12, 0.2), Vector3(side * 0.28, top + 0.1, car.spec.cabin_offset), WeaponMeshes.emissive(Color("3a6aff")))
+		light.visible = false
+		car.lights.append(light)
+	return car
+
+
 static func _add_body(car: Car, spec: Dictionary, seed: int) -> void:
 	var body: Vector3 = spec.body
 	var cabin: Vector3 = spec.cabin

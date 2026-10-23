@@ -5,7 +5,7 @@ extends RefCounted
 
 const KINDS: Array[StringName] = [
 	&"panel_facade", &"panel_side", &"asphalt", &"pavement", &"concrete", &"grass",
-	&"brick", &"garage_door", &"tracksuit", &"bark", &"leaves", &"shop_sign", &"car_paint", &"coat", &"denim",
+	&"brick", &"garage_door", &"tracksuit", &"bark", &"leaves", &"shop_sign", &"car_paint", &"coat", &"denim", &"police_paint", &"uniform",
 ]
 const SIGN_TEXTS: Array[String] = ["VEČERKA", "TRAFIKA", "NONSTOP", "HERNA"]
 
@@ -34,7 +34,7 @@ const GLYPHS := {
 	"A": [14, 17, 17, 31, 17, 17, 17], "C": [14, 17, 16, 16, 16, 17, 14],
 	"E": [31, 16, 16, 30, 16, 16, 31], "F": [31, 16, 16, 30, 16, 16, 16],
 	"H": [17, 17, 17, 31, 17, 17, 17], "I": [14, 4, 4, 4, 4, 4, 14],
-	"K": [17, 18, 20, 24, 20, 18, 17], "N": [17, 25, 21, 19, 17, 17, 17],
+	"K": [17, 18, 20, 24, 20, 18, 17], "L": [16, 16, 16, 16, 16, 16, 31], "N": [17, 25, 21, 19, 17, 17, 17],
 	"O": [14, 17, 17, 17, 17, 17, 14], "P": [30, 17, 17, 30, 16, 16, 16],
 	"R": [30, 17, 17, 30, 20, 18, 17], "S": [15, 16, 16, 14, 1, 1, 30],
 	"T": [31, 4, 4, 4, 4, 4, 4], "V": [17, 17, 17, 17, 17, 10, 4],
@@ -64,6 +64,8 @@ static func make(kind: StringName, seed: int) -> Image:
 		&"car_paint": img = _car_paint(rng, PAINT_COLORS[seed % PAINT_COLORS.size()])
 		&"coat": img = _coat(rng, COATS[seed % COATS.size()])
 		&"denim": img = _denim(rng)
+		&"police_paint": img = _police_paint(rng)
+		&"uniform": img = _speckle(rng, 64, Color("5c6650"), 0.03, 0.03)
 	img.generate_mipmaps()
 	return img
 
@@ -251,4 +253,23 @@ static func _denim(rng: RandomNumberGenerator) -> Image:
 			var v := 0.05 if (x + y) % 4 < 2 else -0.04
 			v += rng.randf_range(-0.03, 0.03)
 			img.set_pixel(x, y, Color(base.r + v, base.g + v, base.b + v))
+	return img
+
+
+## Off-white with a green band and the word POLICIE across it.
+static func _police_paint(rng: RandomNumberGenerator) -> Image:
+	var img := _speckle(rng, 256, Color("e4e2d8"), 0.02, 0.02)
+	var green := Color("2f6b3a")
+	var band_y := int(256 * 0.55) - 14
+	img.fill_rect(Rect2i(0, band_y, 256, 28), green)
+	var scale := 3
+	var text := "POLICIE"
+	var x := (256 - text.length() * 6 * scale) / 2
+	for ch in text:
+		var rows: Array = GLYPHS[ch]
+		for r in 7:
+			for c in 5:
+				if rows[r] & (16 >> c):
+					img.fill_rect(Rect2i(x + c * scale, band_y + 3 + r * scale, scale, scale), Color("e4e2d8"))
+		x += 6 * scale
 	return img
