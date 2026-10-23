@@ -1,0 +1,38 @@
+# DEVADESÁTKY Roadmap (master plan)
+
+> **For agentic workers:** this is the milestone roadmap. Each milestone gets its own detailed
+> plan at `docs/superpowers/plans/YYYY-MM-DD-mN-<name>.md`, written just before it starts
+> (superpowers:writing-plans, from the spec section cited). Do not start M(n+1) before M(n)'s
+> exit gate passes. M0's detailed plan is `2026-10-23-m0-walking-skeleton.md`.
+
+**Spec:** `docs/superpowers/specs/2026-10-23-devadesatky-design.md`
+
+## Phase 1 — Sídliště Družba vertical slice (the first prototype)
+
+| # | Milestone | Delivers | Exit gate |
+|---|---|---|---|
+| M0 | Walking skeleton | Godot project, test harness, procedural texture library, the estate built in code (blocks, roads, garages, playground, shops, chimney, trees), third-person on-foot player, follow camera, pause | Walk the whole estate without clipping, falling out or getting stuck; all tests green; the user has walked it and says the place reads as a 1990s estate |
+| M1 | Cars | Three fictional period cars built in code (rear-engine sedan "Lidovka 120", boxy hatchback "Hranatka", two-stroke "Dvoutakt 601"), `VehicleBody3D` arcade handling, enter/steal/exit, chase camera, parked cars around the estate, simple damage (smoke, then wreck) | Drive every road; cars never tunnel through kerbs or buildings; enter/exit from both sides works |
+| M2 | Life | Pedestrians on pavement waypoints (procedural tracksuits, coats, mullets), ambient traffic on a lane graph that stops for obstacles, the player can be pulled out of / pull NPCs out of cars | 10-minute headless soak: no stuck traffic jam lasting > 30 s, no NPC leaves the walkable area |
+| M3 | Combat | Fists, baseball bat, "Pistole 75" (fictional service pistol); health and armour; NPC flee/fight reactions; death and respawn at the player's flat with a money penalty | Melee and pistol hit-registration tests green; respawn always lands at home with clean state |
+| M4 | Police | Wanted level 1–2 stars from crimes (assault, car theft, shooting, killing); white-and-green police cars dispatched from the edge; officers chase on foot and arrest/shoot; stars decay out of sight | Soak: police reach the player at any point of the map within 60 s; escaping line-of-sight clears 1 star in 30 s |
+| M5 | Slice polish | Day/night cycle with lit windows, HUD (health, armour, money, wanted stars, weapon/ammo, clock), minimap from the layout data, save/load at home, settings (mouse sensitivity, volume) | The user plays 30 minutes and calls it a fun toy |
+
+## Phase 2 — The city opens up
+
+- **M6 World streaming:** chunked world (256 m cells), load/unload by distance, LOD meshes and
+  impostors for far blocks. Must land before the second district.
+- **M7 Second and third districts:** the old town (cobbles, tram lines, baroque fronts made
+  procedurally) and the industrial zone (steelworks, rail yard).
+- **M8 Weapons ×12:** knife, crowbar, sawn-off shotgun, "Vosa" (fictional machine pistol),
+  "Samopal 58" (fictional assault rifle), Soviet-style pistol and rifle variants, Molotov,
+  hand grenade. A data-driven weapon table so the roster scales to 30+.
+- **M9 Economy and shops:** money from street jobs, a gun dealer in a garage, corner shop food
+  (health), clothes shop, a mechanic (respray loses the stars, as in the genre).
+
+## Phase 3 — Toward full scale
+
+- The whole of Hradov plus countryside and the border (target about 6 × 6 km), trains and trams,
+  boats on the river, weather, a procedural radio, gang territories (fictional gangs: local
+  racketeers, a post-Soviet crew, a Balkan crew), the 30+ weapon roster, motorbikes and trucks.
+- Story and missions come after free roam feels complete, through a separate design.
