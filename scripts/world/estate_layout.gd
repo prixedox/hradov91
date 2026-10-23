@@ -8,6 +8,7 @@ const ROAD_CLEARANCE := 1.0
 const MIN_FLOORS := 4
 const MAX_FLOORS := 13
 const PARKED_MIN_GAP := 5.0
+const PICKUP_KINDS: Array[StringName] = [&"bat", &"pistol", &"ammo", &"armour"]
 
 var size := Vector2(400, 400)
 ## {rect: Rect2, floors: int, entrances: int, seed: int}
@@ -23,6 +24,8 @@ var parking: Array[Rect2] = []
 var props: Array[Dictionary] = []
 ## {kind: StringName, pos: Vector2, rot: float, seed: int}: cars standing on roads or in lots.
 var parked: Array[Dictionary] = []
+## {kind: StringName (one of PICKUP_KINDS), pos: Vector2}
+var pickups: Array[Dictionary] = []
 ## {from: Vector2, to: Vector2}
 var tram_track: Dictionary = {}
 var spawn := Vector3.ZERO
@@ -97,6 +100,12 @@ func validate() -> String:
 			var gap: float = car.pos.distance_to(parked[j].pos)
 			if gap < PARKED_MIN_GAP:
 				return "parked car %d is %.1f m from parked car %d; keep them %.0f m apart" % [i, gap, j, PARKED_MIN_GAP]
+	for i in pickups.size():
+		var pk: Dictionary = pickups[i]
+		if not pk.kind in PICKUP_KINDS:
+			return "pickup %d has unknown kind '%s', expected one of %s" % [i, pk.kind, PICKUP_KINDS]
+		if not is_point_free(pk.pos, 0.5):
+			return "pickup %d (%s) at %s is in a building, road or parking lot, or off the estate" % [i, pk.kind, pk.pos]
 	var spawn_2d := Vector2(spawn.x, spawn.z)
 	if not is_point_free(spawn_2d, 0.5):
 		return "spawn %s is blocked by a building, road or parking lot, or is outside the estate" % spawn

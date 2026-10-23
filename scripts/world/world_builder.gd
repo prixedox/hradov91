@@ -49,6 +49,11 @@ static func build(layout: EstateLayout) -> Node3D:
 		car.position = Vector3(spot.pos.x, PARKED_DROP, spot.pos.y)
 		car.rotation.y = spot.rot
 		cars.add_child(car)
+	var pickups := Node3D.new()
+	pickups.name = "Pickups"
+	world.add_child(pickups)
+	for spec: Dictionary in layout.pickups:
+		pickups.add_child(PickupBuilder.build(spec))
 	world.add_child(_boundary(layout.size))
 	return world
 

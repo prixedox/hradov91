@@ -59,6 +59,12 @@ static func build() -> EstateLayout:
 		{kind = &"tram_stop", pos = Vector2(200, 389), rot = 0.0, seed = 0},
 	]
 	l.spawn = Vector3(70, 0, 79)
+	l.pickups = [
+		{kind = &"bat", pos = Vector2(96, 41)},
+		{kind = &"pistol", pos = Vector2(294, 335)},
+		{kind = &"ammo", pos = Vector2(120, 149)},
+		{kind = &"armour", pos = Vector2(262, 140)},
+	]
 	_add_parked(l)
 	_add_lamps(l)
 	_add_trees(l)
