@@ -6,12 +6,19 @@ extends RefCounted
 ## Vector2(-f.y, f.x) and `f.cross(p - centre) > 0` means p is right of travel.
 
 const POINT_SPACING := 10.0
-const LINK_SLACK := 2.0
+const LINK_SLACK := 4.0
+## Lanes stop this far short of a crossing road's edge so turns stay in their own lane.
+const JUNCTION_GAP := 1.0
+## Lane ends closer than this belong to the same junction.
+const JUNCTION_RADIUS := 12.0
 
 ## {road: int, piece: int, points: PackedVector2Array, dir: Vector2, width: float}
 var lanes: Array[Dictionary] = []
 ## Lanes a car may take after reaching the end of lane i.
 var next: Array[PackedInt32Array] = []
+## Junction id of each lane's end, and each junction's centre.
+var _junction_of := PackedInt32Array()
+var _junction_centres := PackedVector2Array()
 
 
 static func right_of(dir: Vector2) -> Vector2:
@@ -24,13 +31,17 @@ static func from_layout(layout: EstateLayout) -> LaneGraph:
 	for i in layout.roads.size():
 		var road: Dictionary = layout.roads[i]
 		var cuts := _cuts_along(layout, i)
+		var dir: Vector2 = (road.to - road.from).normalized()
 		for k in range(1, cuts.size()):
 			var a: Vector2 = road.from.lerp(road.to, cuts[k - 1])
 			var b: Vector2 = road.from.lerp(road.to, cuts[k])
+			a += dir * _crossing_half_width(layout, i, a)
+			b -= dir * _crossing_half_width(layout, i, b)
 			g._add_lane(i, piece, a, b, road.width)
 			g._add_lane(i, piece, b, a, road.width)
 			piece += 1
 	g._link_ends()
+	g._cluster_junctions()
 	return g
 
 
@@ -50,6 +61,15 @@ static func _cuts_along(layout: EstateLayout, i: int) -> PackedFloat32Array:
 					cuts.append(t)
 	cuts.sort()
 	return cuts
+
+
+## How far a lane end at `p` on road i must pull back to clear the road crossing there.
+static func _crossing_half_width(layout: EstateLayout, i: int, p: Vector2) -> float:
+	var pull := 0.0
+	for j in layout.roads.size():
+		if j != i and EstateLayout.segment_rect(layout.roads[j]).grow(0.5).has_point(p):
+			pull = maxf(pull, layout.roads[j].width / 2.0 + JUNCTION_GAP)
+	return pull
 
 
 static func _has_close(values: PackedFloat32Array, t: float, eps: float) -> bool:
@@ -79,6 +99,39 @@ func _link_ends() -> void:
 			var reach: float = maxf(lanes[i].width, lanes[j].width) + LINK_SLACK
 			if end.distance_to(lanes[j].points[0]) <= reach and lanes[i].dir.dot(lanes[j].dir) > -0.5:
 				next[i].append(j)
+
+
+func junction_of(lane: int) -> int:
+	return _junction_of[lane]
+
+
+func junction_centre(junction: int) -> Vector2:
+	return _junction_centres[junction]
+
+
+func _cluster_junctions() -> void:
+	_junction_of.resize(lanes.size())
+	_junction_of.fill(-1)
+	var members: Array[PackedVector2Array] = []
+	for i in lanes.size():
+		var end: Vector2 = lanes[i].points[lanes[i].points.size() - 1]
+		for k in members.size():
+			if _mean(members[k]).distance_to(end) <= JUNCTION_RADIUS:
+				_junction_of[i] = k
+				members[k].append(end)
+				break
+		if _junction_of[i] < 0:
+			_junction_of[i] = members.size()
+			members.append(PackedVector2Array([end]))
+	for m in members:
+		_junction_centres.append(_mean(m))
+
+
+static func _mean(pts: PackedVector2Array) -> Vector2:
+	var sum := Vector2.ZERO
+	for p in pts:
+		sum += p
+	return sum / pts.size()
 
 
 ## Lane ends, where cars slow down.

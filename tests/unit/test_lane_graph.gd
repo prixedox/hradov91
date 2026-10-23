@@ -55,3 +55,28 @@ func test_point_spacing() -> void:
 	for lane: Dictionary in graph.lanes:
 		for k in range(1, lane.points.size()):
 			assert_lte((lane.points[k] as Vector2).distance_to(lane.points[k - 1]), LaneGraph.POINT_SPACING + 0.01)
+
+
+func test_junction_ids_cluster_lane_ends() -> void:
+	var at_t := {}
+	for i in graph.lanes.size():
+		var pts: PackedVector2Array = graph.lanes[i].points
+		if pts[pts.size() - 1].distance_to(Vector2(200, 200)) < 8.0:
+			at_t[graph.junction_of(i)] = true
+	assert_eq(at_t.size(), 1, "all lanes ending at the T share one junction")
+	var centre := graph.junction_centre(at_t.keys()[0])
+	assert_lt(centre.distance_to(Vector2(200, 200)), 5.0)
+
+
+func test_junction_locks_one_holder() -> void:
+	var locks := JunctionLocks.new()
+	var a := RefCounted.new()
+	var b := RefCounted.new()
+	assert_true(locks.claim(3, a))
+	assert_true(locks.claim(3, a), "claiming again is fine for the holder")
+	assert_false(locks.claim(3, b))
+	assert_true(locks.claim(4, b), "other junctions are independent")
+	locks.release(3, b)
+	assert_false(locks.claim(3, b), "only the holder can release")
+	locks.release(3, a)
+	assert_true(locks.claim(3, b))

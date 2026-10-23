@@ -5,7 +5,8 @@ extends RefCounted
 
 const CRUISE := 9.0
 const JUNCTION := 4.0
-const SLOW_WITHIN := 10.0
+## Far enough out to brake from cruise to junction speed before the lane ends.
+const SLOW_WITHIN := 20.0
 ## A lane point counts as passed once the car is this close or beyond it.
 const PASS_RADIUS := 4.0
 
