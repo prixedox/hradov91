@@ -4,6 +4,9 @@ extends CharacterBody3D
 
 const HEIGHT := 1.8
 const RADIUS := 0.35
+## The bare capsule only rides over edges up to about 0.12 m (contact normal
+## under floor_max_angle); anything taller up to this needs an explicit lift.
+const STEP_HEIGHT := 0.35
 const TURN_RATE := 12.0
 
 @export var camera_yaw_source: Node3D
@@ -42,6 +45,7 @@ func _physics_process(delta: float) -> void:
 		gait = FootMotor.Gait.WALK
 	var jump := _input_enabled and Input.is_action_just_pressed("jump")
 	velocity = FootMotor.step(velocity, wish, gait, is_on_floor(), jump, delta)
+	_step_up(delta)
 	move_and_slide()
 	var flat := Vector3(velocity.x, 0, velocity.z)
 	_body.set_speed(flat.length() if is_on_floor() else 0.0)
@@ -58,3 +62,20 @@ func _wish_dir() -> Vector3:
 	var dir := Vector3(v.x, 0, v.y).rotated(Vector3.UP, yaw)
 	return dir.normalized() if dir.length() > 1.0 else dir
 
+
+
+## Lift the body over a step when walking into it; floor snap settles it on top.
+func _step_up(delta: float) -> void:
+	if not is_on_floor():
+		return
+	var motion := Vector3(velocity.x, 0, velocity.z) * delta
+	if motion.length() < 0.001:
+		return
+	# Probe a little further ahead so a slow walk still detects the edge.
+	motion = motion.normalized() * maxf(motion.length(), RADIUS * 0.5)
+	if not test_move(global_transform, motion):
+		return
+	var raised := global_transform.translated(Vector3.UP * STEP_HEIGHT)
+	if test_move(global_transform, Vector3.UP * STEP_HEIGHT) or test_move(raised, motion):
+		return
+	global_position.y += STEP_HEIGHT

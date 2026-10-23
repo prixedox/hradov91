@@ -92,3 +92,18 @@ func test_input_disabled_stands_still() -> void:
 	var start := _player.global_position
 	await _hold("move_forward", 1.0)
 	assert_lt(Vector2(start.x, start.z).distance_to(Vector2(_player.global_position.x, _player.global_position.z)), 0.05)
+
+
+func test_walks_onto_tram_bed() -> void:
+	# The tram bed (top 0.15 m) is taller than a kerb: the capsule alone sticks on it.
+	var bed_z: float = _layout.tram_track.from.y - GroundBuilder.TRAM_BED.x / 2.0
+	await _place(Vector3(150, 0.05, bed_z - 1.5), PI)
+	var start_z := _player.global_position.z
+	var max_y := 0.0
+	Input.action_press("move_forward")
+	for i in 60:
+		await wait_physics_frames(1)
+		max_y = maxf(max_y, _player.global_position.y)
+	Input.action_release("move_forward")
+	assert_gte(max_y, GroundBuilder.TRAM_BED.y - 0.01, "climbed onto the tram bed")
+	assert_gte(_player.global_position.z - start_z, 3.0, "kept walking across it")
