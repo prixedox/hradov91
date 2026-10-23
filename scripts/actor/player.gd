@@ -1,5 +1,7 @@
 class_name Player
 extends CharacterBody3D
+
+signal died
 ## The player on foot. Movement is relative to `camera_yaw_source`'s yaw.
 
 const HEIGHT := 1.8
@@ -38,7 +40,35 @@ func _init() -> void:
 
 
 func take_damage(amount: float, _from: Node3D) -> void:
+	if health.is_dead():
+		return
 	health.damage(amount)
+	if health.is_dead():
+		set_input_enabled(false)
+		_body.rotation.x = -PI / 2.0
+		_body.position.y = 0.2
+		died.emit()
+
+
+## Back on their feet at `pos`, healed, with no armour and nothing in motion.
+func respawn_at(pos: Vector3) -> void:
+	health.reset()
+	_body.rotation.x = 0.0
+	_body.position.y = 0.0
+	velocity = Vector3.ZERO
+	teleport(pos)
+	set_input_enabled(true)
+
+
+## Moves the player without sweeping through what lies between: Godot treats a set
+## position as a very fast move and the capsule would shove any car in the way.
+func teleport(pos: Vector3) -> void:
+	_shape.disabled = true
+	global_position = pos
+	reset_physics_interpolation()
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	_shape.disabled = _driving
 
 
 func set_input_enabled(on: bool) -> void:
@@ -68,7 +98,9 @@ func right_hand() -> Node3D:
 func set_driving(on: bool) -> void:
 	_driving = on
 	visible = not on
-	_shape.disabled = on
+	# Getting out, the shape comes back once teleport() has placed the player.
+	if on:
+		_shape.disabled = true
 	set_input_enabled(not on)
 	set_physics_process(not on)
 	velocity = Vector3.ZERO

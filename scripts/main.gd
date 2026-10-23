@@ -1,3 +1,4 @@
+class_name Main
 extends Node3D
 ## Builds Sídliště Družba and drops the player at the door of their block.
 
@@ -6,6 +7,8 @@ const SKY_HORIZON := Color("c9c2b0")
 const FOG := Color("a39d8f")
 const SUN_ELEVATION_DEG := 35.0
 const SUN_AZIMUTH_DEG := 40.0
+const RESPAWN_DELAY := 3.0
+const DEATH_PENALTY := 100
 
 var layout: EstateLayout
 var player: Player
@@ -15,6 +18,8 @@ var seat: CarSeat
 var walk_graph: WalkGraph
 var lane_graph: LaneGraph
 var population: Population
+var wallet := Wallet.new()
+var arsenal: Arsenal
 var _shots := 0
 
 
@@ -44,11 +49,28 @@ func _ready() -> void:
 	seat = CarSeat.new()
 	add_child(seat)
 	seat.setup(player, camera, world.get_node("Cars"), walk_graph)
+	arsenal = Arsenal.new()
+	player.add_child(arsenal)
+	arsenal.setup(player, camera)
+	player.died.connect(_on_player_died)
 	var ui := CanvasLayer.new()
 	add_child(ui)
 	pause_menu = PauseMenu.new()
 	ui.add_child(pause_menu)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+## Lights out for a moment, then home: poorer, unarmed, unhurt, on foot.
+func _on_player_died() -> void:
+	arsenal.set_enabled(false)
+	await get_tree().create_timer(RESPAWN_DELAY, false, true).timeout
+	seat.force_exit(layout.spawn)
+	wallet.penalise(DEATH_PENALTY)
+	arsenal.strip_to_fists()
+	player.respawn_at(layout.spawn)
+	camera.set_aim(false)
+	camera.follow(player)
+	arsenal.set_enabled(true)
 
 
 func _environment() -> WorldEnvironment:
