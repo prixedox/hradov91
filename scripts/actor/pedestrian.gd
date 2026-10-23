@@ -1,5 +1,7 @@
 class_name Pedestrian
 extends CharacterBody3D
+
+signal died
 ## A townsperson walking the WalkGraph. Waits for people and cars in the way,
 ## turns back if they stay, falls over when a car hits them, and can be made to flee.
 
@@ -11,9 +13,23 @@ const KNOCK_SPEED := 4.0
 const DOWN_TIME := 3.0
 const HIT_RADIUS := 0.55
 const TURN_RATE := 8.0
+## Share of townspeople who hit back instead of running.
+const TOUGH_CHANCE := 0.3
+const FIGHT_TIME := 15.0
+const FIGHT_GIVE_UP_DISTANCE := 20.0
+const PUNCH_REACH := 1.0
+const PUNCH_DAMAGE := 8.0
+const PUNCH_EVERY := 0.9
+const CORPSE_TIME := 30.0
 
 var brain: PedBrain
 var health := Health.new()
+var tough := false
+
+var _foe: Node3D
+var _fight_s := 0.0
+var _punch_s := 0.0
+var _dead := false
 
 var _body: BodyMesh
 var _down_s := 0.0
@@ -23,6 +39,7 @@ var _hit_probe: PhysicsShapeQueryParameters3D
 static func spawn(graph: WalkGraph, node: int, seed: int) -> Pedestrian:
 	var p := Pedestrian.new()
 	p.brain = PedBrain.new(graph, node, seed)
+	p.tough = tough_for(seed)
 	p._body = BodyMesh.build(seed)
 	p.add_child(p._body)
 	var at := graph.points[node]
@@ -49,8 +66,50 @@ func _init() -> void:
 	_hit_probe.collision_mask = Layers.VEHICLES
 
 
-func take_damage(amount: float, _from: Node3D) -> void:
+## Whether the person spawned with `seed` hits back when attacked.
+static func tough_for(seed: int) -> bool:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(["tough", seed])
+	return rng.randf() < TOUGH_CHANCE
+
+
+func take_damage(amount: float, from: Node3D) -> void:
+	if _dead:
+		return
 	health.damage(amount)
+	if health.is_dead():
+		_die()
+	elif tough and from and from.has_method("take_damage"):
+		_foe = from
+		_fight_s = 0.0
+	else:
+		flee_from(from.global_position if from else global_position)
+
+
+func hear_gunshot(at: Vector3) -> void:
+	if not _dead and not tough and not is_fighting():
+		flee_from(at)
+
+
+func is_fighting() -> bool:
+	return _foe != null
+
+
+func is_dead() -> bool:
+	return _dead
+
+
+func _die() -> void:
+	_dead = true
+	_foe = null
+	collision_layer = 0
+	collision_mask = Layers.WORLD
+	_body.rotation.x = -PI / 2.0
+	_body.position.y = 0.2
+	_body.set_speed(0.0)
+	velocity = Vector3.ZERO
+	died.emit()
+	get_tree().create_timer(CORPSE_TIME, false, true).timeout.connect(queue_free)
 
 
 func is_down() -> bool:
@@ -81,6 +140,8 @@ func _stand_up() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _dead:
+		return
 	brain.tick(delta)
 	if is_down():
 		_down_s -= delta
@@ -92,6 +153,9 @@ func _physics_process(delta: float) -> void:
 		return
 	if _hit_by_car():
 		knock_down()
+		return
+	if is_fighting():
+		_fight(delta)
 		return
 	var wish := _wish_dir()
 	var gait := FootMotor.Gait.RUN if brain.is_fleeing() else FootMotor.Gait.WALK
@@ -110,6 +174,31 @@ func _physics_process(delta: float) -> void:
 	_body.set_speed(flat.length())
 	if flat.length() > 0.2:
 		_body.rotation.y = lerp_angle(_body.rotation.y, atan2(-flat.x, -flat.z), 1.0 - exp(-TURN_RATE * delta))
+
+
+## Closes in on the foe and punches; gives up after FIGHT_TIME, at a distance,
+## or when the foe is gone, dead or in a car.
+func _fight(delta: float) -> void:
+	_fight_s += delta
+	_punch_s = maxf(_punch_s - delta, 0.0)
+	var foe_ok := is_instance_valid(_foe) and _foe.is_inside_tree()
+	if foe_ok and _foe.has_method("is_driving") and _foe.is_driving():
+		foe_ok = false
+	if foe_ok and "health" in _foe and _foe.health.is_dead():
+		foe_ok = false
+	var to := (_foe.global_position - global_position) * Vector3(1, 0, 1) if foe_ok else Vector3.ZERO
+	if not foe_ok or _fight_s > FIGHT_TIME or to.length() > FIGHT_GIVE_UP_DISTANCE:
+		_foe = null
+		return
+	var wish := to.normalized() if to.length() > PUNCH_REACH else Vector3.ZERO
+	velocity = FootMotor.step(velocity, wish, FootMotor.Gait.RUN, is_on_floor(), false, delta)
+	StepUp.apply(self, delta, Player.RADIUS, Player.STEP_HEIGHT)
+	move_and_slide()
+	_body.set_speed(Vector2(velocity.x, velocity.z).length())
+	_body.rotation.y = atan2(-to.x, -to.z)
+	if to.length() <= PUNCH_REACH + 0.3 and _punch_s <= 0.0:
+		_punch_s = PUNCH_EVERY
+		_foe.take_damage(PUNCH_DAMAGE, self)
 
 
 func _wish_dir() -> Vector3:

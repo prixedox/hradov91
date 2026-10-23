@@ -27,6 +27,8 @@ static func spawn(layout: EstateLayout, walk: WalkGraph, lanes: LaneGraph, seed:
 		p.name = "Pedestrian%d" % k
 		pop.add_child(p)
 		pop.pedestrians.append(p)
+		# The dead are removed after a while; stop tracking them when they go.
+		p.tree_exiting.connect(pop.pedestrians.erase.bind(p))
 	var order := range(lanes.lanes.size())
 	for i in order.size():
 		var j := rng.randi_range(i, order.size() - 1)
