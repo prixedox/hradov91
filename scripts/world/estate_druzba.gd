@@ -65,16 +65,16 @@ static func build() -> EstateLayout:
 	return l
 
 
-## Three cars nose-in per parking lot, plus three at the kerb of the service roads.
+## Cars parked nose-in in the lots. None stand in a road: the service roads are too
+## narrow to pass a parked car, so traffic would queue behind it for ever.
 static func _add_parked(l: EstateLayout) -> void:
 	var spots: Array[Array] = []
 	for lot: Rect2 in l.parking:
 		spots.append([lot.position + Vector2(10, 5), 0.0])
 		spots.append([lot.position + Vector2(22, 15), PI])
 		spots.append([lot.position + Vector2(34, 5), 0.0])
-	spots.append([Vector2(100, 202), -PI / 2.0])
-	spots.append([Vector2(300, 202), -PI / 2.0])
-	spots.append([Vector2(202, 120), 0.0])
+		if lot.size.x >= 60.0:
+			spots.append([lot.position + Vector2(46, 15), PI])
 	for i in spots.size():
 		l.parked.append({kind = CarSpecs.KINDS[i % CarSpecs.KINDS.size()], pos = spots[i][0], rot = spots[i][1], seed = i})
 

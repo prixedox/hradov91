@@ -5,7 +5,7 @@ extends RefCounted
 
 const KINDS: Array[StringName] = [
 	&"panel_facade", &"panel_side", &"asphalt", &"pavement", &"concrete", &"grass",
-	&"brick", &"garage_door", &"tracksuit", &"bark", &"leaves", &"shop_sign", &"car_paint",
+	&"brick", &"garage_door", &"tracksuit", &"bark", &"leaves", &"shop_sign", &"car_paint", &"coat", &"denim",
 ]
 const SIGN_TEXTS: Array[String] = ["VEČERKA", "TRAFIKA", "NONSTOP", "HERNA"]
 
@@ -23,6 +23,7 @@ const CURTAINS: Array[Color] = [
 const PAINT_COLORS: Array[Color] = [
 	Color("c9b48a"), Color("8fb0c8"), Color("a8322a"), Color("e0ddd2"), Color("c08a2a"), Color("9cc4a4"),
 ]
+const COATS: Array[Color] = [Color("3a3a44"), Color("4a3a2e"), Color("3c4636"), Color("5a5a5a"), Color("6b5440")]
 const TRACKSUITS: Array[Color] = [
 	Color("2b3f8c"), Color("6a1f5c"), Color("1f6b5a"), Color("8c2b2b"),
 	Color("262626"), Color("3a5c8c"),
@@ -61,6 +62,8 @@ static func make(kind: StringName, seed: int) -> Image:
 		&"leaves": img = _speckle(rng, 64, Color("3f5e2a"), 0.2, 0.0)
 		&"shop_sign": img = _shop_sign(rng, SIGN_TEXTS[seed % SIGN_TEXTS.size()])
 		&"car_paint": img = _car_paint(rng, PAINT_COLORS[seed % PAINT_COLORS.size()])
+		&"coat": img = _coat(rng, COATS[seed % COATS.size()])
+		&"denim": img = _denim(rng)
 	img.generate_mipmaps()
 	return img
 
@@ -227,4 +230,25 @@ static func _car_paint(rng: RandomNumberGenerator, base: Color) -> Image:
 		for y in range(116, 128):
 			if rng.randf() < float(y - 112) / 16.0:
 				img.set_pixel(x, y, Color("6e4a2e").lightened(rng.randf_range(-0.1, 0.1)))
+	return img
+
+
+static func _coat(rng: RandomNumberGenerator, base: Color) -> Image:
+	var img := _speckle(rng, 64, base, 0.04, 0.03)
+	# Front opening with buttons.
+	img.fill_rect(Rect2i(31, 0, 2, 64), base.darkened(0.35))
+	for y in range(6, 64, 14):
+		img.fill_rect(Rect2i(34, y, 3, 3), Color("2a2622"))
+	return img
+
+
+static func _denim(rng: RandomNumberGenerator) -> Image:
+	var img := Image.create(64, 64, false, Image.FORMAT_RGB8)
+	var base := Color("3e5a80")
+	for y in 64:
+		for x in 64:
+			# Diagonal twill weave.
+			var v := 0.05 if (x + y) % 4 < 2 else -0.04
+			v += rng.randf_range(-0.03, 0.03)
+			img.set_pixel(x, y, Color(base.r + v, base.g + v, base.b + v))
 	return img

@@ -99,3 +99,10 @@ func test_druzba_has_parked_cars() -> void:
 		kinds[p.kind] = true
 	for k: StringName in CarSpecs.KINDS:
 		assert_true(kinds.has(k), "a parked %s" % k)
+
+
+func test_no_parked_car_in_a_lane() -> void:
+	var l := EstateDruzba.build()
+	for p: Dictionary in l.parked:
+		for r: Dictionary in l.roads:
+			assert_false(EstateLayout.segment_rect(r).has_point(p.pos), "parked %s at %s stands in a road" % [p.kind, p.pos])
