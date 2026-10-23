@@ -47,3 +47,43 @@ static func _quad(st: SurfaceTool, centre: Vector3, right: Vector3, up: Vector3,
 		st.set_normal(normal)
 		st.set_uv(v[1])
 		st.add_vertex(p)
+
+
+static var _flat_cache: Dictionary = {}
+
+
+## A plain-colour material, shared per colour.
+static func flat(color: Color) -> StandardMaterial3D:
+	if not _flat_cache.has(color):
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = color
+		mat.roughness = 0.6
+		_flat_cache[color] = mat
+	return _flat_cache[color]
+
+
+## Adds a box MeshInstance3D with one material on every face.
+static func add_box(parent: Node3D, name: String, size: Vector3, pos: Vector3, mat: Material, uv_per_metre := Vector2(0.25, 0.25), ao := false) -> MeshInstance3D:
+	var mesh := box(size, uv_per_metre, ao)
+	for i in mesh.get_surface_count():
+		mesh.surface_set_material(i, mat)
+	return add_mesh(parent, name, mesh, pos)
+
+
+static func add_mesh(parent: Node3D, name: String, mesh: Mesh, pos: Vector3) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = name
+	mi.mesh = mesh
+	mi.position = pos
+	parent.add_child(mi)
+	return mi
+
+
+## Adds a box collider whose bottom sits at `pos`.
+static func add_box_shape(body: CollisionObject3D, size: Vector3, pos: Vector3) -> void:
+	var shape := CollisionShape3D.new()
+	var box_shape := BoxShape3D.new()
+	box_shape.size = size
+	shape.shape = box_shape
+	shape.position = pos + Vector3(0, size.y / 2.0, 0)
+	body.add_child(shape)

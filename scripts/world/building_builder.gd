@@ -23,7 +23,7 @@ static func block(spec: Dictionary) -> StaticBody3D:
 	mesh.surface_set_material(MeshKit.Surface.Z_FACES, facade if along_x else gable)
 	mesh.surface_set_material(MeshKit.Surface.X_FACES, gable if along_x else facade)
 	mesh.surface_set_material(MeshKit.Surface.Y_FACES, TexCache.material(&"concrete", 0))
-	_add_mesh(body, "Body", mesh, Vector3.ZERO)
+	MeshKit.add_mesh(body, "Body", mesh, Vector3.ZERO)
 	var concrete := Vector2(0.25, 0.25)
 	_add_box(body, "Roof", Vector3(size.x + 0.3, 0.5, size.z + 0.3), Vector3(0, height, 0), &"concrete", concrete)
 	var motor_offset := Vector3(-size.x / 4.0, height + 0.5, 0) if along_x else Vector3(0, height + 0.5, -size.z / 4.0)
@@ -42,7 +42,7 @@ static func building(spec: Dictionary) -> StaticBody3D:
 		&"shop", &"pub", &"herna":
 			var mesh := MeshKit.box(size, Vector2(0.25, 0.25))
 			_set_all(mesh, TexCache.material(&"concrete", spec.seed))
-			_add_mesh(body, "Body", mesh, Vector3.ZERO)
+			MeshKit.add_mesh(body, "Body", mesh, Vector3.ZERO)
 			_add_flat_box(body, "Windows", Vector3(size.x * 0.8, 1.6, 0.06), Vector3(0, 1.1, size.z / 2.0), GLASS_COLOR)
 			_add_flat_box(body, "Door", Vector3(1.4, 2.2, 0.08), Vector3(size.x * 0.3, 0, size.z / 2.0), DOOR_COLOR)
 			_add_sign(body, spec.seed, Vector3(0, size.y - 0.9, size.z / 2.0 + 0.05))
@@ -51,11 +51,11 @@ static func building(spec: Dictionary) -> StaticBody3D:
 			mesh.surface_set_material(MeshKit.Surface.Z_FACES, TexCache.material(&"garage_door", spec.seed))
 			mesh.surface_set_material(MeshKit.Surface.X_FACES, TexCache.material(&"concrete", spec.seed))
 			mesh.surface_set_material(MeshKit.Surface.Y_FACES, TexCache.material(&"concrete", spec.seed))
-			_add_mesh(body, "Body", mesh, Vector3.ZERO)
+			MeshKit.add_mesh(body, "Body", mesh, Vector3.ZERO)
 		&"boiler_house":
 			var mesh := MeshKit.box(size, Vector2(0.25, 0.25))
 			_set_all(mesh, TexCache.material(&"brick", spec.seed))
-			_add_mesh(body, "Body", mesh, Vector3.ZERO)
+			MeshKit.add_mesh(body, "Body", mesh, Vector3.ZERO)
 			_add_chimney(body, spec.chimney - rect.get_center())
 		_:
 			push_error("BuildingBuilder.building: unknown kind '%s' in %s; expected shop, pub, herna, garage_row or boiler_house" % [spec.kind, spec])
@@ -79,33 +79,17 @@ static func _static_body(name: String, rect: Rect2, size: Vector3) -> StaticBody
 	return body
 
 
-static func _add_mesh(parent: Node3D, name: String, mesh: Mesh, pos: Vector3) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	mi.name = name
-	mi.mesh = mesh
-	mi.position = pos
-	parent.add_child(mi)
-	return mi
-
-
 static func _set_all(mesh: ArrayMesh, mat: Material) -> void:
 	for i in mesh.get_surface_count():
 		mesh.surface_set_material(i, mat)
 
 
 static func _add_box(parent: Node3D, name: String, size: Vector3, pos: Vector3, kind: StringName, uvpm: Vector2) -> void:
-	var mesh := MeshKit.box(size, uvpm, false)
-	_set_all(mesh, TexCache.material(kind, 0))
-	_add_mesh(parent, name, mesh, pos)
+	MeshKit.add_box(parent, name, size, pos, TexCache.material(kind, 0), uvpm)
 
 
 static func _add_flat_box(parent: Node3D, name: String, size: Vector3, pos: Vector3, color: Color) -> void:
-	var mesh := MeshKit.box(size, Vector2.ONE, false)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = color
-	mat.roughness = 0.4
-	_set_all(mesh, mat)
-	_add_mesh(parent, name, mesh, pos)
+	MeshKit.add_box(parent, name, size, pos, MeshKit.flat(color))
 
 
 static func _add_entrances(body: Node3D, size: Vector3, along_x: bool, count: int) -> void:
@@ -132,7 +116,7 @@ static func _add_sign(body: Node3D, seed: int, pos: Vector3) -> void:
 	mat.emission_texture = mat.albedo_texture
 	mat.emission_energy_multiplier = 0.4
 	quad.material = mat
-	_add_mesh(body, "Sign", quad, pos)
+	MeshKit.add_mesh(body, "Sign", quad, pos)
 
 
 static func _add_chimney(body: Node3D, local: Vector2) -> void:
@@ -142,7 +126,7 @@ static func _add_chimney(body: Node3D, local: Vector2) -> void:
 	cyl.bottom_radius = 1.6
 	cyl.radial_segments = 10
 	cyl.material = TexCache.material(&"brick", 7, Vector3(3, 10, 1))
-	var mi := _add_mesh(body, "Chimney", cyl, Vector3(local.x, CHIMNEY_HEIGHT / 2.0, local.y))
+	var mi := MeshKit.add_mesh(body, "Chimney", cyl, Vector3(local.x, CHIMNEY_HEIGHT / 2.0, local.y))
 	var shape := CollisionShape3D.new()
 	shape.name = "ChimneyShape"
 	var c := CylinderShape3D.new()
