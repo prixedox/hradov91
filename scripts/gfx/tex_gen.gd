@@ -5,7 +5,7 @@ extends RefCounted
 
 const KINDS: Array[StringName] = [
 	&"panel_facade", &"panel_side", &"asphalt", &"pavement", &"concrete", &"grass",
-	&"brick", &"garage_door", &"tracksuit", &"bark", &"leaves", &"shop_sign",
+	&"brick", &"garage_door", &"tracksuit", &"bark", &"leaves", &"shop_sign", &"car_paint",
 ]
 const SIGN_TEXTS: Array[String] = ["VEČERKA", "TRAFIKA", "NONSTOP", "HERNA"]
 
@@ -18,6 +18,10 @@ const FACADE_WINDOW_RECT := Rect2i(20, 34, 88, 58)
 const CURTAINS: Array[Color] = [
 	Color("6b4a3a"), Color("8a7a52"), Color("4f5f6a"), Color("7a3e3e"),
 	Color("5c6b47"), Color("9a8f7a"), Color("3d3a4a"),
+]
+## Period car colours: beige, light blue, red, white, ochre, mint.
+const PAINT_COLORS: Array[Color] = [
+	Color("c9b48a"), Color("8fb0c8"), Color("a8322a"), Color("e0ddd2"), Color("c08a2a"), Color("9cc4a4"),
 ]
 const TRACKSUITS: Array[Color] = [
 	Color("2b3f8c"), Color("6a1f5c"), Color("1f6b5a"), Color("8c2b2b"),
@@ -56,6 +60,7 @@ static func make(kind: StringName, seed: int) -> Image:
 		&"bark": img = _stripes_vertical(rng, 64, Color("4a3b2c"), 0.15)
 		&"leaves": img = _speckle(rng, 64, Color("3f5e2a"), 0.2, 0.0)
 		&"shop_sign": img = _shop_sign(rng, SIGN_TEXTS[seed % SIGN_TEXTS.size()])
+		&"car_paint": img = _car_paint(rng, PAINT_COLORS[seed % PAINT_COLORS.size()])
 	img.generate_mipmaps()
 	return img
 
@@ -212,4 +217,14 @@ static func _shop_sign(rng: RandomNumberGenerator, text: String) -> Image:
 			img.fill_rect(Rect2i(x + 2 * scale, y - 2 * scale, scale, scale), Color("f2ead8"))
 			img.fill_rect(Rect2i(x + 3 * scale, y - 3 * scale, scale, scale), Color("f2ead8"))
 		x += advance
+	return img
+
+
+static func _car_paint(rng: RandomNumberGenerator, base: Color) -> Image:
+	var img := _speckle(rng, 128, base, 0.025, 0.03)
+	# Rust and road dirt along the sills.
+	for x in 128:
+		for y in range(116, 128):
+			if rng.randf() < float(y - 112) / 16.0:
+				img.set_pixel(x, y, Color("6e4a2e").lightened(rng.randf_range(-0.1, 0.1)))
 	return img

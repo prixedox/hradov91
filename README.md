@@ -20,8 +20,12 @@ tools/test.sh res://tests/integration  # scene-level tests
 
 ## Controls
 
-WASD move · Shift sprint · Alt walk · Space jump · mouse look (click the game to capture it) ·
-Esc pause · F12 screenshot (saved to `user://`, i.e. `~/.local/share/godot/app_userdata/Hradov 91/`)
+On foot: WASD move · Shift sprint · Alt walk · Space jump · mouse look (click the game to capture it)
+
+In a car: E get in / out (from either door) · W throttle · S brake, then reverse · A/D steer ·
+Space handbrake
+
+Any time: Esc pause · F12 screenshot (saved to `user://`, i.e. `~/.local/share/godot/app_userdata/Hradov 91/`)
 
 ## Rules
 

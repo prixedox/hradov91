@@ -1,6 +1,6 @@
 extends GutTest
 
-const KINDS := [
+const KINDS := [&"car_paint", 
 	&"panel_facade", &"panel_side", &"asphalt", &"pavement", &"concrete", &"grass",
 	&"brick", &"garage_door", &"tracksuit", &"bark", &"leaves", &"shop_sign",
 ]
@@ -43,3 +43,12 @@ func test_facade_has_dark_windows() -> void:
 func test_unknown_kind_errors() -> void:
 	assert_null(TexGen.make(&"nope", 0))
 	assert_push_error("unknown kind 'nope'")
+
+
+func test_car_paint_kind() -> void:
+	var img := TexGen.make(&"car_paint", 0)
+	img.clear_mipmaps()
+	assert_eq(img.get_width(), 128)
+	var bottom := _mean_luminance(img, Rect2i(0, 124, 128, 4))
+	var middle := _mean_luminance(img, Rect2i(0, 60, 128, 4))
+	assert_gt(absf(bottom - middle), 0.05, "rust band at the bottom")

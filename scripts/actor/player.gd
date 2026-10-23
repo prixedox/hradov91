@@ -13,15 +13,17 @@ const TURN_RATE := 12.0
 
 var _input_enabled := true
 var _body: BodyMesh
+var _shape: CollisionShape3D
 
 
 func _init() -> void:
 	name = "Player"
 	collision_layer = Layers.BODIES
-	collision_mask = Layers.WORLD
+	collision_mask = Layers.WORLD | Layers.VEHICLES
 	floor_snap_length = 0.3
 	floor_max_angle = deg_to_rad(50.0)
 	var shape := CollisionShape3D.new()
+	_shape = shape
 	var capsule := CapsuleShape3D.new()
 	capsule.height = HEIGHT
 	capsule.radius = RADIUS
@@ -34,6 +36,15 @@ func _init() -> void:
 
 func set_input_enabled(on: bool) -> void:
 	_input_enabled = on
+
+
+## While driving the player is a hidden passenger: no collision, no physics of its own.
+func set_driving(on: bool) -> void:
+	visible = not on
+	_shape.disabled = on
+	set_input_enabled(not on)
+	set_physics_process(not on)
+	velocity = Vector3.ZERO
 
 
 func _physics_process(delta: float) -> void:

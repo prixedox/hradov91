@@ -4,6 +4,8 @@ extends RefCounted
 
 const BOUNDARY_HEIGHT := 30.0
 const BOUNDARY_THICKNESS := 2.0
+## Parked cars start a little above the ground and settle onto their wheels.
+const PARKED_DROP := 0.3
 
 
 ## The district as a node tree (Ground, Buildings, Props, Boundary), or null
@@ -37,6 +39,16 @@ static func build(layout: EstateLayout) -> Node3D:
 		var p := PropBuilder.build(layout.props[i])
 		p.name = "%s%d" % [p.name, i]
 		props.add_child(p)
+	var cars := Node3D.new()
+	cars.name = "Cars"
+	world.add_child(cars)
+	for i in layout.parked.size():
+		var spot: Dictionary = layout.parked[i]
+		var car := CarBuilder.build(spot.kind, spot.seed)
+		car.name = "Car%d" % i
+		car.position = Vector3(spot.pos.x, PARKED_DROP, spot.pos.y)
+		car.rotation.y = spot.rot
+		cars.add_child(car)
 	world.add_child(_boundary(layout.size))
 	return world
 

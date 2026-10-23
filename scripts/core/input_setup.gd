@@ -10,6 +10,8 @@ const KEY_ACTIONS := {
 	"sprint": KEY_SHIFT,
 	"walk": KEY_ALT,
 	"jump": KEY_SPACE,
+	"use": KEY_E,
+	"handbrake": KEY_SPACE,
 	"pause": KEY_ESCAPE,
 	"screenshot": KEY_F12,
 }

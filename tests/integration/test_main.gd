@@ -69,3 +69,34 @@ func test_soak_walk() -> void:
 				fail_test("player left the estate at %s after %d s" % [p, second])
 				return
 	pass_test("120 s wander stayed on the estate")
+
+
+func _enter_first_car(main: Node) -> Car:
+	var car: Car = main.get_node("World/Cars").get_child(0)
+	main.player.global_position = car.door_point(Car.LEFT) + Vector3.UP * 0.1
+	await wait_physics_frames(5)
+	main.seat.use()
+	return car
+
+
+func test_main_has_cars_and_seat() -> void:
+	var main: Node = await _boot()
+	assert_eq(main.get_node("World/Cars").get_child_count(), main.layout.parked.size())
+	assert_not_null(main.seat)
+	var car := await _enter_first_car(main)
+	assert_same(main.seat.car, car)
+
+
+func test_pause_while_driving() -> void:
+	var main: Node = await _boot()
+	var car := await _enter_first_car(main)
+	Input.action_press("move_forward")
+	await wait_seconds(1.0)
+	main.pause_menu.open()
+	var before := car.global_position
+	await get_tree().create_timer(1.0, true, true).timeout
+	assert_eq(car.global_position, before, "a paused car must not move")
+	main.pause_menu.close()
+	await wait_seconds(1.0)
+	Input.action_release("move_forward")
+	assert_gt(before.distance_to(car.global_position), 1.0, "driving resumes")

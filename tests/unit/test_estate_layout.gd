@@ -73,3 +73,29 @@ func test_druzba_has_required_places() -> void:
 	assert_gte(props.get(&"tram_stop", 0), 1)
 	assert_gte(props.get(&"tree", 0), 40)
 	assert_eq(l.blocks.size(), 5)
+
+
+func test_parked_car_off_road_detected() -> void:
+	var l := _empty()
+	l.parked = [{kind = &"lidovka", pos = Vector2(300, 300), rot = 0.0, seed = 0}]
+	assert_string_contains(l.validate(), "parked car 0 (lidovka) at (300.0, 300.0) is not on a road or parking lot")
+
+
+func test_parked_cars_too_close_detected() -> void:
+	var l := _empty()
+	l.parking = [Rect2(100, 100, 40, 20)]
+	l.parked = [
+		{kind = &"lidovka", pos = Vector2(110, 105), rot = 0.0, seed = 0},
+		{kind = &"hranatka", pos = Vector2(113, 105), rot = 0.0, seed = 0},
+	]
+	assert_string_contains(l.validate(), "parked car 1 is 3.0 m from parked car 0")
+
+
+func test_druzba_has_parked_cars() -> void:
+	var l := EstateDruzba.build()
+	assert_gte(l.parked.size(), 10)
+	var kinds := {}
+	for p: Dictionary in l.parked:
+		kinds[p.kind] = true
+	for k: StringName in CarSpecs.KINDS:
+		assert_true(kinds.has(k), "a parked %s" % k)

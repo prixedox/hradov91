@@ -11,6 +11,14 @@ const PITCH_MAX_DEG := 35.0
 const MOUSE_RADIANS_PER_PIXEL := 0.0025
 const FOLLOW_RATE := 12.0
 const FOV_DEG := 70.0
+## Auto-align: after this long without mouse input, ease back behind a moving target.
+const ALIGN_IDLE_S := 1.5
+const ALIGN_MIN_SPEED := 3.0
+const ALIGN_RATE := 2.5
+
+## Swing behind the target when it moves and the mouse is idle (used for driving).
+var auto_align := false
+var target_height := TARGET_HEIGHT
 
 var sensitivity := 1.0
 var yaw := 0.0:
@@ -29,6 +37,8 @@ var camera: Camera3D
 var _pitch_pivot: Node3D
 var _arm: SpringArm3D
 var _target: Node3D
+var _idle_s := 0.0
+var _last_target_pos := Vector3.ZERO
 
 
 func _init() -> void:
@@ -60,11 +70,19 @@ func _init() -> void:
 
 func follow(target: Node3D) -> void:
 	_target = target
-	global_position = target.global_position + Vector3.UP * TARGET_HEIGHT
+	global_position = target.global_position + Vector3.UP * target_height
+	_last_target_pos = target.global_position
+
+
+## Camera framing: on foot (TARGET_HEIGHT, ARM_LENGTH) or behind a car.
+func set_profile(height: float, arm_length: float) -> void:
+	target_height = height
+	_arm.spring_length = arm_length
 
 
 ## Mouse motion in pixels: right turns right, down looks down.
 func look(relative: Vector2) -> void:
+	_idle_s = 0.0
 	yaw -= relative.x * MOUSE_RADIANS_PER_PIXEL * sensitivity
 	pitch -= relative.y * MOUSE_RADIANS_PER_PIXEL * sensitivity
 
@@ -77,5 +95,11 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	if _target == null:
 		return
-	var goal := _target.global_position + Vector3.UP * TARGET_HEIGHT
+	var goal := _target.global_position + Vector3.UP * target_height
 	global_position = global_position.lerp(goal, 1.0 - exp(-FOLLOW_RATE * delta))
+	var speed := (_target.global_position - _last_target_pos).length() / delta
+	_last_target_pos = _target.global_position
+	_idle_s += delta
+	if auto_align and _idle_s >= ALIGN_IDLE_S and speed > ALIGN_MIN_SPEED:
+		var behind := _target.global_rotation.y
+		yaw += clampf(angle_difference(yaw, behind), -ALIGN_RATE * delta, ALIGN_RATE * delta)

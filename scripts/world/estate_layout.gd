@@ -7,6 +7,7 @@ const EDGE_MARGIN := 4.0
 const ROAD_CLEARANCE := 1.0
 const MIN_FLOORS := 4
 const MAX_FLOORS := 13
+const PARKED_MIN_GAP := 5.0
 
 var size := Vector2(400, 400)
 ## {rect: Rect2, floors: int, entrances: int, seed: int}
@@ -20,6 +21,8 @@ var paths: Array[Dictionary] = []
 var parking: Array[Rect2] = []
 ## {kind: StringName, pos: Vector2, rot: float, seed: int}
 var props: Array[Dictionary] = []
+## {kind: StringName, pos: Vector2, rot: float, seed: int}: cars standing on roads or in lots.
+var parked: Array[Dictionary] = []
 ## {from: Vector2, to: Vector2}
 var tram_track: Dictionary = {}
 var spawn := Vector3.ZERO
@@ -86,7 +89,25 @@ func validate() -> String:
 		for r in roads.size():
 			if road_rect(r).has_point(p.pos):
 				return "prop %d (%s) at %s is on road %d" % [i, p.kind, p.pos, r]
+	for i in parked.size():
+		var car: Dictionary = parked[i]
+		if not _on_road_or_lot(car.pos):
+			return "parked car %d (%s) at %s is not on a road or parking lot" % [i, car.kind, car.pos]
+		for j in i:
+			var gap: float = car.pos.distance_to(parked[j].pos)
+			if gap < PARKED_MIN_GAP:
+				return "parked car %d is %.1f m from parked car %d; keep them %.0f m apart" % [i, gap, j, PARKED_MIN_GAP]
 	var spawn_2d := Vector2(spawn.x, spawn.z)
 	if not is_point_free(spawn_2d, 0.5):
 		return "spawn %s is blocked by a building, road or parking lot, or is outside the estate" % spawn
 	return ""
+
+
+func _on_road_or_lot(pos: Vector2) -> bool:
+	for road: Dictionary in roads:
+		if segment_rect(road).has_point(pos):
+			return true
+	for lot: Rect2 in parking:
+		if lot.has_point(pos):
+			return true
+	return false

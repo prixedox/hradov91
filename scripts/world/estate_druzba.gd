@@ -59,9 +59,24 @@ static func build() -> EstateLayout:
 		{kind = &"tram_stop", pos = Vector2(200, 389), rot = 0.0, seed = 0},
 	]
 	l.spawn = Vector3(70, 0, 79)
+	_add_parked(l)
 	_add_lamps(l)
 	_add_trees(l)
 	return l
+
+
+## Three cars nose-in per parking lot, plus three at the kerb of the service roads.
+static func _add_parked(l: EstateLayout) -> void:
+	var spots: Array[Array] = []
+	for lot: Rect2 in l.parking:
+		spots.append([lot.position + Vector2(10, 5), 0.0])
+		spots.append([lot.position + Vector2(22, 15), PI])
+		spots.append([lot.position + Vector2(34, 5), 0.0])
+	spots.append([Vector2(100, 202), -PI / 2.0])
+	spots.append([Vector2(300, 202), -PI / 2.0])
+	spots.append([Vector2(202, 120), 0.0])
+	for i in spots.size():
+		l.parked.append({kind = CarSpecs.KINDS[i % CarSpecs.KINDS.size()], pos = spots[i][0], rot = spots[i][1], seed = i})
 
 
 static func _add_lamps(l: EstateLayout) -> void:
