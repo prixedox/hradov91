@@ -34,3 +34,17 @@ func test_slows_near_junction() -> void:
 	assert_eq(b.target_speed(pts[0]), TrafficBrain.CRUISE)
 	var near_end: Vector2 = pts[pts.size() - 1] - graph.lanes[0].dir * 5.0
 	assert_eq(b.target_speed(near_end), TrafficBrain.JUNCTION)
+
+
+func test_no_slowdown_going_straight_through() -> void:
+	# Find a lane whose only sensible continuation is straight on, and route it that way.
+	for i in graph.lanes.size():
+		for n in graph.next[i]:
+			if (graph.lanes[i].dir as Vector2).dot(graph.lanes[n].dir) > 0.99:
+				var b := TrafficBrain.new(graph, i, 1)
+				b.set_route(PackedInt32Array([i, n]))
+				var pts: PackedVector2Array = graph.lanes[i].points
+				var near_end: Vector2 = pts[pts.size() - 1] - graph.lanes[i].dir * 5.0
+				assert_eq(b.target_speed(near_end), b.cruise, "lane %d straight into %d keeps cruising" % [i, n])
+				return
+	fail_test("no straight-through lane pair found")

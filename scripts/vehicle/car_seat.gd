@@ -20,14 +20,16 @@ var _player: Player
 var _camera: FollowCamera
 var _cars: Node3D
 var _walk: WalkGraph
+var _crime_log: CrimeLog
 
 
 ## `walk_graph` lets carjacked drivers walk off; without it they simply vanish.
-func setup(player: Player, camera: FollowCamera, cars: Node3D, walk_graph: WalkGraph = null) -> void:
+func setup(player: Player, camera: FollowCamera, cars: Node3D, walk_graph: WalkGraph = null, crime_log: CrimeLog = null) -> void:
 	_player = player
 	_camera = camera
 	_cars = cars
 	_walk = walk_graph
+	_crime_log = crime_log
 
 
 func use() -> void:
@@ -74,11 +76,24 @@ func _try_enter() -> void:
 	_player.set_driving(true)
 	if car.has_meta("traffic"):
 		_carjack(car)
+	if car.has_meta("police") and not car.has_meta("stolen"):
+		_steal_police_car(car)
 	car.occupied = true
 	_camera.follow(car)
 	_camera.set_profile(CHASE_HEIGHT, CHASE_ARM)
 	_camera.auto_align = true
 	entered.emit(car)
+
+
+## The police car is the player's now: no more driver, no siren, and a serious crime.
+func _steal_police_car(taken: Car) -> void:
+	var driver: PoliceDriver = taken.get_node_or_null("PoliceDriver")
+	if driver:
+		driver.queue_free()
+	taken.siren = false
+	taken.set_meta("stolen", true)
+	if _crime_log:
+		_crime_log.report(Wanted.Crime.POLICE_CAR, taken.global_position)
 
 
 ## The traffic driver is pulled out and runs off; the player takes the wheel.
@@ -87,6 +102,8 @@ func _carjack(taken: Car) -> void:
 	if driver:
 		driver.queue_free()
 	taken.remove_meta("traffic")
+	if _crime_log:
+		_crime_log.report(Wanted.Crime.CARJACK, taken.global_position)
 	if _walk == null:
 		return
 	for spot in _exit_spots(taken):

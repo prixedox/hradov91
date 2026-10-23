@@ -1,6 +1,6 @@
 extends GutTest
 
-const KINDS := [&"car_paint", &"coat", &"denim", 
+const KINDS := [&"car_paint", &"coat", &"denim", &"police_paint", &"uniform", 
 	&"panel_facade", &"panel_side", &"asphalt", &"pavement", &"concrete", &"grass",
 	&"brick", &"garage_door", &"tracksuit", &"bark", &"leaves", &"shop_sign",
 ]

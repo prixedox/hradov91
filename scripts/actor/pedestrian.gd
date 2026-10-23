@@ -25,6 +25,8 @@ const CORPSE_TIME := 30.0
 var brain: PedBrain
 var health := Health.new()
 var tough := false
+## Told when the player hurts or kills this person; null means nobody is told.
+var crime_log: CrimeLog
 
 var _foe: Node3D
 var _fight_s := 0.0
@@ -77,6 +79,8 @@ func take_damage(amount: float, from: Node3D) -> void:
 	if _dead:
 		return
 	health.damage(amount)
+	if crime_log and from is Player:
+		crime_log.report(Wanted.Crime.MURDER if health.is_dead() else Wanted.Crime.ASSAULT, global_position)
 	if health.is_dead():
 		_die()
 	elif tough and from and from.has_method("take_damage"):

@@ -221,3 +221,27 @@ func test_stuck_traffic_near_player_stays() -> void:
 	watcher.global_position = stuck_at + Vector3(10, 0, 0)
 	await wait_seconds(TrafficDriver.RESPAWN_AFTER + 5.0)
 	assert_lt(stuck_at.distance_to(car.global_position), 3.0, "no teleporting in front of the player")
+
+
+func test_traffic_pulls_over_for_a_siren() -> void:
+	var lane := _long_lane()
+	var info: Dictionary = _lanes.lanes[lane]
+	var traffic := _traffic(lane, 150.0)
+	await wait_seconds(3.0)
+	var police := CarBuilder.build_police(3)
+	add_child_autofree(police)
+	# A police car on a chase: it has a driver (frozen here so the test places it).
+	var pursuer := PoliceDriver.attach(police, _lanes, lane, null)
+	pursuer.set_physics_process(false)
+	var lane_point: Vector2 = _flat(traffic.global_position)
+	police.rotation.y = traffic.rotation.y
+	police.siren = true
+	# The police car keeps 15 m behind, as it would when following.
+	for tick in 60 * 4:
+		var behind: Vector3 = traffic.global_position - Vector3(info.dir.x, 0, info.dir.y) * 15.0
+		police.global_position = Vector3(behind.x, 0.3, behind.z)
+		police.launch(Vector3.ZERO)
+		await wait_physics_frames(1)
+	assert_lt(traffic.linear_velocity.length(), 0.5, "stopped for the siren")
+	var lateral: float = (_flat(traffic.global_position) - lane_point).dot(LaneGraph.right_of(info.dir))
+	assert_gt(lateral, 0.3, "and moved over to the right")

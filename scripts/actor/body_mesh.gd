@@ -68,6 +68,24 @@ static func build(seed: int) -> BodyMesh:
 	return body
 
 
+## A police officer: grey-green uniform, short hair under a peaked cap.
+static func build_officer(seed: int) -> BodyMesh:
+	var body := build(seed * OUTFITS.size() * HAIRS.size() + 1)
+	body.set_meta("outfit", &"uniform")
+	var uniform := TexCache.material(&"uniform", 0)
+	for part in ["Torso", "Leg0/Thigh", "Leg1/Thigh", "Arm2/Sleeve", "Arm3/Sleeve"]:
+		body.get_node(part).material_override = uniform
+	if body.has_node("CoatSkirt"):
+		body.get_node("CoatSkirt").free()
+	for hair in ["Hair", "HairBack"]:
+		if body.has_node(hair):
+			body.get_node(hair).free()
+	var cap := MeshKit.flat(Color("3c4436"))
+	MeshKit.add_box(body, "Cap", Vector3(0.26, 0.09, 0.28), Vector3(0, 1.77, 0), cap)
+	MeshKit.add_box(body, "Peak", Vector3(0.22, 0.02, 0.1), Vector3(0, 1.77, -0.17), MeshKit.flat(Color("1e1e1e")))
+	return body
+
+
 static func _add_hair(body: BodyMesh, hair: StringName, mat: Material) -> void:
 	match hair:
 		&"mullet":

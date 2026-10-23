@@ -17,6 +17,7 @@ var aiming := false
 
 var _player: Player
 var _camera: FollowCamera
+var _crime_log: CrimeLog
 var _enabled := true
 var _held: Node3D
 var _rng := RandomNumberGenerator.new()
@@ -27,9 +28,11 @@ func _init() -> void:
 	states[&"fists"] = WeaponState.new(WeaponSpecs.get_spec(&"fists"))
 
 
-func setup(player: Player, camera: FollowCamera) -> void:
+## `crime_log` hears about every shot fired; without it nobody minds.
+func setup(player: Player, camera: FollowCamera, crime_log: CrimeLog = null) -> void:
 	_player = player
 	_camera = camera
+	_crime_log = crime_log
 
 
 func owned() -> Array[StringName]:
@@ -137,6 +140,10 @@ func _attack() -> void:
 	WeaponMeshes.tracer(_player.get_parent(), muzzle, result.point, TRACER_S)
 	fired.emit(current, result)
 	noise.emit(muzzle, GUNSHOT_RADIUS)
+	if _crime_log:
+		_crime_log.report(Wanted.Crime.GUNFIRE, muzzle)
+		if result.hit is Car and result.hit.has_meta("police"):
+			_crime_log.report(Wanted.Crime.POLICE_CAR, result.point)
 
 
 ## The gun's muzzle, or the chest when the muzzle pokes into a wall or a car:

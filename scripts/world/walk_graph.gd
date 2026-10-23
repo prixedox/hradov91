@@ -148,3 +148,35 @@ func components() -> Array[PackedInt32Array]:
 					stack.append(m)
 		out.append(comp)
 	return out
+
+
+## Node positions along the shortest walk from the node nearest `from` to the node nearest `to`.
+func path(from: Vector2, to: Vector2) -> PackedVector2Array:
+	var start := nearest(from)
+	var goal := nearest(to)
+	var dist := {start: 0.0}
+	var came_from := {start: -1}
+	var open: Array[int] = [start]
+	while not open.is_empty():
+		var best := 0
+		for k in open.size():
+			if dist[open[k]] < dist[open[best]]:
+				best = k
+		var n: int = open.pop_at(best)
+		if n == goal:
+			break
+		for m in neighbours[n]:
+			var cost: float = dist[n] + points[n].distance_to(points[m])
+			if not dist.has(m) or cost < dist[m]:
+				dist[m] = cost
+				came_from[m] = n
+				if not m in open:
+					open.append(m)
+	var out := PackedVector2Array()
+	if not came_from.has(goal):
+		return PackedVector2Array([points[start]])
+	var at := goal
+	while at != -1:
+		out.insert(0, points[at])
+		at = came_from[at]
+	return out

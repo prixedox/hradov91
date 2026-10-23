@@ -62,3 +62,24 @@ func test_nearest_and_distance() -> void:
 	assert_eq(n, 5)
 	assert_almost_eq(graph.distance_to_edges(graph.points[5]), 0.0, 0.001)
 	assert_gt(graph.distance_to_edges(Vector2(120, 235)), 5.0)
+
+
+func test_path_follows_edges() -> void:
+	var biggest: PackedInt32Array = graph.components()[0]
+	for c in graph.components():
+		if c.size() > biggest.size():
+			biggest = c
+	var a := graph.points[biggest[0]]
+	var b := graph.points[biggest[biggest.size() - 1]]
+	var path := graph.path(a, b)
+	assert_gt(path.size(), 1)
+	assert_eq(path[0], a)
+	assert_eq(path[path.size() - 1], b)
+	for k in range(1, path.size()):
+		var i := graph.nearest(path[k - 1])
+		var j := graph.nearest(path[k])
+		assert_true(j in graph.neighbours[i], "step %d follows an edge" % k)
+
+
+func test_path_to_same_node() -> void:
+	assert_eq(graph.path(graph.points[3], graph.points[3]), PackedVector2Array([graph.points[3]]))

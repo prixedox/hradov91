@@ -21,6 +21,10 @@ var population: Population
 var wallet := Wallet.new()
 var arsenal: Arsenal
 var hud: Hud
+var crime_log := CrimeLog.new()
+var wanted := Wanted.new()
+var police: PoliceDispatch
+var _going_home := false
 var _shots := 0
 
 
@@ -45,37 +49,63 @@ func _ready() -> void:
 	camera.camera.make_current()
 	walk_graph = WalkGraph.from_layout(layout)
 	lane_graph = LaneGraph.from_layout(layout)
-	population = Population.spawn(layout, walk_graph, lane_graph, 1991, world.get_node("Cars"), player)
+	add_child(crime_log)
+	crime_log.crime.connect(func(kind: Wanted.Crime, _at: Vector3) -> void: wanted.report(kind))
+	population = Population.spawn(layout, walk_graph, lane_graph, 1991, world.get_node("Cars"), player, crime_log)
 	add_child(population)
 	seat = CarSeat.new()
 	add_child(seat)
-	seat.setup(player, camera, world.get_node("Cars"), walk_graph)
+	seat.setup(player, camera, world.get_node("Cars"), walk_graph, crime_log)
 	arsenal = Arsenal.new()
 	player.add_child(arsenal)
-	arsenal.setup(player, camera)
+	arsenal.setup(player, camera, crime_log)
 	player.died.connect(_on_player_died)
+	police = PoliceDispatch.new()
+	add_child(police)
+	police.setup(world.get_node("Cars"), lane_graph, player, wanted, crime_log, walk_graph)
+	police.busted.connect(_on_busted)
 	arsenal.noise.connect(population.hear)
 	var ui := CanvasLayer.new()
 	add_child(ui)
 	hud = Hud.new()
 	ui.add_child(hud)
-	hud.setup(player, arsenal, wallet)
+	hud.setup(player, arsenal, wallet, wanted)
 	pause_menu = PauseMenu.new()
 	ui.add_child(pause_menu)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
-## Lights out for a moment, then home: poorer, unarmed, unhurt, on foot.
+## Lights out for a moment, then home healed: poorer, unarmed, on foot, not wanted.
 func _on_player_died() -> void:
+	await _send_home(true)
+
+
+## Arrested: the same trip home, minus the healing.
+func _on_busted() -> void:
+	await _send_home(false)
+
+
+func _send_home(heal: bool) -> void:
+	if _going_home:
+		return
+	_going_home = true
+	player.set_input_enabled(false)
 	arsenal.set_enabled(false)
 	await get_tree().create_timer(RESPAWN_DELAY, false, true).timeout
 	seat.force_exit(layout.spawn)
 	wallet.penalise(DEATH_PENALTY)
 	arsenal.strip_to_fists()
-	player.respawn_at(layout.spawn)
+	wanted.clear()
+	# Killed while being taken away still counts as dying.
+	if heal or player.health.is_dead():
+		player.respawn_at(layout.spawn)
+	else:
+		player.teleport(layout.spawn)
+		player.set_input_enabled(true)
 	camera.set_aim(false)
 	camera.follow(player)
 	arsenal.set_enabled(true)
+	_going_home = false
 
 
 func _environment() -> WorldEnvironment:

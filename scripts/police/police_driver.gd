@@ -1,0 +1,148 @@
+class_name PoliceDriver
+extends Node
+## Drives a police car to the player: along a lane route from afar, straight at
+## them up close. Stops short of a player on foot; rams a player in a car.
+
+signal arrived_at_target
+
+const CRUISE := 14.0
+const JUNCTION := 5.0
+const LOOKAHEAD := 8.0
+const PURSUIT_RANGE := 60.0
+const STOP_AT := 9.0
+const ARRIVED_WITHIN := 10.0
+## Stopped this long within GOOD_ENOUGH (a lamp post, a parked car in the way): the
+## officers get out and run the rest.
+const STALLED_S := 1.0
+const GOOD_ENOUGH := 40.0
+const REROUTE_S := 3.0
+## Stuck (a car waiting at a junction, a lamp post): back up, then swing through
+## the other lane for a while.
+const STUCK_AFTER := 1.5
+const BACK_UP_S := 1.0
+const SWING_S := 4.0
+
+var brain: TrafficBrain
+var car: Car
+var target: Player
+## True once the car has stopped close to a player on foot.
+var arrived := false
+
+var _reroute_s := 0.0
+var _probe := PhysicsShapeQueryParameters3D.new()
+var _stalled_s := 0.0
+var _stuck_s := 0.0
+var _back_up_s := 0.0
+var _swing_s := 0.0
+var _last_steer := 0.0
+
+
+static func attach(police_car: Car, graph: LaneGraph, lane: int, player: Player) -> PoliceDriver:
+	var d := PoliceDriver.new()
+	d.name = "PoliceDriver"
+	d.car = police_car
+	d.target = player
+	d.brain = TrafficBrain.new(graph, lane, police_car.get_instance_id())
+	d.brain.cruise = CRUISE
+	d.brain.junction_speed = JUNCTION
+	var box := BoxShape3D.new()
+	box.size = Vector3(2.4, 1.2, 8.0)
+	d._probe.shape = box
+	d._probe.collision_mask = Layers.VEHICLES
+	d._probe.exclude = [police_car.get_rid()]
+	police_car.occupied = true
+	police_car.siren = true
+	police_car.add_child(d)
+	return d
+
+
+## Give up the chase: lights off, back to wandering the lanes.
+func leave() -> void:
+	target = null
+	arrived = false
+	car.siren = false
+	brain.cruise = TrafficBrain.CRUISE
+	brain.junction_speed = TrafficBrain.JUNCTION
+	brain.set_route(PackedInt32Array())
+
+
+func _physics_process(delta: float) -> void:
+	if car.is_wrecked():
+		car.siren = false
+		set_physics_process(false)
+		return
+	var pos := Vector2(car.global_position.x, car.global_position.z)
+	var aim := brain.steer_point(pos, LOOKAHEAD)
+	var want := brain.target_speed(pos)
+	if target and is_instance_valid(target):
+		var goal := Vector2(target.global_position.x, target.global_position.z)
+		var dist := pos.distance_to(goal)
+		if dist <= PURSUIT_RANGE and _open_ground_to(target):
+			aim = goal
+			# Brake early enough to stop STOP_AT short (about 5 m/s² of braking).
+			want = CRUISE if target.is_driving() else clampf(sqrt(maxf(dist - STOP_AT, 0.0) * 6.0), 0.0, CRUISE)
+			# Closing on a player on foot, never plough into another car (the other unit, traffic).
+			if not target.is_driving() and _car_ahead():
+				want = 0.0
+		elif dist <= GOOD_ENOUGH and not target.is_driving():
+			# Close but out of sight (behind a shop): pull up here, the officers walk.
+			want = 0.0
+		else:
+			_reroute_s -= delta
+			if _reroute_s <= 0.0:
+				_reroute_s = REROUTE_S
+				brain.set_route(LaneRoute.find(brain.graph, brain.lane, goal))
+		var speed := absf(car.forward_speed())
+		_stalled_s = _stalled_s + delta if speed < 0.5 and dist <= GOOD_ENOUGH else 0.0
+		var close_and_still := dist <= ARRIVED_WITHIN and speed < 0.5
+		if not arrived and not target.is_driving() and (close_and_still or _stalled_s >= STALLED_S):
+			arrived = true
+			arrived_at_target.emit()
+	_unstick(delta, want)
+	if _back_up_s > 0.0:
+		car.set_controls(0.0, 0.8, -_last_steer, false)
+		return
+	if _swing_s > 0.0:
+		var info: Dictionary = brain.graph.lanes[brain.lane]
+		aim -= LaneGraph.right_of(info.dir) * info.width / 2.0
+	_drive(aim, want)
+
+
+## A way to drive straight at the player: of three rays (centre and a metre either
+## side) at least one is clear. A lamp post or a tree blocks one; a building, all.
+func _open_ground_to(player: Player) -> bool:
+	var eye := car.global_position + Vector3.UP * 1.0
+	var side := car.global_basis.x
+	for offset: float in [0.0, -1.0, 1.0]:
+		if Officer.clear_line(car.get_world_3d(), eye + side * offset, player.chest() + side * offset):
+			return true
+	return false
+
+
+func _car_ahead() -> bool:
+	var local := Vector3(0, 0.9, -car.spec.body.z / 2.0 - 4.0)
+	_probe.transform = car.global_transform * Transform3D(Basis.IDENTITY, local)
+	return not car.get_world_3d().direct_space_state.intersect_shape(_probe, 1).is_empty()
+
+
+func _unstick(delta: float, want: float) -> void:
+	_back_up_s = maxf(_back_up_s - delta, 0.0)
+	_swing_s = maxf(_swing_s - delta, 0.0)
+	var trying := want > 2.0 and not arrived
+	_stuck_s = _stuck_s + delta if trying and absf(car.forward_speed()) < 1.0 and _back_up_s == 0.0 else 0.0
+	if _stuck_s >= STUCK_AFTER:
+		_stuck_s = 0.0
+		_back_up_s = BACK_UP_S
+		_swing_s = BACK_UP_S + SWING_S
+
+
+func _drive(aim: Vector2, want: float) -> void:
+	var fwd := -car.global_basis.z
+	var to := Vector3(aim.x, 0, aim.y) - car.global_position
+	# Vector2.angle_to is clockwise-positive in map XZ; Godot's left steer is positive.
+	var steer := clampf(-Vector2(fwd.x, fwd.z).angle_to(Vector2(to.x, to.z)) * 2.0, -1.0, 1.0)
+	_last_steer = steer
+	var speed := car.forward_speed()
+	var throttle := 1.0 if speed < want - 0.5 else 0.0
+	var brake := 1.0 if speed > want + 1.0 and speed > 0.3 else 0.0
+	car.set_controls(throttle, brake, steer, want == 0.0 and speed <= 0.3)

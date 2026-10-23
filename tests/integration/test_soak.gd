@@ -39,6 +39,8 @@ func test_ten_minute_soak() -> void:
 		if pop.pedestrians[i].global_position.distance_to(starts[i]) > 30.0:
 			walked += 1
 	assert_gte(walked, 20, "people get around the estate")
+	assert_eq(main.wanted.stars, 0, "the gunfire at 60 s is long forgotten")
+	assert_eq(main.police.active_units(), 0)
 	var moving := 0
 	for car in pop.traffic:
 		if car.get_node("TrafficDriver").blocked_by == null:
