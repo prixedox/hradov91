@@ -14,6 +14,14 @@ func test_ten_minute_soak() -> void:
 		starts.append(p.global_position)
 	for second in 600:
 		await wait_seconds(1.0)
+		if second == 60:
+			# A burst of gunfire into the air: people scatter, then life goes back to normal.
+			main.arsenal.give(&"pistol", 12)
+			main.arsenal.select(&"pistol")
+			main.camera.pitch = deg_to_rad(30)
+			Input.action_press("fire")
+			await wait_seconds(4.0)
+			Input.action_release("fire")
 		for p in pop.pedestrians:
 			if p.is_down() or p.brain.is_fleeing():
 				continue

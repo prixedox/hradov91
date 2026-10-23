@@ -106,3 +106,25 @@ func test_no_parked_car_in_a_lane() -> void:
 	for p: Dictionary in l.parked:
 		for r: Dictionary in l.roads:
 			assert_false(EstateLayout.segment_rect(r).has_point(p.pos), "parked %s at %s stands in a road" % [p.kind, p.pos])
+
+
+func test_druzba_has_pickups() -> void:
+	var l := EstateDruzba.build()
+	var kinds := {}
+	for p: Dictionary in l.pickups:
+		kinds[p.kind] = true
+	for k: StringName in EstateLayout.PICKUP_KINDS:
+		assert_true(kinds.has(k), "a %s pickup" % k)
+
+
+func test_unknown_pickup_kind_detected() -> void:
+	var l := _empty()
+	l.pickups = [{kind = &"rocket", pos = Vector2(200, 150)}]
+	assert_string_contains(l.validate(), "pickup 0 has unknown kind 'rocket'")
+
+
+func test_pickup_inside_building_detected() -> void:
+	var l := _empty()
+	l.buildings = [{kind = &"shop", rect = Rect2(100, 100, 20, 12), height = 4.0, seed = 0}]
+	l.pickups = [{kind = &"bat", pos = Vector2(110, 105)}]
+	assert_string_contains(l.validate(), "pickup 0 (bat)")

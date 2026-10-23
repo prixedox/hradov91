@@ -31,6 +31,8 @@ func setup(player: Player, camera: FollowCamera, cars: Node3D, walk_graph: WalkG
 
 
 func use() -> void:
+	if _player.health.is_dead():
+		return
 	if car:
 		_try_exit()
 	else:
@@ -38,6 +40,11 @@ func use() -> void:
 
 
 func _physics_process(_delta: float) -> void:
+	if _player.health.is_dead():
+		# A dead driver's foot comes off the pedal and the handbrake goes on.
+		if car:
+			car.set_controls(0, 0, 0, true)
+		return
 	if Input.is_action_just_pressed("use"):
 		use()
 	if car == null:
@@ -97,17 +104,28 @@ func _try_exit() -> void:
 		return
 	for spot in _exit_spots(car):
 		if _is_free(car, spot):
-			var left := car
-			car.set_controls(0, 0, 0, false)
-			car.occupied = false
-			car = null
-			_player.global_position = spot + Vector3.UP * 0.02
-			_player.set_driving(false)
-			_camera.follow(_player)
-			_camera.set_profile(FollowCamera.TARGET_HEIGHT, FollowCamera.ARM_LENGTH)
-			_camera.auto_align = false
-			exited.emit(left)
+			_leave(spot)
 			return
+
+
+## Out of the car no matter what (the player died), straight to `to`: never next to
+## the car, where a capsule switching collision back on would shove it.
+func force_exit(to: Vector3) -> void:
+	if car:
+		_leave(to)
+
+
+func _leave(spot: Vector3) -> void:
+	var left := car
+	car.set_controls(0, 0, 0, false)
+	car.occupied = false
+	car = null
+	_player.set_driving(false)
+	_player.teleport(spot + Vector3.UP * 0.02)
+	_camera.follow(_player)
+	_camera.set_profile(FollowCamera.TARGET_HEIGHT, FollowCamera.ARM_LENGTH)
+	_camera.auto_align = false
+	exited.emit(left)
 
 
 ## Where the player can stand after getting out, in order of preference: driver's door,

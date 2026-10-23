@@ -22,6 +22,11 @@ tools/test.sh res://tests/integration  # scene-level tests
 
 On foot: WASD move · Shift sprint · Alt walk · Space jump · mouse look (click the game to capture it)
 
+Fighting: LMB hit / shoot · RMB aim over the shoulder · R reload · 1/2/3 or mouse wheel to switch
+between pěst (fists), pálka (bat) and Pistole P91. Walk over pickups to take them: the bat by the
+garages, the pistol behind the herna, ammo at the boiler house, armour by the playground. Dying
+costs 100 Kčs and every weapon but your fists; you wake up at home.
+
 In a car: E get in / out (from either door) · W throttle · S brake, then reverse · A/D steer ·
 Space handbrake
 

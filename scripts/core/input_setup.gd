@@ -14,6 +14,17 @@ const KEY_ACTIONS := {
 	"handbrake": KEY_SPACE,
 	"pause": KEY_ESCAPE,
 	"screenshot": KEY_F12,
+	"reload": KEY_R,
+	"slot_1": KEY_1,
+	"slot_2": KEY_2,
+	"slot_3": KEY_3,
+}
+
+const MOUSE_ACTIONS := {
+	"fire": MOUSE_BUTTON_LEFT,
+	"aim": MOUSE_BUTTON_RIGHT,
+	"next_weapon": MOUSE_BUTTON_WHEEL_DOWN,
+	"prev_weapon": MOUSE_BUTTON_WHEEL_UP,
 }
 
 
@@ -21,6 +32,14 @@ func _enter_tree() -> void:
 	for action: String in KEY_ACTIONS:
 		var event := InputEventKey.new()
 		event.physical_keycode = KEY_ACTIONS[action]
-		if not InputMap.has_action(action):
-			InputMap.add_action(action)
-		InputMap.action_add_event(action, event)
+		_bind(action, event)
+	for action: String in MOUSE_ACTIONS:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_ACTIONS[action]
+		_bind(action, event)
+
+
+func _bind(action: String, event: InputEvent) -> void:
+	if not InputMap.has_action(action):
+		InputMap.add_action(action)
+	InputMap.action_add_event(action, event)

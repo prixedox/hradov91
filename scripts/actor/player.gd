@@ -1,5 +1,7 @@
 class_name Player
 extends CharacterBody3D
+
+signal died
 ## The player on foot. Movement is relative to `camera_yaw_source`'s yaw.
 
 const HEIGHT := 1.8
@@ -10,8 +12,11 @@ const STEP_HEIGHT := 0.35
 const TURN_RATE := 12.0
 
 @export var camera_yaw_source: Node3D
+var health := Health.new()
 
 var _input_enabled := true
+var _driving := false
+var _aiming := false
 var _body: BodyMesh
 var _shape: CollisionShape3D
 
@@ -34,14 +39,81 @@ func _init() -> void:
 	add_child(_body)
 
 
+func take_damage(amount: float, _from: Node3D) -> void:
+	if health.is_dead():
+		return
+	health.damage(amount)
+	if health.is_dead():
+		set_input_enabled(false)
+		_body.rotation.x = -PI / 2.0
+		_body.position.y = 0.2
+		died.emit()
+
+
+## Back on their feet at `pos`, healed, with no armour and nothing in motion.
+func respawn_at(pos: Vector3) -> void:
+	health.reset()
+	_body.rotation.x = 0.0
+	_body.position.y = 0.0
+	velocity = Vector3.ZERO
+	teleport(pos)
+	set_input_enabled(true)
+
+
+## Moves the player without sweeping through what lies between: Godot treats a set
+## position as a very fast move and the capsule would shove any car in the way.
+func teleport(pos: Vector3) -> void:
+	_shape.disabled = true
+	global_position = pos
+	reset_physics_interpolation()
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	_shape.disabled = _driving
+
+
 func set_input_enabled(on: bool) -> void:
 	_input_enabled = on
 
 
 ## While driving the player is a hidden passenger: no collision, no physics of its own.
+func is_driving() -> bool:
+	return _driving
+
+
+## Aiming turns the body to face where the camera looks and raises the gun arm.
+func set_aiming(on: bool) -> void:
+	_aiming = on
+	_body.aim_pose = on
+
+
+## The way the body faces, flat.
+func facing() -> Vector3:
+	return -_body.global_basis.z
+
+
+## Where the gun's barrel is, turned with the body.
+const MUZZLE_OFFSET := Vector3(0.3, 1.4, -0.3)
+const CHEST := Vector3(0, 1.4, 0)
+
+
+func muzzle() -> Vector3:
+	return global_position + _body.global_basis * MUZZLE_OFFSET
+
+
+func chest() -> Vector3:
+	return global_position + CHEST
+
+
+func right_hand() -> Node3D:
+	return _body.right_hand()
+
+
 func set_driving(on: bool) -> void:
+	_driving = on
 	visible = not on
-	_shape.disabled = on
+	# Getting out, the shape comes back once teleport() has placed the player.
+	if on:
+		_shape.disabled = true
 	set_input_enabled(not on)
 	set_physics_process(not on)
 	velocity = Vector3.ZERO
@@ -60,7 +132,9 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	var flat := Vector3(velocity.x, 0, velocity.z)
 	_body.set_speed(flat.length() if is_on_floor() else 0.0)
-	if wish != Vector3.ZERO:
+	if _aiming and camera_yaw_source:
+		_body.rotation.y = camera_yaw_source.global_rotation.y
+	elif wish != Vector3.ZERO:
 		var target := atan2(-wish.x, -wish.z)
 		_body.rotation.y = lerp_angle(_body.rotation.y, target, 1.0 - exp(-TURN_RATE * delta))
 

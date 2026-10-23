@@ -25,6 +25,11 @@ func state() -> State:
 	return State.OK
 
 
+## Direct damage that is not a crash, e.g. bullets.
+func hit(amount: float) -> void:
+	health = maxf(health - amount, 0.0)
+
+
 func wreck() -> void:
 	health = 0.0
 

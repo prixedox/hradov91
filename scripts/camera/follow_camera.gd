@@ -16,6 +16,11 @@ const ALIGN_IDLE_S := 1.5
 const ALIGN_MIN_SPEED := 3.0
 const ALIGN_RATE := 2.5
 
+## Over-the-shoulder framing while aiming.
+const AIM_HEIGHT := 1.55
+const AIM_ARM := 2.2
+const AIM_SHOULDER := 0.6
+
 ## Swing behind the target when it moves and the mouse is idle (used for driving).
 var auto_align := false
 var target_height := TARGET_HEIGHT
@@ -72,6 +77,15 @@ func follow(target: Node3D) -> void:
 	_target = target
 	global_position = target.global_position + Vector3.UP * target_height
 	_last_target_pos = target.global_position
+
+
+func set_aim(on: bool) -> void:
+	if on:
+		set_profile(AIM_HEIGHT, AIM_ARM)
+		_arm.position.x = AIM_SHOULDER
+	else:
+		set_profile(TARGET_HEIGHT, ARM_LENGTH)
+		_arm.position.x = 0.0
 
 
 ## Camera framing: on foot (TARGET_HEIGHT, ARM_LENGTH) or behind a car.

@@ -7,26 +7,31 @@ const PEDESTRIANS := 24
 const TRAFFIC := 6
 const CLEAR_OF_SPAWN := 25.0
 const TRAFFIC_GAP := 30.0
+## Replacements for the dead appear at least this far from the player.
+const REFILL_CLEAR_OF := 60.0
 
 var pedestrians: Array[Pedestrian] = []
 var traffic: Array[Car] = []
 var junction_locks := JunctionLocks.new()
+
+var _walk: WalkGraph
+var _player: Node3D
+var _rng := RandomNumberGenerator.new()
+var _spawned := 0
 
 
 ## `player` keeps stuck traffic from being recycled where it can be seen.
 static func spawn(layout: EstateLayout, walk: WalkGraph, lanes: LaneGraph, seed: int, cars: Node3D, player: Node3D) -> Population:
 	var pop := Population.new()
 	pop.name = "Population"
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed
+	pop._walk = walk
+	pop._player = player
+	pop._rng.seed = seed
+	var rng := pop._rng
 	var home := Vector2(layout.spawn.x, layout.spawn.z)
 	var nodes := range(walk.points.size()).filter(func(i: int) -> bool: return walk.points[i].distance_to(home) >= CLEAR_OF_SPAWN)
 	for k in PEDESTRIANS:
-		var node: int = nodes[rng.randi() % nodes.size()]
-		var p := Pedestrian.spawn(walk, node, rng.randi())
-		p.name = "Pedestrian%d" % k
-		pop.add_child(p)
-		pop.pedestrians.append(p)
+		pop._add_pedestrian(nodes[rng.randi() % nodes.size()])
 	var order := range(lanes.lanes.size())
 	for i in order.size():
 		var j := rng.randi_range(i, order.size() - 1)
@@ -52,3 +57,31 @@ static func spawn(layout: EstateLayout, walk: WalkGraph, lanes: LaneGraph, seed:
 		pop.traffic.append(car)
 		placed.append(at)
 	return pop
+
+
+## A loud noise at `at`: everyone within `radius` reacts.
+func hear(at: Vector3, radius: float) -> void:
+	for p in pedestrians:
+		if p.global_position.distance_to(at) <= radius:
+			p.hear_gunshot(at)
+
+
+func _add_pedestrian(node: int) -> void:
+	var p := Pedestrian.spawn(_walk, node, _rng.randi())
+	p.name = "Pedestrian%d" % _spawned
+	_spawned += 1
+	add_child(p)
+	pedestrians.append(p)
+	# The dead are removed after a while; someone new arrives out of the player's sight.
+	p.tree_exiting.connect(_on_pedestrian_gone.bind(p))
+
+
+func _on_pedestrian_gone(p: Pedestrian) -> void:
+	pedestrians.erase(p)
+	if is_queued_for_deletion() or not is_inside_tree():
+		return
+	var far := range(_walk.points.size()).filter(func(i: int) -> bool:
+		var at := Vector3(_walk.points[i].x, 0, _walk.points[i].y)
+		return _player == null or at.distance_to(_player.global_position * Vector3(1, 0, 1)) >= REFILL_CLEAR_OF)
+	if not far.is_empty():
+		_add_pedestrian.call_deferred(far[_rng.randi() % far.size()])
