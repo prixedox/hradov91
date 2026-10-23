@@ -1,6 +1,6 @@
 extends GutTest
 
-const KINDS := [&"car_paint", &"coat", &"denim", &"police_paint", &"uniform", 
+const KINDS := [&"panel_facade_lit", &"car_paint", &"coat", &"denim", &"police_paint", &"uniform", 
 	&"panel_facade", &"panel_side", &"asphalt", &"pavement", &"concrete", &"grass",
 	&"brick", &"garage_door", &"tracksuit", &"bark", &"leaves", &"shop_sign",
 ]
@@ -52,3 +52,31 @@ func test_car_paint_kind() -> void:
 	var bottom := _mean_luminance(img, Rect2i(0, 124, 128, 4))
 	var middle := _mean_luminance(img, Rect2i(0, 60, 128, 4))
 	assert_gt(absf(bottom - middle), 0.05, "rust band at the bottom")
+
+
+func _cell_lit(img: Image, cx: int, cy: int) -> bool:
+	var win: Rect2i = TexGen.FACADE_WINDOW_RECT
+	var centre := Vector2i(cx * TexGen.FACADE_CELL, cy * TexGen.FACADE_CELL) + win.position + win.size / 2
+	return img.get_pixelv(centre).get_luminance() > 0.3
+
+
+func test_some_windows_lit() -> void:
+	var lit := 0
+	var total := 0
+	for seed in 40:
+		var img := TexGen.make(&"panel_facade_lit", seed)
+		img.clear_mipmaps()
+		for cy in 2:
+			for cx in 2:
+				total += 1
+				if _cell_lit(img, cx, cy):
+					lit += 1
+	assert_between(float(lit) / total, 0.25, 0.45)
+
+
+func test_facade_lit_mask_matches_windows() -> void:
+	var img := TexGen.make(&"panel_facade_lit", 3)
+	img.clear_mipmaps()
+	# A slab pixel above the first window is never lit.
+	var win: Rect2i = TexGen.FACADE_WINDOW_RECT
+	assert_lt(img.get_pixel(win.position.x + 4, 6).get_luminance(), 0.01)
