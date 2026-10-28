@@ -11,6 +11,10 @@ const RESPAWN_DELAY := 3.0
 const DEATH_PENALTY := 100
 
 var layout: EstateLayout
+## Builds the layout at boot; the streaming bench swaps in a bigger world.
+var layout_factory: Callable = EstateDruzba.build
+var world: Node3D
+var streamer: WorldStreamer
 var player: Player
 var camera: FollowCamera
 var pause_menu: PauseMenu
@@ -39,8 +43,8 @@ var _shots := 0
 
 func _ready() -> void:
 	NightLights.clear()
-	layout = EstateDruzba.build()
-	var world := WorldBuilder.build(layout)
+	layout = layout_factory.call()
+	world = WorldBuilder.build_streamed(layout)
 	if world == null:
 		push_error("main: the estate layout did not build; see the WorldBuilder error above")
 		return
@@ -54,6 +58,11 @@ func _ready() -> void:
 	add_child(world)
 	camera = FollowCamera.new()
 	add_child(camera)
+	streamer = WorldStreamer.new()
+	add_child(streamer)
+	# The camera follows the player on foot and the car while driving.
+	streamer.setup(layout, world.get_node("Cells"), camera)
+	streamer.load_now(Vector2(layout.spawn.x, layout.spawn.z))
 	player = Player.new()
 	player.camera_yaw_source = camera.yaw_pivot
 	add_child(player)
@@ -120,6 +129,7 @@ func _send_home(heal: bool) -> void:
 	player.set_input_enabled(false)
 	arsenal.set_enabled(false)
 	await get_tree().create_timer(RESPAWN_DELAY, false, true).timeout
+	streamer.load_now(Vector2(layout.spawn.x, layout.spawn.z))
 	seat.force_exit(layout.spawn)
 	wallet.penalise(DEATH_PENALTY)
 	arsenal.strip_to_fists()

@@ -171,3 +171,27 @@ func test_main_has_polish_parts() -> void:
 	assert_not_null(main.minimap)
 	assert_not_null(main.save_point)
 	assert_true(main.clock.hhmm().begins_with("16:0"), "a new game starts at four in the afternoon")
+
+
+func test_main_streams() -> void:
+	var main: Node = await _boot()
+	var spawn := Vector2(main.layout.spawn.x, main.layout.spawn.z)
+	assert_true(main.streamer.is_loaded(WorldCells.cell_of(spawn)))
+	assert_eq(main.world.get_node("Far").get_child_count(), main.layout.blocks.size())
+	assert_gt(main.world.get_node("Cells").get_child_count(), 0)
+
+
+func test_respawn_loads_home_first() -> void:
+	var main: Node = await _boot()
+	# Stand in for a player far from home: nothing loaded and nothing streaming on its own.
+	main.streamer.set_physics_process(false)
+	main.streamer.unload_all()
+	main.player.take_damage(500.0, null)
+	var home: Vector3 = main.layout.spawn
+	for i in int((Main.RESPAWN_DELAY + 1.0) * 60):
+		await get_tree().physics_frame
+		if main.player.global_position.distance_to(home) < 1.0 and not main.player.health.is_dead():
+			break
+	assert_lt(main.player.global_position.distance_to(home), 1.0, "back home")
+	assert_true(main.streamer.is_loaded(WorldCells.cell_of(Vector2(home.x, home.z))), "home is built before the player lands in it")
+	main.streamer.set_physics_process(true)
