@@ -33,7 +33,7 @@
   - Trees, kiosks and tram stops are visible to 300 m (`LARGE_PROP_RANGE`).
   - `DETAIL_RANGE` plus the fade margin must stay below `LOAD_RADIUS`, so a block is never inside detail range while its cell is still unloaded. Assert this with a `const` check in `WorldStreamer._ready`.
 - **Impostors**
-  - There is one per panel block: a single `BoxMesh`-sized `MeshInstance3D` the size of the block, with no roof clutter, no entrances and no collision.
+  - There is one per panel block: a single `MeshInstance3D` box the size of the block, with no roof clutter, no entrances and no collision.
   - The facade and gable faces use the same materials as the detailed block, so lit windows show on impostors at night.
   - Small buildings (shop, pub, herna, garage row, boiler house) get no impostor, because fog hides them at 250 m. The chimney stays in its cell.
 - **Materials**
@@ -136,7 +136,7 @@ A cell's node is added to `cells_parent` when its first item is built.
 - [ ] Write the tests (in `tests/integration/test_streaming.gd`, on `TiledEstate.build(3)`):
   - `test_load_now_loads_wanted_cells_only`: from the centre, every cell within 300 m is loaded and none beyond 360 m is.
   - `test_moving_away_unloads`: the target moves 800 m, and after 120 physics frames the old cells are gone and the new ones are loaded.
-  - `test_build_is_spread_over_frames`: after a 800 m jump without `load_now`, no single physics frame builds more items than are needed to pass the 3 ms budget. In the first frame after the jump, `is_loaded` is false for at least one wanted cell.
+  - `test_build_is_spread_over_frames`: after a 800 m jump without `load_now`, at least one wanted cell is still not loaded after the first physics frame, and all of them are loaded within 120 frames.
   - `test_fast_drive_never_shows_a_hole`: the target crosses the tiled world at 40 m/s. Every physics frame, every block whose anchor is within `DETAIL_RANGE + 20` of the target sits in a loaded cell.
   - `test_border_does_not_thrash`
   - `test_leaving_mid_build_cancels_queue`: jump, run one frame, jump back far, and run 60 frames. There are no errors, and every child of `cells_parent` is a wanted cell.
@@ -145,12 +145,12 @@ A cell's node is added to `cells_parent` when its first item is built.
 
 ### Task 5: Wire streaming into main, bench, gate
 
-- `main.gd` builds with `build_streamed` and adds a `WorldStreamer` targeting the player, or the car while seated, whichever the camera follows. It calls `streamer.load_now(layout.spawn)` before placing the player at boot, and `load_now(home)` in `_send_home` before the teleport.
-- `tools/bench_streaming.gd` is a `SceneTree` script run with `godot --path . -s tools/bench_streaming.gd [--tiles=N]`. It boots a main-like scene on `TiledEstate.build(N)`, drives a scripted path across it for 60 s, and prints the average fps, the worst frame in ms, and the peak `loaded_cells().size()`. Put the run command in the README.
+- `main.gd` builds with `build_streamed` and adds a `WorldStreamer` whose target is the `FollowCamera`, because it follows the player on foot and the car while driving. `main.gd` gets `var layout_factory: Callable = EstateDruzba.build`, which the bench sets before adding main to the tree. `WorldStreamer.unload_all()` frees every cell and the queue; tests and the bench use it. `main.gd` calls `streamer.load_now(layout.spawn)` before placing the player at boot, and `load_now(home)` in `_send_home` before the teleport.
+- `tools/bench_streaming.gd` is a `SceneTree` script run with `godot --path . -s tools/bench_streaming.gd [--tiles=N]`. It boots `main.tscn` with `layout_factory` returning `TiledEstate.build(N)`, drives a scripted path across it for 60 s, and prints the average fps, the worst frame in ms, and the peak `loaded_cells().size()`. Put the run command in the README.
 
 - [ ] Write the tests:
   - `test_main_streams`: after boot, `main.streamer.is_loaded(WorldCells.cell_of(spawn xz))`, and `main.world.get_node("Far").get_child_count()` equals the layout's block count.
-  - `test_respawn_loads_home_first`: move the player 0 m (Družba is small, so every cell stays loaded). Then, with a test-only call `main.streamer.unload_all()` (add it, documented as for tests and tools), kill the player. After the respawn the home cell is loaded before the first physics frame in which the player stands at home.
+  - `test_respawn_loads_home_first`: call `main.streamer.unload_all()`, then kill the player. On the first physics frame that the player is back at home, the cell of `layout.spawn` is loaded.
   - Run the soak again. It must stay green.
 - [ ] Run `tools/bench_streaming.gd` with `--tiles=1` and `--tiles=3` on this machine (Intel UHD 620, 1600 × 900). Gate: the 3 × 3 world averages at least 90 % of the 1 × 1 fps, and no frame in either run exceeds 50 ms after the first second. Record both numbers in the roadmap.
 - [ ] Render stills from inside Družba and from the edge of a 3 × 3 tiled world looking across it, at noon and at night. Check that impostors read as blocks, the crossfade at 250 m does not pop badly, and lit windows show on impostors. Fix anything that looks wrong.
