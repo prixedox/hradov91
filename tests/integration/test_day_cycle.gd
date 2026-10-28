@@ -47,3 +47,22 @@ func test_windows_registered_and_lit_at_night() -> void:
 	await _at(23 * 60)
 	assert_gt(NightLights.count(), 5, "facades, lamps and car lamps register")
 	assert_true(NightLights.all_at_least(0.5))
+
+
+func test_facade_glows_only_through_window_mask() -> void:
+	var block := BuildingBuilder.block(EstateDruzba.build().blocks[0])
+	autofree(block)
+	var mesh: ArrayMesh = (block.get_node("Body") as MeshInstance3D).mesh
+	var lit := 0
+	for s in mesh.get_surface_count():
+		var mat := mesh.surface_get_material(s) as StandardMaterial3D
+		if mat.emission_texture:
+			lit += 1
+			assert_eq(mat.emission_operator, BaseMaterial3D.EMISSION_OP_MULTIPLY, "an added emission colour lights the whole wall")
+	assert_eq(lit, 1, "only the facade carries lit windows")
+
+
+func test_ground_below_horizon_darkens() -> void:
+	await _at(23 * 60)
+	var sky := _env.sky.sky_material as ProceduralSkyMaterial
+	assert_true(sky.ground_bottom_color.is_equal_approx(DayCycle.NIGHT_FOG), "a day-bright ground lights the walls from below")

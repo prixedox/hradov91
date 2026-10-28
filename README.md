@@ -30,7 +30,7 @@ costs 100 Kčs and every weapon but your fists; you wake up at home.
 In a car: E get in / out (from either door) · W throttle · S brake, then reverse · A/D steer ·
 Space handbrake
 
-Any time: Esc pause · F12 screenshot (saved to `user://`, i.e. `~/.local/share/godot/app_userdata/Hradov 91/`)
+Any time: Esc pause (with a mouse sensitivity slider) · F12 screenshot (saved to `user://`, i.e. `~/.local/share/godot/app_userdata/Hradov 91/`)
 
 ## Life on the estate
 
@@ -45,6 +45,16 @@ killing someone or attacking the police gives two. A white-and-green police car 
 star; at one star the officers try to arrest you, at two they shoot. Stay out of their sight for
 30 s while they search and a star fades. Busted or dead, you wake at home 100 Kčs poorer, with
 only your fists, and no longer wanted. Traffic pulls over for a police siren.
+
+## Day, night and saving
+
+The estate keeps its own time: one real second is one game minute, so a day lasts 24 minutes and a
+new game starts at 16:00. After dusk the windows and street lamps light up and cars run their lamps.
+The HUD shows the clock, money and stars top right, the weapon and ammo bottom right, and health,
+armour and a minimap bottom left.
+
+Press E on the green mat at your front door to save (not while wanted, dead or in a car). The game
+picks up from `user://save.json` next time, back at home. Settings live in `user://settings.cfg`.
 
 ## Rules
 

@@ -44,4 +44,5 @@ func _apply() -> void:
 		sky.sky_top_color = DAY_TOP.lerp(NIGHT_TOP, night)
 		sky.sky_horizon_color = DAY_HORIZON.lerp(NIGHT_HORIZON, night)
 		sky.ground_horizon_color = sky.sky_horizon_color
+		sky.ground_bottom_color = _env.fog_light_color
 	NightLights.apply(night)

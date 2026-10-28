@@ -152,3 +152,22 @@ func test_pause_slider_changes_camera() -> void:
 	var reread := Settings.new()
 	assert_eq(reread.load(main.settings_path), OK)
 	assert_almost_eq(reread.mouse_sensitivity, 2.0, 0.001, "saved when the menu closes")
+
+
+func test_clock_pauses() -> void:
+	var main: Node = await _boot()
+	main.pause_menu.open()
+	var before: float = main.clock.minutes
+	await get_tree().create_timer(5.0, true, true).timeout
+	assert_eq(main.clock.minutes, before, "time stands still while paused")
+	main.pause_menu.close()
+	await wait_seconds(2.0)
+	assert_gt(main.clock.minutes, before)
+
+
+func test_main_has_polish_parts() -> void:
+	var main: Node = await _boot()
+	assert_not_null(main.day_cycle)
+	assert_not_null(main.minimap)
+	assert_not_null(main.save_point)
+	assert_true(main.clock.hhmm().begins_with("16:0"), "a new game starts at four in the afternoon")

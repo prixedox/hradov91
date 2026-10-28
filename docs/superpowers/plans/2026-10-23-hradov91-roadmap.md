@@ -9,6 +9,9 @@
 
 ## Phase 1 — Sídliště Družba vertical slice (the first prototype)
 
+**Status:** M0–M5 built and all tests green. Phase 1 closes when the user has played the M5
+slice for 30 minutes and calls it a fun toy.
+
 | # | Milestone | Delivers | Exit gate |
 |---|---|---|---|
 | M0 | Walking skeleton | Godot project, test harness, procedural texture library, the estate built in code (blocks, roads, garages, playground, shops, chimney, trees), third-person on-foot player, follow camera, pause | Walk the whole estate without clipping, falling out or getting stuck; all tests green; the user has walked it and says the place reads as a 1990s estate |
@@ -16,7 +19,7 @@
 | M2 | Life | Pedestrians on pavement waypoints (procedural tracksuits, coats, mullets), ambient traffic on a lane graph that stops for obstacles, the player can be pulled out of / pull NPCs out of cars | 10-minute headless soak: no stuck traffic jam lasting > 30 s, no NPC leaves the walkable area |
 | M3 | Combat | Fists, baseball bat, "Pistole 75" (fictional service pistol); health and armour; NPC flee/fight reactions; death and respawn at the player's flat with a money penalty | Melee and pistol hit-registration tests green; respawn always lands at home with clean state |
 | M4 | Police | Wanted level 1–2 stars from crimes (assault, car theft, shooting, killing); white-and-green police cars dispatched from the edge; officers chase on foot and arrest/shoot; stars decay out of sight | Soak: police reach the player at any point of the map within 60 s; escaping line-of-sight clears 1 star in 30 s |
-| M5 | Slice polish | Day/night cycle with lit windows, HUD (health, armour, money, wanted stars, weapon/ammo, clock), minimap from the layout data, save/load at home, settings (mouse sensitivity, volume) | The user plays 30 minutes and calls it a fun toy |
+| M5 | Slice polish | Day/night cycle with lit windows, HUD (health, armour, money, wanted stars, weapon/ammo, clock), minimap from the layout data, save/load at home, settings (mouse sensitivity; **ruling:** volume is out of scope until the game has audio) | The user plays 30 minutes and calls it a fun toy |
 
 ## Phase 2 — The city opens up
 
