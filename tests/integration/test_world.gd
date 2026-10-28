@@ -106,3 +106,53 @@ func test_boundary_blocks_player() -> void:
 		body.move_and_slide()
 		await wait_physics_frames(1)
 	assert_gte(body.position.x, 0.0)
+
+
+func _geometry(root: Node) -> Array[Node]:
+	return root.find_children("*", "GeometryInstance3D", true, false)
+
+
+func test_block_detail_hides_beyond_detail_range() -> void:
+	var block := BuildingBuilder.block(BLOCK)
+	add_child_autofree(block)
+	var parts := _geometry(block)
+	assert_gt(parts.size(), 3)
+	for g: GeometryInstance3D in parts:
+		assert_eq(g.visibility_range_end, BuildingBuilder.DETAIL_RANGE, "%s" % g.name)
+		assert_eq(g.visibility_range_fade_mode, GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF)
+
+
+func test_impostor_matches_block_and_shares_materials() -> void:
+	var block := BuildingBuilder.block(BLOCK)
+	add_child_autofree(block)
+	var imp := BuildingBuilder.impostor(BLOCK)
+	add_child_autofree(imp)
+	var body := block.get_node("Body") as MeshInstance3D
+	assert_true(imp.get_aabb().size.is_equal_approx(body.get_aabb().size))
+	assert_eq(imp.position, block.position)
+	assert_eq(imp.visibility_range_begin, BuildingBuilder.DETAIL_RANGE)
+	assert_eq(imp.visibility_range_end, 0.0, "impostors show all the way out")
+	assert_eq(imp.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
+	for s in body.mesh.get_surface_count():
+		assert_same(imp.mesh.surface_get_material(s), body.mesh.surface_get_material(s))
+
+
+func test_prop_ranges_by_kind() -> void:
+	var lamp := PropBuilder.build({kind = &"lamp", pos = Vector2.ZERO, rot = 0.0, seed = 0})
+	var tree := PropBuilder.build({kind = &"tree", pos = Vector2.ZERO, rot = 0.0, seed = 0})
+	autofree(lamp)
+	autofree(tree)
+	for g: GeometryInstance3D in _geometry(lamp):
+		assert_eq(g.visibility_range_end, PropBuilder.SMALL_PROP_RANGE)
+	for g: GeometryInstance3D in _geometry(tree):
+		assert_eq(g.visibility_range_end, PropBuilder.LARGE_PROP_RANGE)
+	assert_eq(PropBuilder.SMALL_PROP_RANGE, 120.0)
+	assert_eq(PropBuilder.LARGE_PROP_RANGE, 300.0)
+
+
+func test_facade_material_cached() -> void:
+	var before := NightLights.count()
+	var a := BuildingBuilder.facade_material(4242)
+	assert_same(BuildingBuilder.facade_material(4242), a)
+	assert_same(BuildingBuilder.gable_material(4242), BuildingBuilder.gable_material(4242))
+	assert_eq(NightLights.count(), before + 1)

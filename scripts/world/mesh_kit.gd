@@ -6,6 +6,8 @@ extends RefCounted
 enum Surface { Z_FACES, X_FACES, Y_FACES }
 
 const AO_BOTTOM := 0.75
+## Distance over which detail cross-fades at a visibility range edge.
+const FADE_MARGIN := 20.0
 
 
 ## Box resting on y = 0, centred on X and Z. Surfaces follow `Surface` so callers
@@ -77,6 +79,28 @@ static func add_mesh(parent: Node3D, name: String, mesh: Mesh, pos: Vector3) -> 
 	mi.position = pos
 	parent.add_child(mi)
 	return mi
+
+
+## Every GeometryInstance3D under `root` (itself included) fades out at `end` metres from the camera.
+static func show_within(root: Node, end: float) -> void:
+	for g: GeometryInstance3D in _geometry(root):
+		g.visibility_range_end = end
+		g.visibility_range_end_margin = FADE_MARGIN
+		g.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+
+
+## `g` fades in at `begin` metres from the camera and stays visible beyond.
+static func show_beyond(g: GeometryInstance3D, begin: float) -> void:
+	g.visibility_range_begin = begin
+	g.visibility_range_begin_margin = FADE_MARGIN
+	g.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF
+
+
+static func _geometry(root: Node) -> Array[Node]:
+	var out := root.find_children("*", "GeometryInstance3D", true, false)
+	if root is GeometryInstance3D:
+		out.append(root)
+	return out
 
 
 ## Adds a box collider whose bottom sits at `pos`.

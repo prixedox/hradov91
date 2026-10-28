@@ -7,6 +7,12 @@ const BAY_WIDTH := 3.6
 const CHIMNEY_HEIGHT := 40.0
 const DOOR_COLOR := Color("3a2e25")
 const GLASS_COLOR := Color("1a2026")
+## Beyond this many metres from the camera a block is drawn by its impostor.
+const DETAIL_RANGE := 250.0
+
+static var _facades: Dictionary = {}
+static var _gables: Dictionary = {}
+static var _roof: StandardMaterial3D
 
 
 ## A panel block from an EstateLayout block spec.
@@ -15,26 +21,63 @@ static func block(spec: Dictionary) -> StaticBody3D:
 	var height: float = spec.floors * FLOOR_HEIGHT
 	var size := Vector3(rect.size.x, height, rect.size.y)
 	var body := _static_body("Block", rect, size)
-	# One facade tile is 2 bays wide and 2 floors tall.
-	var mesh := MeshKit.box(size, Vector2(1.0 / (2.0 * BAY_WIDTH), 1.0 / (2.0 * FLOOR_HEIGHT)))
 	var along_x := rect.size.x >= rect.size.y
-	var facade := TexCache.material(&"panel_facade", spec.seed)
-	# Lit windows: the same tile layout, glowing where the mask says.
-	facade.emission_texture = TexCache.texture(&"panel_facade_lit", spec.seed)
-	facade.emission = Color.WHITE
-	facade.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
-	NightLights.register(facade, 1.0)
-	var gable := TexCache.material(&"panel_side", spec.seed)
-	mesh.surface_set_material(MeshKit.Surface.Z_FACES, facade if along_x else gable)
-	mesh.surface_set_material(MeshKit.Surface.X_FACES, gable if along_x else facade)
-	mesh.surface_set_material(MeshKit.Surface.Y_FACES, TexCache.material(&"concrete", 0))
-	MeshKit.add_mesh(body, "Body", mesh, Vector3.ZERO)
+	MeshKit.add_mesh(body, "Body", _block_mesh(spec), Vector3.ZERO)
 	var concrete := Vector2(0.25, 0.25)
 	_add_box(body, "Roof", Vector3(size.x + 0.3, 0.5, size.z + 0.3), Vector3(0, height, 0), &"concrete", concrete)
 	var motor_offset := Vector3(-size.x / 4.0, height + 0.5, 0) if along_x else Vector3(0, height + 0.5, -size.z / 4.0)
 	_add_box(body, "LiftMotor", Vector3(4, 2.5, 4), motor_offset, &"concrete", concrete)
 	_add_entrances(body, size, along_x, spec.entrances)
+	MeshKit.show_within(body, DETAIL_RANGE)
 	return body
+
+
+## The far stand-in for a block: its walls and roof as one box, no collision, no shadow.
+static func impostor(spec: Dictionary) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = "Impostor"
+	mi.mesh = _block_mesh(spec)
+	var centre: Vector2 = spec.rect.get_center()
+	mi.position = Vector3(centre.x, 0, centre.y)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	MeshKit.show_beyond(mi, DETAIL_RANGE)
+	return mi
+
+
+## A block's long-wall material, shared by its detail and its impostor so both light up at night.
+static func facade_material(seed: int) -> StandardMaterial3D:
+	if not _facades.has(seed):
+		var facade := TexCache.material(&"panel_facade", seed)
+		# Lit windows: the same tile layout, glowing where the mask says.
+		facade.emission_texture = TexCache.texture(&"panel_facade_lit", seed)
+		facade.emission = Color.WHITE
+		facade.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+		_facades[seed] = facade
+	# Registering again is harmless and re-registers after NightLights.clear().
+	NightLights.register(_facades[seed], 1.0)
+	return _facades[seed]
+
+
+static func gable_material(seed: int) -> StandardMaterial3D:
+	if not _gables.has(seed):
+		_gables[seed] = TexCache.material(&"panel_side", seed)
+	return _gables[seed]
+
+
+static func _block_mesh(spec: Dictionary) -> ArrayMesh:
+	var rect: Rect2 = spec.rect
+	var size := Vector3(rect.size.x, spec.floors * FLOOR_HEIGHT, rect.size.y)
+	# One facade tile is 2 bays wide and 2 floors tall.
+	var mesh := MeshKit.box(size, Vector2(1.0 / (2.0 * BAY_WIDTH), 1.0 / (2.0 * FLOOR_HEIGHT)))
+	var along_x := rect.size.x >= rect.size.y
+	var facade := facade_material(spec.seed)
+	var gable := gable_material(spec.seed)
+	mesh.surface_set_material(MeshKit.Surface.Z_FACES, facade if along_x else gable)
+	mesh.surface_set_material(MeshKit.Surface.X_FACES, gable if along_x else facade)
+	if _roof == null:
+		_roof = TexCache.material(&"concrete", 0)
+	mesh.surface_set_material(MeshKit.Surface.Y_FACES, _roof)
+	return mesh
 
 
 ## A small building (shop, pub, herna, garage_row, boiler_house) from a building spec.

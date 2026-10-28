@@ -7,6 +7,10 @@ const METAL := Color("6a6e70")
 const LAMP_CONCRETE := Color("9a978f")
 const KIOSK_GREEN := Color("4a6b3f")
 const LAMP_LIGHT := Color("ffd9a0")
+## Street furniture fades out here; trees, kiosks and tram stops shape the skyline for longer.
+const SMALL_PROP_RANGE := 120.0
+const LARGE_PROP_RANGE := 300.0
+const LARGE_PROPS: Array[StringName] = [&"tree", &"kiosk", &"tram_stop"]
 
 static var _lamp_glow: StandardMaterial3D
 
@@ -38,6 +42,7 @@ static func build(prop: Dictionary) -> StaticBody3D:
 		&"tram_stop": _tram_stop(body)
 		_:
 			push_error("PropBuilder.build: unknown prop kind '%s' in %s" % [prop.kind, prop])
+	MeshKit.show_within(body, LARGE_PROP_RANGE if prop.kind in LARGE_PROPS else SMALL_PROP_RANGE)
 	return body
 
 
