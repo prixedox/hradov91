@@ -15,6 +15,7 @@ var layout: EstateLayout
 var layout_factory: Callable = EstateDruzba.build
 var world: Node3D
 var streamer: WorldStreamer
+var car_sleeper: CarSleeper
 var player: Player
 var camera: FollowCamera
 var pause_menu: PauseMenu
@@ -63,6 +64,9 @@ func _ready() -> void:
 	# The camera follows the player on foot and the car while driving.
 	streamer.setup(layout, world.get_node("Cells"), camera)
 	streamer.load_now(Vector2(layout.spawn.x, layout.spawn.z))
+	car_sleeper = CarSleeper.new()
+	add_child(car_sleeper)
+	car_sleeper.setup(world.get_node("Cars"), camera)
 	player = Player.new()
 	player.camera_yaw_source = camera.yaw_pivot
 	add_child(player)

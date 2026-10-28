@@ -179,6 +179,7 @@ func test_main_streams() -> void:
 	assert_true(main.streamer.is_loaded(WorldCells.cell_of(spawn)))
 	assert_eq(main.world.get_node("Far").get_child_count(), main.layout.blocks.size())
 	assert_gt(main.world.get_node("Cells").get_child_count(), 0)
+	assert_not_null(main.car_sleeper, "far empty cars must sleep or a bigger world drowns in physics")
 
 
 func test_respawn_loads_home_first() -> void:

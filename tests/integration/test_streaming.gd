@@ -137,3 +137,31 @@ func test_unload_then_reload_same_nodes() -> void:
 	var after := _parent.get_node(cell_name).get_children().map(func(n: Node) -> String: return n.name)
 	assert_eq(after, before)
 	assert_eq(NightLights.count(), lights)
+
+
+func test_far_idle_cars_sleep_and_wake() -> void:
+	var cars := Node3D.new()
+	add_child_autofree(cars)
+	var far_idle := CarBuilder.build(&"lidovka", 1)
+	var far_driven := CarBuilder.build(&"lidovka", 2)
+	var near_idle := CarBuilder.build(&"lidovka", 3)
+	far_driven.occupied = true
+	for c: Car in [far_idle, far_driven, near_idle]:
+		cars.add_child(c)
+	far_idle.position = Vector3(600, 0.3, 100)
+	far_driven.position = Vector3(600, 0.3, 120)
+	near_idle.position = Vector3(150, 0.3, 100)
+	var sleeper := CarSleeper.new()
+	add_child_autofree(sleeper)
+	sleeper.setup(cars, _target)
+	_put(Vector2(100, 100))
+	await wait_physics_frames(2)
+	assert_eq(far_idle.process_mode, Node.PROCESS_MODE_DISABLED)
+	assert_false(far_idle.visible)
+	assert_eq(far_driven.process_mode, Node.PROCESS_MODE_INHERIT, "a driven car keeps driving out there")
+	assert_true(far_driven.visible)
+	assert_eq(near_idle.process_mode, Node.PROCESS_MODE_INHERIT)
+	_put(Vector2(500, 100))
+	await wait_physics_frames(2)
+	assert_eq(far_idle.process_mode, Node.PROCESS_MODE_INHERIT, "woken when the player comes near")
+	assert_true(far_idle.visible)
