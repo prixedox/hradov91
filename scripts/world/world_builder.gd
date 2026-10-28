@@ -8,40 +8,102 @@ const BOUNDARY_THICKNESS := 2.0
 const PARKED_DROP := 0.3
 
 
-## The district as a node tree (Ground, Buildings, Props, Boundary), or null
-## after a push_error when the layout does not validate.
+## The district as a node tree (Ground, Buildings, Props, Cars, Pickups, Boundary),
+## or null after a push_error when the layout does not validate.
 static func build(layout: EstateLayout) -> Node3D:
+	var world := _base(layout)
+	if world == null:
+		return null
+	var buildings := _group(world, "Buildings")
+	for i in layout.blocks.size():
+		buildings.add_child(block_node(layout, i))
+	for i in layout.buildings.size():
+		buildings.add_child(building_node(layout, i))
+	var props := _group(world, "Props")
+	for i in layout.props.size():
+		props.add_child(prop_node(layout, i))
+	_add_dynamic(world, layout)
+	return world
+
+
+## Everything that stays loaded while cells stream: Ground, Far (block impostors),
+## Cars, Pickups, Boundary and an empty Cells for a WorldStreamer to fill.
+## Null after a push_error when the layout does not validate.
+static func build_streamed(layout: EstateLayout) -> Node3D:
+	var world := _base(layout)
+	if world == null:
+		return null
+	var far := _group(world, "Far")
+	for i in layout.blocks.size():
+		var imp := BuildingBuilder.impostor(layout.blocks[i])
+		imp.name = "Impostor%d" % i
+		far.add_child(imp)
+	_add_dynamic(world, layout)
+	_group(world, "Cells")
+	return world
+
+
+## The blocks, buildings and props anchored in `cell`, named by their layout index.
+## `index` is WorldCells.index(layout).
+static func build_cell(layout: EstateLayout, cell: Vector2i, index: Dictionary) -> Node3D:
+	var node := Node3D.new()
+	node.name = cell_name(cell)
+	if not index.has(cell):
+		return node
+	for i: int in index[cell].blocks:
+		node.add_child(block_node(layout, i))
+	for i: int in index[cell].buildings:
+		node.add_child(building_node(layout, i))
+	for i: int in index[cell].props:
+		node.add_child(prop_node(layout, i))
+	return node
+
+
+static func cell_name(cell: Vector2i) -> String:
+	return "Cell_%d_%d" % [cell.x, cell.y]
+
+
+static func block_node(layout: EstateLayout, i: int) -> Node3D:
+	var block := BuildingBuilder.block(layout.blocks[i])
+	block.name = "Block%d" % i
+	return block
+
+
+static func building_node(layout: EstateLayout, i: int) -> Node3D:
+	var spec: Dictionary = layout.buildings[i].duplicate()
+	if spec.kind == &"boiler_house":
+		spec.chimney = layout.chimney
+	var b := BuildingBuilder.building(spec)
+	b.name = "%s%d" % [b.name, i]
+	return b
+
+
+static func prop_node(layout: EstateLayout, i: int) -> Node3D:
+	var p := PropBuilder.build(layout.props[i])
+	p.name = "%s%d" % [p.name, i]
+	return p
+
+
+static func _base(layout: EstateLayout) -> Node3D:
 	var err := layout.validate()
 	if err != "":
-		push_error("WorldBuilder.build: invalid layout: %s" % err)
+		push_error("WorldBuilder: invalid layout: %s" % err)
 		return null
 	var world := Node3D.new()
 	world.name = "World"
 	world.add_child(GroundBuilder.build(layout))
-	var buildings := Node3D.new()
-	buildings.name = "Buildings"
-	world.add_child(buildings)
-	for i in layout.blocks.size():
-		var block := BuildingBuilder.block(layout.blocks[i])
-		block.name = "Block%d" % i
-		buildings.add_child(block)
-	for i in layout.buildings.size():
-		var spec: Dictionary = layout.buildings[i].duplicate()
-		if spec.kind == &"boiler_house":
-			spec.chimney = layout.chimney
-		var b := BuildingBuilder.building(spec)
-		b.name = "%s%d" % [b.name, i]
-		buildings.add_child(b)
-	var props := Node3D.new()
-	props.name = "Props"
-	world.add_child(props)
-	for i in layout.props.size():
-		var p := PropBuilder.build(layout.props[i])
-		p.name = "%s%d" % [p.name, i]
-		props.add_child(p)
-	var cars := Node3D.new()
-	cars.name = "Cars"
-	world.add_child(cars)
+	return world
+
+
+static func _group(world: Node3D, name: String) -> Node3D:
+	var group := Node3D.new()
+	group.name = name
+	world.add_child(group)
+	return group
+
+
+static func _add_dynamic(world: Node3D, layout: EstateLayout) -> void:
+	var cars := _group(world, "Cars")
 	for i in layout.parked.size():
 		var spot: Dictionary = layout.parked[i]
 		var car := CarBuilder.build(spot.kind, spot.seed)
@@ -49,13 +111,10 @@ static func build(layout: EstateLayout) -> Node3D:
 		car.position = Vector3(spot.pos.x, PARKED_DROP, spot.pos.y)
 		car.rotation.y = spot.rot
 		cars.add_child(car)
-	var pickups := Node3D.new()
-	pickups.name = "Pickups"
-	world.add_child(pickups)
+	var pickups := _group(world, "Pickups")
 	for spec: Dictionary in layout.pickups:
 		pickups.add_child(PickupBuilder.build(spec))
 	world.add_child(_boundary(layout.size))
-	return world
 
 
 static func _boundary(size: Vector2) -> StaticBody3D:

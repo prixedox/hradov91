@@ -156,3 +156,54 @@ func test_facade_material_cached() -> void:
 	assert_same(BuildingBuilder.facade_material(4242), a)
 	assert_same(BuildingBuilder.gable_material(4242), BuildingBuilder.gable_material(4242))
 	assert_eq(NightLights.count(), before + 1)
+
+
+func _placed(parent: Node) -> Dictionary:
+	var out := {}
+	for n: Node3D in parent.get_children():
+		out[String(n.name)] = n.position
+	return out
+
+
+func test_cells_rebuild_the_whole_world() -> void:
+	var layout := EstateDruzba.build()
+	var whole := WorldBuilder.build(layout)
+	autofree(whole)
+	var expected := _placed(whole.get_node("Buildings"))
+	expected.merge(_placed(whole.get_node("Props")))
+	var index := WorldCells.index(layout)
+	var got := {}
+	for cell: Vector2i in index:
+		var node := WorldBuilder.build_cell(layout, cell, index)
+		autofree(node)
+		assert_eq(String(node.name), "Cell_%d_%d" % [cell.x, cell.y])
+		var placed := _placed(node)
+		for k: String in placed:
+			assert_false(got.has(k), "%s built in two cells" % k)
+		got.merge(placed)
+	assert_eq(got, expected)
+
+
+func test_streamed_world_has_far_layer_and_no_detail() -> void:
+	var layout := EstateDruzba.build()
+	var world := WorldBuilder.build_streamed(layout)
+	autofree(world)
+	for child: String in ["Ground", "Far", "Cars", "Pickups", "Boundary", "Cells"]:
+		assert_true(world.has_node(child), child)
+	assert_eq(world.get_node("Far").get_child_count(), layout.blocks.size())
+	assert_true(world.has_node("Far/Impostor0"))
+	assert_eq(world.get_node("Cells").get_child_count(), 0)
+	assert_false(world.has_node("Buildings"))
+	assert_null(WorldBuilder.build_streamed(_overlapping_layout()))
+	assert_push_error("overlaps")
+
+
+func test_reload_does_not_grow_night_lights() -> void:
+	var layout := EstateDruzba.build()
+	var index := WorldCells.index(layout)
+	WorldBuilder.build_cell(layout, Vector2i(0, 0), index).free()
+	var lights := NightLights.count()
+	var textures := TexCache.generated_count()
+	WorldBuilder.build_cell(layout, Vector2i(0, 0), index).free()
+	assert_eq(NightLights.count(), lights)
+	assert_eq(TexCache.generated_count(), textures)
