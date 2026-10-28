@@ -181,4 +181,6 @@ func _show_held() -> void:
 	_held = WeaponMeshes.held(current)
 	if _held:
 		_player.right_hand().add_child(_held)
-		_held.position = Vector3(0, -0.62, -0.03)
+		# The hand bone points down its -Y: grip in the palm, barrel along the fingers.
+		_held.position = Vector3(0, -0.07, 0)
+		_held.rotation.x = -PI / 2.0

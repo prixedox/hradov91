@@ -108,9 +108,7 @@ func _die() -> void:
 	_foe = null
 	collision_layer = 0
 	collision_mask = Layers.WORLD
-	_body.rotation.x = -PI / 2.0
-	_body.position.y = 0.2
-	_body.set_speed(0.0)
+	_body.fall()
 	velocity = Vector3.ZERO
 	died.emit()
 	get_tree().create_timer(CORPSE_TIME, false, true).timeout.connect(queue_free)
@@ -129,9 +127,7 @@ func knock_down() -> void:
 	# Lying down, out of everyone's way, so the car that hit them drives on.
 	collision_layer = 0
 	collision_mask = Layers.WORLD
-	_body.rotation.x = -PI / 2.0
-	_body.position.y = 0.2
-	_body.set_speed(0.0)
+	_body.fall()
 	brain.clear()
 
 
@@ -139,8 +135,7 @@ func _stand_up() -> void:
 	collision_layer = Layers.BODIES
 	collision_mask = Layers.WORLD | Layers.BODIES | Layers.VEHICLES
 	if _body:
-		_body.rotation.x = 0.0
-		_body.position.y = 0.0
+		_body.rise()
 
 
 func _physics_process(delta: float) -> void:

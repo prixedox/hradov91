@@ -45,16 +45,14 @@ func take_damage(amount: float, _from: Node3D) -> void:
 	health.damage(amount)
 	if health.is_dead():
 		set_input_enabled(false)
-		_body.rotation.x = -PI / 2.0
-		_body.position.y = 0.2
+		_body.fall()
 		died.emit()
 
 
 ## Back on their feet at `pos`, healed, with no armour and nothing in motion.
 func respawn_at(pos: Vector3) -> void:
 	health.reset()
-	_body.rotation.x = 0.0
-	_body.position.y = 0.0
+	_body.rise()
 	velocity = Vector3.ZERO
 	teleport(pos)
 	set_input_enabled(true)
