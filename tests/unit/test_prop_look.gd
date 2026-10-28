@@ -1,0 +1,38 @@
+extends GutTest
+
+
+func _tree(seed: int) -> StaticBody3D:
+	var tree := PropBuilder.build({kind = &"tree", pos = Vector2.ZERO, rot = 0.0, seed = seed})
+	autofree(tree)
+	return tree
+
+
+func test_tree_crown_is_cutout_cards() -> void:
+	var crown: MeshInstance3D = _tree(0).get_node("Crown")
+	var mat := crown.mesh.surface_get_material(0) as StandardMaterial3D
+	assert_eq(mat.transparency, BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR)
+	assert_eq(mat.cull_mode, BaseMaterial3D.CULL_DISABLED, "cards show from both sides")
+	assert_gt(crown.mesh.get_faces().size() / 3, 24, "several clusters of crossed cards")
+
+
+func test_crown_sits_above_the_trunk_and_is_wide() -> void:
+	for seed in 8:
+		var tree := _tree(seed)
+		var crown := (tree.get_node("Crown") as MeshInstance3D).get_aabb()
+		var wood := (tree.get_node("Trunk") as MeshInstance3D).get_aabb()
+		assert_gt(crown.position.y, 1.8, "seed %d: head room under the crown" % seed)
+		assert_between(crown.size.x, 3.0, 8.0, "seed %d crown width" % seed)
+		assert_gt(wood.end.y, crown.position.y, "seed %d: branches reach into the crown" % seed)
+
+
+func test_trunk_collides_but_crown_does_not() -> void:
+	var tree := _tree(3)
+	var shapes := tree.get_children().filter(func(n: Node) -> bool: return n is CollisionShape3D)
+	assert_eq(shapes.size(), 1)
+	assert_lt((shapes[0].shape as CylinderShape3D).radius, 0.4)
+
+
+func test_same_seed_same_tree() -> void:
+	var a := (_tree(5).get_node("Crown") as MeshInstance3D).mesh.get_faces()
+	var b := (_tree(5).get_node("Crown") as MeshInstance3D).mesh.get_faces()
+	assert_eq(a, b)

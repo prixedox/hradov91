@@ -61,7 +61,7 @@ static func make(kind: StringName, seed: int) -> Image:
 		&"garage_door": img = _garage_door(rng)
 		&"tracksuit": img = _tracksuit(rng)
 		&"bark": img = _stripes_vertical(rng, 64, Color("4a3b2c"), 0.15)
-		&"leaves": img = _speckle(rng, 64, Color("3f5e2a"), 0.2, 0.0)
+		&"leaves": img = _leaves(rng)
 		&"shop_sign": img = _shop_sign(rng, SIGN_TEXTS[seed % SIGN_TEXTS.size()])
 		&"car_paint": img = _car_paint(rng, PAINT_COLORS[seed % PAINT_COLORS.size()])
 		&"coat": img = _coat(rng, COATS[seed % COATS.size()])
@@ -202,6 +202,28 @@ static func _stripes_vertical(rng: RandomNumberGenerator, size: int, base: Color
 		for y in size:
 			var g := v + rng.randf_range(-0.04, 0.04)
 			img.set_pixel(x, y, Color(base.r + g, base.g + g, base.b + g))
+	return img
+
+
+## A leaf cluster for crossed tree cards: opaque leaves on a clear background,
+## densest in the middle so the card's edge never shows as a straight line.
+static func _leaves(rng: RandomNumberGenerator) -> Image:
+	var size := 128
+	var base := Color("4b6c2e").lightened(rng.randf_range(-0.08, 0.08))
+	var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
+	# Clear pixels keep the leaf colour so mipmaps don't fringe the edges dark.
+	img.fill(Color(base, 0.0))
+	for i in 900:
+		var r := sqrt(rng.randf()) * size * 0.46
+		var at := Vector2(size, size) / 2.0 + Vector2.from_angle(rng.randf() * TAU) * r
+		var along := Vector2.from_angle(rng.randf() * TAU)
+		# Lit leaves on top of the cluster, shaded ones below and towards the rim.
+		var tone := base.lightened(0.25 * (1.0 - at.y / size)).darkened(0.35 * r / (size * 0.46) + rng.randf_range(0.0, 0.15))
+		for t in range(-4, 5):
+			for w in range(-1, 2):
+				var px := Vector2i((at + along * t + along.orthogonal() * w * (1.0 - absf(t) / 5.0)).round())
+				if px.x >= 0 and px.y >= 0 and px.x < size and px.y < size:
+					img.set_pixelv(px, tone)
 	return img
 
 
