@@ -29,6 +29,19 @@ static func box(size: Vector3, uv_per_metre: Vector2, ao: bool = true) -> ArrayM
 	return mesh
 
 
+## Appends a box resting on `pos` to `st`, so hundreds of small boxes (balconies,
+## parapets) share one mesh and one draw call.
+static func box_into(st: SurfaceTool, size: Vector3, pos: Vector3, uv_per_metre := Vector2(0.25, 0.25)) -> void:
+	var h := size / 2.0
+	var mid := pos + Vector3(0, h.y, 0)
+	for f: Array in [
+		[mid + Vector3(0, 0, h.z), Vector3.RIGHT, Vector3.UP], [mid - Vector3(0, 0, h.z), Vector3.LEFT, Vector3.UP],
+		[mid + Vector3(h.x, 0, 0), Vector3.FORWARD, Vector3.UP], [mid - Vector3(h.x, 0, 0), Vector3.BACK, Vector3.UP],
+		[mid + Vector3(0, h.y, 0), Vector3.RIGHT, Vector3.FORWARD], [mid - Vector3(0, h.y, 0), Vector3.LEFT, Vector3.FORWARD],
+	]:
+		_quad(st, f[0], f[1], f[2], size, uv_per_metre, false)
+
+
 static func _quad(st: SurfaceTool, centre: Vector3, right: Vector3, up: Vector3, size: Vector3, uvpm: Vector2, ao: bool) -> void:
 	var half_w := absf(right.dot(size)) / 2.0
 	var half_h := absf(up.dot(size)) / 2.0
