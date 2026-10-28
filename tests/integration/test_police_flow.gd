@@ -69,7 +69,7 @@ func test_hud_shows_stars() -> void:
 	var main: Node = await _boot()
 	main.wanted.report(Wanted.Crime.MURDER)
 	await wait_physics_frames(2)
-	assert_string_contains(main.hud.status_text(), "★★")
+	assert_eq(main.hud.star_count(), 2)
 
 
 func test_killed_during_busted_fade_still_respawns() -> void:

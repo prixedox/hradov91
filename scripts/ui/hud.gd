@@ -1,57 +1,171 @@
 class_name Hud
 extends Control
-## The player's state in one line, and a crosshair while aiming. (The full HUD is M5.)
+## Clock, money and wanted stars top right; weapon and ammo bottom right; health and
+## armour bars bottom left (the minimap sits above them); a crosshair while aiming.
 
 const CROSS := 8.0
+const MARGIN := 18.0
+const BAR_SIZE := Vector2(200, 14)
+const STAR_RADIUS := 11.0
+const HEALTH_COLOR := Color("c0392b")
+const ARMOUR_COLOR := Color("2e6fb5")
+const STAR_COLOR := Color("f2c94c")
 
 var _player: Player
 var _arsenal: Arsenal
 var _wallet: Wallet
 var _wanted: Wanted
-var _label := Label.new()
+var _clock: GameClock
+
+var _top := Label.new()
+var _weapon := Label.new()
+var _message := Label.new()
+var _health := ProgressBar.new()
+var _armour := ProgressBar.new()
+var _stars := Control.new()
 var _cross := Control.new()
+var _message_s := 0.0
 
 
 func _init() -> void:
 	name = "Hud"
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_label.position = Vector2(16, 12)
-	_label.add_theme_font_size_override("font_size", 20)
-	_label.add_theme_color_override("font_outline_color", Color.BLACK)
-	_label.add_theme_constant_override("outline_size", 6)
-	add_child(_label)
+	_style_label(_top, 22)
+	_top.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, MARGIN)
+	_top.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_top.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	add_child(_top)
+	_stars.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, MARGIN)
+	_stars.position.y += 34
+	_stars.custom_minimum_size = Vector2(STAR_RADIUS * 2 * Wanted.MAX_STARS + 8, STAR_RADIUS * 2)
+	_stars.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_stars.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stars.draw.connect(_draw_stars)
+	add_child(_stars)
+	_style_label(_weapon, 24)
+	_weapon.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, MARGIN)
+	_weapon.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_weapon.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_weapon.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	add_child(_weapon)
+	_style_label(_message, 26)
+	_message.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 80)
+	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_message.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	add_child(_message)
+	_bar(_armour, ARMOUR_COLOR, MARGIN)
+	_bar(_health, HEALTH_COLOR, MARGIN + BAR_SIZE.y + 6)
 	_cross.set_anchors_preset(Control.PRESET_CENTER)
 	_cross.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_cross.draw.connect(_draw_cross)
 	add_child(_cross)
 
 
-func setup(player: Player, arsenal: Arsenal, wallet: Wallet, wanted: Wanted = null) -> void:
+func setup(player: Player, arsenal: Arsenal, wallet: Wallet, wanted: Wanted = null, clock: GameClock = null) -> void:
 	_player = player
 	_arsenal = arsenal
 	_wallet = wallet
 	_wanted = wanted
+	_clock = clock
 
 
+## Everything the HUD says, in one line (the stars are drawn, not written).
 func status_text() -> String:
+	return "%s   %s   %s" % [_top_text(), _weapon_text(), "Zdraví %d Vesta %d" % [ceili(_player.health.hp), ceili(_player.health.armour)]]
+
+
+func star_count() -> int:
+	return _wanted.stars if _wanted else 0
+
+
+func health_bar_value() -> float:
+	return _health.value
+
+
+func armour_bar_value() -> float:
+	return _armour.value
+
+
+func flash_message(text: String, seconds := 2.0) -> void:
+	_message.text = text
+	_message_s = seconds
+
+
+func message_text() -> String:
+	return _message.text
+
+
+func _top_text() -> String:
+	var clock := _clock.hhmm() + "   " if _clock else ""
+	return "%s%d Kčs" % [clock, _wallet.money]
+
+
+func _weapon_text() -> String:
 	var weapon: WeaponState = _arsenal.states[_arsenal.current]
-	var ammo := ""
-	if weapon.uses_ammo():
-		ammo = "  %d/%d" % [weapon.ammo_in_mag, weapon.reserve]
-		if weapon.is_reloading():
-			ammo += " (nabíjí)"
-	var stars := "   %s" % "★".repeat(_wanted.stars) if _wanted and _wanted.stars > 0 else ""
-	return "Zdraví %d   Vesta %d   |   %s%s   |   %d Kčs%s" % [
-		ceili(_player.health.hp), ceili(_player.health.armour), weapon.spec.name, ammo, _wallet.money, stars]
+	if not weapon.uses_ammo():
+		return weapon.spec.name
+	var ammo := "%d/%d" % [weapon.ammo_in_mag, weapon.reserve]
+	if weapon.is_reloading():
+		ammo += " (nabíjí)"
+	return "%s  %s" % [weapon.spec.name, ammo]
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if _player == null:
 		return
-	_label.text = status_text()
+	_top.text = _top_text()
+	_weapon.text = _weapon_text()
+	_health.value = _player.health.hp
+	_armour.value = _player.health.armour
+	_armour.visible = _player.health.armour > 0.0
 	_cross.visible = _arsenal.aiming
 	_cross.queue_redraw()
+	_stars.queue_redraw()
+	if _message_s > 0.0:
+		_message_s -= delta
+		if _message_s <= 0.0:
+			_message.text = ""
+
+
+func _style_label(label: Label, size: int) -> void:
+	label.add_theme_font_size_override("font_size", size)
+	label.add_theme_color_override("font_outline_color", Color.BLACK)
+	label.add_theme_constant_override("outline_size", 6)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func _bar(bar: ProgressBar, color: Color, from_bottom: float) -> void:
+	bar.max_value = 100.0
+	bar.show_percentage = false
+	bar.custom_minimum_size = BAR_SIZE
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = color
+	var back := StyleBoxFlat.new()
+	back.bg_color = Color(0, 0, 0, 0.55)
+	bar.add_theme_stylebox_override("fill", fill)
+	bar.add_theme_stylebox_override("background", back)
+	bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, MARGIN)
+	bar.position.y -= from_bottom - MARGIN
+	bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	add_child(bar)
+
+
+## Five-pointed stars as polygons: a font glyph may be missing from the default font.
+func _draw_stars() -> void:
+	var count := star_count()
+	for k in count:
+		var centre := Vector2(_stars.size.x - STAR_RADIUS - k * (STAR_RADIUS * 2 + 4), STAR_RADIUS)
+		var pts := PackedVector2Array()
+		for p in 10:
+			var r := STAR_RADIUS if p % 2 == 0 else STAR_RADIUS * 0.45
+			var a := -PI / 2.0 + p * PI / 5.0
+			pts.append(centre + Vector2(cos(a), sin(a)) * r)
+		_stars.draw_colored_polygon(pts, STAR_COLOR)
+		var outline := pts.duplicate()
+		outline.append(pts[0])
+		_stars.draw_polyline(outline, Color.BLACK, 1.5)
 
 
 func _draw_cross() -> void:

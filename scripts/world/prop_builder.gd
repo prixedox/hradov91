@@ -6,6 +6,19 @@ const PAINTS: Array[Color] = [Color("b8342a"), Color("d8a72a"), Color("2f5fa8"),
 const METAL := Color("6a6e70")
 const LAMP_CONCRETE := Color("9a978f")
 const KIOSK_GREEN := Color("4a6b3f")
+const LAMP_LIGHT := Color("ffd9a0")
+
+static var _lamp_glow: StandardMaterial3D
+
+
+## The street lamps' bulb material, glowing after dark.
+static func lamp_glow() -> StandardMaterial3D:
+	if _lamp_glow == null:
+		_lamp_glow = StandardMaterial3D.new()
+		_lamp_glow.albedo_color = Color("d8d4c8")
+		_lamp_glow.emission = LAMP_LIGHT
+	NightLights.register(_lamp_glow, 3.0)
+	return _lamp_glow
 
 
 static func build(prop: Dictionary) -> StaticBody3D:
@@ -76,6 +89,7 @@ static func _lamp(body: StaticBody3D) -> void:
 	_cylinder(body, "Pole", 6.0, 0.1, Vector3.ZERO, MeshKit.flat(LAMP_CONCRETE), true)
 	MeshKit.add_box(body, "Arm", Vector3(0.08, 0.08, 1.4), Vector3(0, 5.9, -0.7), MeshKit.flat(METAL))
 	MeshKit.add_box(body, "Head", Vector3(0.35, 0.18, 0.6), Vector3(0, 5.75, -1.3), MeshKit.flat(METAL))
+	MeshKit.add_box(body, "Bulb", Vector3(0.3, 0.04, 0.5), Vector3(0, 5.72, -1.3), lamp_glow())
 
 
 static func _bench(body: StaticBody3D) -> void:

@@ -19,6 +19,11 @@ static func block(spec: Dictionary) -> StaticBody3D:
 	var mesh := MeshKit.box(size, Vector2(1.0 / (2.0 * BAY_WIDTH), 1.0 / (2.0 * FLOOR_HEIGHT)))
 	var along_x := rect.size.x >= rect.size.y
 	var facade := TexCache.material(&"panel_facade", spec.seed)
+	# Lit windows: the same tile layout, glowing where the mask says.
+	facade.emission_texture = TexCache.texture(&"panel_facade_lit", spec.seed)
+	facade.emission = Color.WHITE
+	facade.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+	NightLights.register(facade, 1.0)
 	var gable := TexCache.material(&"panel_side", spec.seed)
 	mesh.surface_set_material(MeshKit.Surface.Z_FACES, facade if along_x else gable)
 	mesh.surface_set_material(MeshKit.Surface.X_FACES, gable if along_x else facade)

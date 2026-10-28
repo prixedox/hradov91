@@ -5,7 +5,7 @@ extends RefCounted
 
 const KINDS: Array[StringName] = [
 	&"panel_facade", &"panel_side", &"asphalt", &"pavement", &"concrete", &"grass",
-	&"brick", &"garage_door", &"tracksuit", &"bark", &"leaves", &"shop_sign", &"car_paint", &"coat", &"denim", &"police_paint", &"uniform",
+	&"brick", &"garage_door", &"tracksuit", &"bark", &"leaves", &"shop_sign", &"car_paint", &"coat", &"denim", &"police_paint", &"uniform", &"panel_facade_lit",
 ]
 const SIGN_TEXTS: Array[String] = ["VEČERKA", "TRAFIKA", "NONSTOP", "HERNA"]
 
@@ -65,6 +65,7 @@ static func make(kind: StringName, seed: int) -> Image:
 		&"coat": img = _coat(rng, COATS[seed % COATS.size()])
 		&"denim": img = _denim(rng)
 		&"police_paint": img = _police_paint(rng)
+		&"panel_facade_lit": img = _panel_facade_lit(rng)
 		&"uniform": img = _speckle(rng, 64, Color("5c6650"), 0.03, 0.03)
 	img.generate_mipmaps()
 	return img
@@ -272,4 +273,20 @@ static func _police_paint(rng: RandomNumberGenerator) -> Image:
 				if rows[r] & (16 >> c):
 					img.fill_rect(Rect2i(x + c * scale, band_y + 3 + r * scale, scale, scale), Color("e4e2d8"))
 		x += 6 * scale
+	return img
+
+
+## Emission mask for a facade tile: about a third of the windows glow at night.
+const LIT_WINDOW_SHARE := 0.35
+
+
+static func _panel_facade_lit(rng: RandomNumberGenerator) -> Image:
+	var img := Image.create(FACADE_SIZE, FACADE_SIZE, false, Image.FORMAT_RGB8)
+	img.fill(Color.BLACK)
+	for cy in 2:
+		for cx in 2:
+			if rng.randf() < LIT_WINDOW_SHARE:
+				var origin := Vector2i(cx * FACADE_CELL, cy * FACADE_CELL)
+				var win := Rect2i(FACADE_WINDOW_RECT.position + origin, FACADE_WINDOW_RECT.size)
+				img.fill_rect(win, Color("ffd27a").darkened(rng.randf_range(0.0, 0.35)))
 	return img

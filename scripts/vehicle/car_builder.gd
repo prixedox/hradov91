@@ -14,6 +14,28 @@ const HEADLIGHT := Color("f2ecd0")
 const TAILLIGHT := Color("9a1c18")
 const WHITE_ROOF := Color("e8e4d8")
 
+static var _head_glow: StandardMaterial3D
+static var _tail_glow: StandardMaterial3D
+
+
+## Headlight and taillight materials, lit after dark.
+static func head_glow() -> StandardMaterial3D:
+	if _head_glow == null:
+		_head_glow = StandardMaterial3D.new()
+		_head_glow.albedo_color = HEADLIGHT
+		_head_glow.emission = HEADLIGHT
+	NightLights.register(_head_glow, 2.5)
+	return _head_glow
+
+
+static func tail_glow() -> StandardMaterial3D:
+	if _tail_glow == null:
+		_tail_glow = StandardMaterial3D.new()
+		_tail_glow.albedo_color = TAILLIGHT
+		_tail_glow.emission = Color("ff2a1a")
+	NightLights.register(_tail_glow, 1.5)
+	return _tail_glow
+
 
 ## The car for `kind` with paint chosen by `seed`, or null after a CarSpecs error.
 static func build(kind: StringName, seed: int) -> Car:
@@ -84,8 +106,8 @@ static func _add_details(car: Car, spec: Dictionary) -> void:
 	var lamp := Vector3(0.3, 0.16, 0.04) if car.kind == &"hranatka" else Vector3(0.22, 0.14, 0.04)
 	for side: float in [-1.0, 1.0]:
 		var x := side * (body.x / 2.0 - 0.25)
-		MeshKit.add_box(car, "Headlight", lamp, Vector3(x, CLEARANCE + body.y - 0.32, front - 0.02), MeshKit.flat(HEADLIGHT))
-		MeshKit.add_box(car, "Taillight", Vector3(0.24, 0.1, 0.04), Vector3(x, CLEARANCE + body.y - 0.28, rear + 0.02), MeshKit.flat(TAILLIGHT))
+		MeshKit.add_box(car, "Headlight", lamp, Vector3(x, CLEARANCE + body.y - 0.32, front - 0.02), head_glow())
+		MeshKit.add_box(car, "Taillight", Vector3(0.24, 0.1, 0.04), Vector3(x, CLEARANCE + body.y - 0.28, rear + 0.02), tail_glow())
 	if car.kind == &"hranatka":
 		MeshKit.add_box(car, "Grille", Vector3(body.x - 0.8, 0.14, 0.04), Vector3(0, CLEARANCE + body.y - 0.32, front - 0.02), MeshKit.flat(RUBBER))
 	if car.kind == &"lidovka":
