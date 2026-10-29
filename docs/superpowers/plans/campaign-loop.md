@@ -1,0 +1,30 @@
+# Campaign loop: progress log
+
+The self-paced loop that turns HRADOV '91 into a finished game with a story campaign. Story:
+`docs/superpowers/specs/2026-10-29-campaign-story.md`. Branch: `campaign` (from `gfx-sa2`).
+
+## Order of work
+
+1. Story bible (done).
+2. Mission framework:
+   - a mission is data (steps with objectives) and a `MissionRunner` drives it;
+   - objectives: reach a place, enter a car, deliver a car, beat or kill a target, escape the
+     wanted level, survive or wait;
+   - a 3D marker and radar blip, HUD objective text, failure and retry, and progress saved in
+     the save game.
+3. Dialogue and cutscenes: letterboxed scenes with speaker names and subtitles, camera shots,
+   skippable.
+4. Story NPCs: named characters with fixed looks (Brko, Bureš, Lenka, Mareš and others) built
+   on BodyMesh.
+5. Act I missions 1–4 in Družba (they need only the mechanics that exist).
+6. The buffet frame scenes, and chapter title cards.
+7. M7 districts (old town, industrial zone), then Act II and III missions as their locations
+   arrive.
+8. New mechanics as missions need them: talk prompts, timers, escort, follow, fire, stealth.
+9. Polish passes on graphics between missions.
+
+## Log
+
+- 2026-10-29: Wrote the story bible: frame, characters, places and 14 missions across three
+  acts plus an epilogue. Fiction grounded in research on early-1990s Czech crime and
+  privatisation; no real people.
