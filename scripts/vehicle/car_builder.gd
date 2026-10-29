@@ -195,10 +195,13 @@ static func _cabin_mesh(cabin: Vector3, shape: Dictionary, glass_mat: Material, 
 	roof_st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	roof_st.set_smooth_group(-1)
 	# Edge 0 runs along the top; edges 1 and 3 are the flanks. Spans 0 and `last` are the
-	# screens, 2 and 4 the side windows; the flanks of every other span are pillars.
+	# screens, 2 and 4 the side windows; the flanks of every other span are pillars. The
+	# screens' flanks are glass too: painted, they read as solid wedges, not quarter-lights.
 	var target := func(span: int, edge: int) -> SurfaceTool:
+		if span == 0 or span == last:
+			return glass_st if edge != 2 else roof_st
 		if edge == 0:
-			return glass_st if span == 0 or span == last else roof_st
+			return roof_st
 		if span == 2:
 			return null
 		return glass_st if span == 4 else roof_st
