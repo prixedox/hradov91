@@ -61,3 +61,14 @@ func test_lamp_keeps_its_night_glow_after_merging() -> void:
 	for s in mesh.get_surface_count():
 		found = found or mesh.surface_get_material(s) == PropBuilder.lamp_glow()
 	assert_true(found)
+
+
+func test_props_that_look_alike_share_one_mesh() -> void:
+	var build := func(kind: StringName, seed: int) -> Mesh:
+		var prop := PropBuilder.build({kind = kind, pos = Vector2.ZERO, rot = 0.0, seed = seed})
+		autofree(prop)
+		return (prop.get_node("Mesh") as MeshInstance3D).mesh
+	assert_same(build.call(&"lamp", 1), build.call(&"lamp", 2), "every lamp reuses one merged mesh")
+	assert_same(build.call(&"climbing_frame", 0), build.call(&"climbing_frame", PropBuilder.PAINTS.size()), "same paint, same mesh")
+	assert_ne(build.call(&"climbing_frame", 0), build.call(&"climbing_frame", 1), "another paint gets its own mesh")
+	assert_ne(build.call(&"kiosk", 0), build.call(&"lamp", 0))

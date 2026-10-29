@@ -15,6 +15,9 @@ const TRUNK_RADIUS := 0.22
 const CROWN_CLUSTERS := 12
 
 static var _lamp_glow: StandardMaterial3D
+## "kind:look" -> merged mesh. Merging reads meshes back from the GPU (tens of ms a prop
+## while streaming), so each look is merged once and shared.
+static var _merged: Dictionary = {}
 
 
 ## The street lamps' bulb material, glowing after dark.
@@ -38,16 +41,28 @@ static func build(prop: Dictionary) -> StaticBody3D:
 		&"tree": _tree(body, prop.seed)
 		&"lamp": _lamp(body)
 		&"bench": _bench(body)
-		&"climbing_frame": _climbing_frame(body, prop.seed)
+		&"climbing_frame": _climbing_frame(body, _look(prop))
 		&"carpet_beater": _carpet_beater(body)
-		&"kiosk": _kiosk(body, prop.seed)
+		&"kiosk": _kiosk(body, _look(prop))
 		&"tram_stop": _tram_stop(body)
 		_:
 			push_error("PropBuilder.build: unknown prop kind '%s' in %s" % [prop.kind, prop])
 	if prop.kind != &"tree":
-		MeshKit.merge_children(body)
+		var key := "%s:%d" % [prop.kind, _look(prop)]
+		if _merged.has(key):
+			MeshKit.replace_children(body, _merged[key])
+		else:
+			_merged[key] = MeshKit.merge_children(body).mesh
 	MeshKit.show_within(body, LARGE_PROP_RANGE if prop.kind in LARGE_PROPS else SMALL_PROP_RANGE)
 	return body
+
+
+## Which of a kind's looks `prop` gets; props with the same kind and look are identical.
+static func _look(prop: Dictionary) -> int:
+	match prop.kind:
+		&"climbing_frame": return prop.seed % PAINTS.size()
+		&"kiosk": return posmod(prop.seed, BuildingBuilder.TEXTURE_VARIANTS)
+	return 0
 
 
 static func _cylinder(body: StaticBody3D, name: String, height: float, radius: float, pos: Vector3, mat: Material, collide: bool) -> void:
@@ -196,8 +211,8 @@ static func _bench(body: StaticBody3D) -> void:
 
 
 ## A painted pipe cube (prolézačka): colliders on the posts only, so kids' gaps stay open.
-static func _climbing_frame(body: StaticBody3D, seed: int) -> void:
-	var paint := MeshKit.flat(PAINTS[seed % PAINTS.size()])
+static func _climbing_frame(body: StaticBody3D, look: int) -> void:
+	var paint := MeshKit.flat(PAINTS[look])
 	var size := Vector3(3.0, 2.0, 2.0)
 	for x: float in [-size.x / 2.0, 0.0, size.x / 2.0]:
 		for z: float in [-size.z / 2.0, size.z / 2.0]:
@@ -217,14 +232,14 @@ static func _carpet_beater(body: StaticBody3D) -> void:
 	MeshKit.add_box(body, "Bar", Vector3(3.1, 0.07, 0.07), Vector3(0, 1.85, 0), metal)
 
 
-static func _kiosk(body: StaticBody3D, seed: int) -> void:
+static func _kiosk(body: StaticBody3D, look: int) -> void:
 	var size := Vector3(3.0, 2.6, 2.4)
 	_solid(body, "Body", size, Vector3.ZERO, MeshKit.flat(KIOSK_GREEN))
 	MeshKit.add_box(body, "Window", Vector3(2.2, 1.0, 0.05), Vector3(0, 1.0, size.z / 2.0), MeshKit.flat(BuildingBuilder.GLASS_COLOR))
 	MeshKit.add_box(body, "Roof", Vector3(3.4, 0.15, 2.8), Vector3(0, size.y, 0), MeshKit.flat(Color("3a3a3a")))
 	var quad := QuadMesh.new()
 	quad.size = Vector2(2.8, 0.55)
-	var mat := TexCache.material(&"shop_sign", seed)
+	var mat := TexCache.material(&"shop_sign", look)
 	mat.uv1_scale = Vector3(0.8, 0.25, 1)
 	mat.uv1_offset = Vector3(0.1, 0.375, 0)
 	quad.material = mat

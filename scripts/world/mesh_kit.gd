@@ -90,6 +90,7 @@ static func add_box(parent: Node3D, name: String, size: Vector3, pos: Vector3, m
 
 ## Replaces every MeshInstance3D child of `parent` with one "Mesh" child holding
 ## a surface per material, so a prop built from many parts costs a few draw calls.
+## Slow on a real GPU: it reads every child mesh back from video memory, stalling the frame.
 static func merge_children(parent: Node3D) -> MeshInstance3D:
 	var groups: Dictionary = {}
 	for mi: MeshInstance3D in parent.get_children().filter(func(n: Node) -> bool: return n is MeshInstance3D):
@@ -99,12 +100,18 @@ static func merge_children(parent: Node3D) -> MeshInstance3D:
 				groups[mat] = SurfaceTool.new()
 				groups[mat].begin(Mesh.PRIMITIVE_TRIANGLES)
 			groups[mat].append_from(mi.mesh, s, mi.transform)
-		parent.remove_child(mi)
-		mi.free()
 	var mesh := ArrayMesh.new()
 	for mat: Material in groups:
 		groups[mat].commit(mesh)
 		mesh.surface_set_material(mesh.get_surface_count() - 1, mat)
+	return replace_children(parent, mesh)
+
+
+## Replaces every MeshInstance3D child of `parent` with one "Mesh" child showing `mesh`.
+static func replace_children(parent: Node3D, mesh: Mesh) -> MeshInstance3D:
+	for mi: MeshInstance3D in parent.get_children().filter(func(n: Node) -> bool: return n is MeshInstance3D):
+		parent.remove_child(mi)
+		mi.free()
 	return add_mesh(parent, "Mesh", mesh, Vector3.ZERO)
 
 
