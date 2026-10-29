@@ -120,6 +120,8 @@ static func building(spec: Dictionary) -> StaticBody3D:
 			_add_sign(body, tex_seed, Vector3(0, size.y - 0.9, size.z / 2.0 + 0.05))
 			var awning := MeshKit.add_box(body, "Awning", Vector3(size.x * 0.85, 0.08, 1.3), Vector3(0, 2.9, size.z / 2.0 + 0.62), MeshKit.flat(AWNINGS[spec.seed % AWNINGS.size()]))
 			awning.rotation.x = 0.3
+			# Above head height, but solid for the camera's spring arm, which would slip under it.
+			MeshKit.add_box_shape(body, Vector3(size.x * 0.85, 0.35, 1.4), Vector3(0, 2.7, size.z / 2.0 + 0.62))
 			_add_cornice(body, size)
 		&"garage_row":
 			var mesh := MeshKit.box(size, Vector2(1.0 / GARAGE_WIDTH, 1.0 / size.y))

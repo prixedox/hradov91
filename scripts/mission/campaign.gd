@@ -6,6 +6,8 @@ extends Node
 
 ## Something to tell the player in big letters ("MISE SPLNĚNA" and so on).
 signal announced(text: String)
+## A story mission was won and `progress` has moved on.
+signal advanced(progress: int)
 
 const START_RADIUS := 2.5
 
@@ -58,6 +60,7 @@ func _on_completed(_id: StringName) -> void:
 	announced.emit("MISE SPLNĚNA")
 	progress += 1
 	_show_start()
+	advanced.emit(progress)
 
 
 func _on_failed(_id: StringName, why: String) -> void:

@@ -152,6 +152,7 @@ func _ready() -> void:
 	add_child(campaign)
 	campaign.setup(missions, player, world, Story.missions(layout))
 	campaign.announced.connect(cutscene.announce)
+	campaign.advanced.connect(func(_progress: int) -> void: autosave())
 	minimap.mission_target = func() -> Variant: return missions.marker_position() if missions.is_running() else campaign.start_position()
 	save_point = SavePoint.build(self, layout.spawn)
 	add_child(save_point)
@@ -165,6 +166,13 @@ func _ready() -> void:
 	camera.sensitivity = settings.mouse_sensitivity
 	pause_menu.setup(settings, settings_path, camera)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+## Saves after a won mission, as the genre does between chapters. Stars are never saved,
+## so being wanted does not block it the way it blocks saving at home.
+func autosave() -> void:
+	if SaveGame.write(save_path, SaveGame.capture(self)) != OK:
+		hud.flash_message("Automatické uložení selhalo")
 
 
 ## Loads the save game, if there is one; true when one was applied.

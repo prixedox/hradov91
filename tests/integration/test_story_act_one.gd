@@ -73,6 +73,7 @@ func test_last_shift_plays_through() -> void:
 	await _finish_talk(main)
 	assert_false(main.missions.is_running())
 	assert_eq(main.campaign.progress, 1, "mission 1 done")
+	assert_eq(SaveGame.read(PATH).get("story"), 1.0, "won missions are saved at once")
 
 
 ## Walks up to `id` and presses E.
