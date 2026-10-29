@@ -7,12 +7,15 @@ const WHEEL_MOUNT_Y := 0.4
 const COM_HEIGHT := 0.15
 const FRICTION_SLIP := 1.2
 const ROLL_INFLUENCE := 0.05
-const GLASS := Color("2a3640")
-const CHROME := Color("a8aaa8")
-const RUBBER := Color("1c1c1c")
-const HEADLIGHT := Color("f2ecd0")
-const TAILLIGHT := Color("9a1c18")
+const GLASS := Color(0.03, 0.045, 0.06, 0.85)
 const WHITE_ROOF := Color("e8e4d8")
+## Greenhouse proportions: the roof is this fraction of the base's width, the screens'
+## pillars stand this far in from the cabin's ends, and the pillars are this wide.
+const TUMBLEHOME := 0.86
+const SCREEN_INSET := 0.08
+const PILLAR := 0.07
+## The front door swings this far open (radians) and back while someone gets in or out.
+const DOOR_OPEN := 1.05
 ## Per kind: how far the nose and tail drop (fraction of body height) and over what
 ## length, and how far the windscreen and rear window rake forward and back, in metres.
 const SHAPES := {
@@ -20,29 +23,6 @@ const SHAPES := {
 	&"hranatka": {nose_drop = 0.22, nose_len = 0.3, tail_drop = 0.12, tail_len = 0.2, screen = 0.5, rear_screen = 0.12},
 	&"dvoutaktka": {nose_drop = 0.35, nose_len = 0.6, tail_drop = 0.3, tail_len = 0.45, screen = 0.4, rear_screen = 0.3},
 }
-const ARCH := Color("121212")
-
-static var _head_glow: StandardMaterial3D
-static var _tail_glow: StandardMaterial3D
-
-
-## Headlight and taillight materials, lit after dark.
-static func head_glow() -> StandardMaterial3D:
-	if _head_glow == null:
-		_head_glow = StandardMaterial3D.new()
-		_head_glow.albedo_color = HEADLIGHT
-		_head_glow.emission = HEADLIGHT
-	NightLights.register(_head_glow, 2.5)
-	return _head_glow
-
-
-static func tail_glow() -> StandardMaterial3D:
-	if _tail_glow == null:
-		_tail_glow = StandardMaterial3D.new()
-		_tail_glow.albedo_color = TAILLIGHT
-		_tail_glow.emission = Color("ff2a1a")
-	NightLights.register(_tail_glow, 1.5)
-	return _tail_glow
 
 
 ## The car for `kind` with paint chosen by `seed`, or null after a CarSpecs error.
@@ -66,10 +46,13 @@ static func build(kind: StringName, seed: int) -> Car:
 	var body: Vector3 = spec.body
 	# Below the wheel mounts so hard cornering slides the car instead of rolling it.
 	car.center_of_mass = Vector3(0, COM_HEIGHT, 0)
-	_add_body(car, spec, seed)
-	_add_details(car, spec)
+	_add_body(car, spec)
+	_add_doors(car)
+	_add_trim(car, seed)
 	_add_wheels(car, spec)
 	_add_smoke(car, spec)
+	CarFx.attach(car)
+	apply_paint(car, _paint(seed))
 	return car
 
 
@@ -79,9 +62,7 @@ static func build_police(seed: int) -> Car:
 	car.name = "Police"
 	car.set_meta("police", true)
 	var body: Vector3 = car.spec.body
-	var paint := TexCache.material(&"police_paint", 0)
-	car.body_mesh.material_override = paint
-	(car.get_node("Cabin") as MeshInstance3D).set_surface_override_material(1, paint)
+	apply_paint(car, TexCache.material(&"police_paint", 0))
 	var top: float = CLEARANCE + body.y + car.spec.cabin.y + 0.06
 	MeshKit.add_box(car, "LightBar", Vector3(1.0, 0.1, 0.22), Vector3(0, top, car.spec.cabin_offset), MeshKit.flat(Color("202224")))
 	for side: float in [-1.0, 1.0]:
@@ -91,38 +72,78 @@ static func build_police(seed: int) -> Car:
 	return car
 
 
-static func _add_body(car: Car, spec: Dictionary, seed: int) -> void:
+## Puts `mat` on every painted part of `car`: body, doors and (bar a white roof) the roof.
+static func apply_paint(car: Car, mat: Material) -> void:
+	car.body_mesh.set_surface_override_material(0, mat)
+	for door in car.doors:
+		door.set_surface_override_material(CarParts.DoorSurface.PAINT, mat)
+	if car.kind != &"dvoutaktka":
+		(car.get_node("Cabin") as MeshInstance3D).set_surface_override_material(1, mat)
+
+
+static func _paint(seed: int) -> StandardMaterial3D:
+	var mat := TexCache.material(&"car_paint", seed)
+	mat.roughness = 0.35
+	mat.metallic_specular = 0.7
+	return mat
+
+
+static var _shared: Dictionary = {}
+
+
+static func _add_body(car: Car, spec: Dictionary) -> void:
 	var body: Vector3 = spec.body
 	var cabin: Vector3 = spec.cabin
-	var shape: Dictionary = SHAPES[car.kind]
-	var paint := TexCache.material(&"car_paint", seed)
-	paint.roughness = 0.35
-	paint.metallic_specular = 0.7
-	car.body_mesh = MeshKit.add_mesh(car, "Body", _body_mesh(body, shape, paint), Vector3(0, CLEARANCE, 0))
+	var kind := car.kind
+	if not _shared.has(kind):
+		var shape: Dictionary = SHAPES[kind]
+		var roof: Material = MeshKit.flat(WHITE_ROOF) if kind == &"dvoutaktka" else null
+		_shared[kind] = {body = _body_mesh(body, shape), cabin = _cabin_mesh(cabin, shape, glass(), roof)}
+	car.body_mesh = MeshKit.add_mesh(car, "Body", _shared[kind].body, Vector3(0, CLEARANCE, 0))
 	var cabin_pos := Vector3(0, CLEARANCE + body.y, spec.cabin_offset)
-	var roof_mat: Material = MeshKit.flat(WHITE_ROOF) if car.kind == &"dvoutaktka" else paint
-	MeshKit.add_mesh(car, "Cabin", _cabin_mesh(cabin, shape, _glass(), roof_mat), cabin_pos)
+	MeshKit.add_mesh(car, "Cabin", _shared[kind].cabin, cabin_pos)
 	# Collision rides higher than the paint so kerbs and the tram bed pass under it.
 	MeshKit.add_box_shape(car, Vector3(body.x, body.y - 0.05, body.z), Vector3(0, CLEARANCE + 0.05, 0))
 	MeshKit.add_box_shape(car, cabin, cabin_pos)
 
 
+## Both front doors, hinged at their front edges so Car.swing_door can open them.
+static func _add_doors(car: Car) -> void:
+	for side: int in [Car.LEFT, Car.RIGHT]:
+		var door := MeshKit.add_mesh(car, "Door%s" % ("Left" if side == Car.LEFT else "Right"), CarParts.door(car.kind, side), CarParts.door_hinge(car.kind, side))
+		car.doors.append(door)
+
+
+static func _add_trim(car: Car, seed: int) -> void:
+	var trim := MeshKit.add_mesh(car, "Trim", CarParts.trim(car.kind), Vector3.ZERO)
+	trim.set_surface_override_material(CarParts.Trim.PLATE, CarParts.plate(seed))
+	CarParts.register_lamps()
+	car.lamps = MeshKit.add_mesh(car, "Lamps", CarParts.lamps(car.kind), Vector3.ZERO)
+	car.lamps.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# Just above the road, which settles about 0.05 m above the car's origin.
+	car.pool = MeshKit.add_mesh(car, "HeadlightPool", CarParts.pool_mesh(), Vector3(0, 0.09, -car.spec.body.z / 2.0 - CarParts.POOL_AHEAD))
+	car.pool.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	car.pool.visible = false
+
+
 static var _glass_mat: StandardMaterial3D
 
 
-## Dark, glossy glass that picks up the sky.
-static func _glass() -> StandardMaterial3D:
+## Dark, glossy tinted glass that picks up the sky and shows who is inside.
+static func glass() -> StandardMaterial3D:
 	if _glass_mat == null:
 		_glass_mat = StandardMaterial3D.new()
 		_glass_mat.albedo_color = GLASS
-		_glass_mat.roughness = 0.08
-		_glass_mat.metallic = 0.5
+		_glass_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_glass_mat.roughness = 0.1
+		_glass_mat.metallic = 0.3
 	return _glass_mat
 
 
 ## The lower body, lofted through cross-sections from nose to tail. Each section is
 ## an octagon: tucked-in sills, straight flanks, bevelled shoulders. Local y = 0 is the sill.
-static func _body_mesh(body: Vector3, shape: Dictionary, paint: Material) -> ArrayMesh:
+## Its one surface has no material: each car paints it with apply_paint.
+static func _body_mesh(body: Vector3, shape: Dictionary) -> ArrayMesh:
 	var half_l := body.z / 2.0
 	# [z, width fraction, top height fraction]
 	var stations := [
@@ -144,25 +165,23 @@ static func _body_mesh(body: Vector3, shape: Dictionary, paint: Material) -> Arr
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_smooth_group(-1)
-	_loft(st, sections, body, func(_span: int, _edge: int) -> bool: return false, st)
+	_loft(st, sections, body, func(_span: int, _edge: int) -> SurfaceTool: return st)
 	st.generate_normals()
-	var mesh := st.commit()
-	mesh.surface_set_material(0, paint)
-	return mesh
+	return st.commit()
 
 
 ## The greenhouse on the body's top, centred on its own origin: raked glass screens
-## and side windows, with the roof and the pillars between the windows in `roof`.
-static func _cabin_mesh(cabin: Vector3, shape: Dictionary, glass: Material, roof: Material) -> ArrayMesh:
+## and side windows, with the roof and the pillars between the windows in `roof` (null:
+## painted per car). The front side windows are left open: they ride on the doors.
+static func _cabin_mesh(cabin: Vector3, shape: Dictionary, glass_mat: Material, roof: Material) -> ArrayMesh:
 	var half_l := cabin.z / 2.0
 	var bw := cabin.x / 2.0
-	var tw := bw * 0.86
-	var pillar := 0.07
+	var tw := bw * TUMBLEHOME
 	var sections: Array = []
 	for st: Array in [
-		[-half_l - shape.screen, 0.02, 0.98], [-half_l + 0.08, cabin.y, 1.0], [-half_l + 0.08 + pillar, cabin.y, 1.0],
-		[-pillar, cabin.y, 1.0], [pillar, cabin.y, 1.0],
-		[half_l - 0.08 - pillar * 2.0, cabin.y, 1.0], [half_l - 0.08, cabin.y, 1.0], [half_l + shape.rear_screen, 0.02, 0.98],
+		[-half_l - shape.screen, 0.02, 0.98], [-half_l + SCREEN_INSET, cabin.y, 1.0], [-half_l + SCREEN_INSET + PILLAR, cabin.y, 1.0],
+		[-PILLAR, cabin.y, 1.0], [PILLAR, cabin.y, 1.0],
+		[half_l - SCREEN_INSET - PILLAR * 2.0, cabin.y, 1.0], [half_l - SCREEN_INSET, cabin.y, 1.0], [half_l + shape.rear_screen, 0.02, 0.98],
 	]:
 		var h: float = st[1]
 		var k: float = st[2]
@@ -177,25 +196,27 @@ static func _cabin_mesh(cabin: Vector3, shape: Dictionary, glass: Material, roof
 	roof_st.set_smooth_group(-1)
 	# Edge 0 runs along the top; edges 1 and 3 are the flanks. Spans 0 and `last` are the
 	# screens, 2 and 4 the side windows; the flanks of every other span are pillars.
-	var painted := func(span: int, edge: int) -> bool:
+	var target := func(span: int, edge: int) -> SurfaceTool:
 		if edge == 0:
-			return span != 0 and span != last
-		return not span in [2, 4]
-	_loft(glass_st, sections, cabin, painted, roof_st)
+			return glass_st if span == 0 or span == last else roof_st
+		if span == 2:
+			return null
+		return glass_st if span == 4 else roof_st
+	_loft(glass_st, sections, cabin, target)
 	glass_st.generate_normals()
 	roof_st.generate_normals()
 	var mesh := glass_st.commit()
-	mesh.surface_set_material(0, glass)
+	mesh.surface_set_material(0, glass_mat)
 	roof_st.commit(mesh)
 	mesh.surface_set_material(1, roof)
 	return mesh
 
 
 ## Joins consecutive cross-sections (front to back, each a clockwise-from-the-front
-## polygon at its z) and caps both ends. Faces where `to_other(span, edge)` is true go
-## to `other`; span i joins sections i and i + 1.
+## polygon at its z) and caps both ends into `caps`. Each face goes to
+## `target_for(span, edge)`, or nowhere when that returns null; span i joins sections i and i + 1.
 ## UVs run along the length and down from the top, so the paint's dirty band sits low.
-static func _loft(st: SurfaceTool, sections: Array, size: Vector3, to_other: Callable, other: SurfaceTool) -> void:
+static func _loft(caps: SurfaceTool, sections: Array, size: Vector3, target_for: Callable) -> void:
 	var uv := func(p: Vector3) -> Vector2: return Vector2(p.z / size.z + 0.5, 1.0 - p.y / size.y)
 	var tri := func(target: SurfaceTool, a: Vector3, b: Vector3, c: Vector3) -> void:
 		for p: Vector3 in [a, b, c]:
@@ -208,12 +229,14 @@ static func _loft(st: SurfaceTool, sections: Array, size: Vector3, to_other: Cal
 		var pa: Array = sections[i][1]
 		var pb: Array = sections[i + 1][1]
 		for e in pa.size():
+			var target: SurfaceTool = target_for.call(i, e)
+			if target == null:
+				continue
 			var n := (e + 1) % pa.size()
 			var a0 := Vector3(pa[e].x, pa[e].y, za)
 			var a1 := Vector3(pa[n].x, pa[n].y, za)
 			var b0 := Vector3(pb[e].x, pb[e].y, zb)
 			var b1 := Vector3(pb[n].x, pb[n].y, zb)
-			var target: SurfaceTool = other if to_other.call(i, e) else st
 			tri.call(target, a0, b1, b0)
 			tri.call(target, a0, a1, b1)
 	for end: int in [0, sections.size() - 1]:
@@ -224,54 +247,16 @@ static func _loft(st: SurfaceTool, sections: Array, size: Vector3, to_other: Cal
 			var b := Vector3(poly[k].x, poly[k].y, z)
 			var c := Vector3(poly[k + 1].x, poly[k + 1].y, z)
 			if end == 0:
-				tri.call(st, a, c, b)
+				tri.call(caps, a, c, b)
 			else:
-				tri.call(st, a, b, c)
-
-
-static func _add_details(car: Car, spec: Dictionary) -> void:
-	var body: Vector3 = spec.body
-	var front := -body.z / 2.0
-	var rear := body.z / 2.0
-	var y := CLEARANCE + 0.15
-	MeshKit.add_box(car, "FrontBumper", Vector3(body.x + 0.04, 0.12, 0.1), Vector3(0, y, front - 0.03), MeshKit.flat(CHROME))
-	MeshKit.add_box(car, "RearBumper", Vector3(body.x + 0.04, 0.12, 0.1), Vector3(0, y, rear + 0.03), MeshKit.flat(CHROME))
-	var lamp := Vector3(0.3, 0.16, 0.04) if car.kind == &"hranatka" else Vector3(0.22, 0.14, 0.04)
-	for side: float in [-1.0, 1.0]:
-		var x := side * (body.x / 2.0 - 0.25)
-		MeshKit.add_box(car, "Headlight", lamp, Vector3(x, CLEARANCE + body.y - 0.32, front - 0.02), head_glow())
-		MeshKit.add_box(car, "Taillight", Vector3(0.24, 0.1, 0.04), Vector3(x, CLEARANCE + body.y - 0.28, rear + 0.02), tail_glow())
-	if car.kind == &"hranatka":
-		MeshKit.add_box(car, "Grille", Vector3(body.x - 0.8, 0.14, 0.04), Vector3(0, CLEARANCE + body.y - 0.32, front - 0.02), MeshKit.flat(RUBBER))
-	if car.kind == &"lidovka":
-		# Engine louvres on the rear deck.
-		for i in 4:
-			MeshKit.add_box(car, "Louvre%d" % i, Vector3(body.x - 0.5, 0.02, 0.06), Vector3(0, CLEARANCE + body.y, rear - 0.25 - i * 0.14), MeshKit.flat(RUBBER))
+				tri.call(caps, a, b, c)
 
 
 static func _add_wheels(car: Car, spec: Dictionary) -> void:
-	var tyre := CylinderMesh.new()
-	tyre.top_radius = 0.3
-	tyre.bottom_radius = 0.3
-	tyre.height = 0.2
-	tyre.radial_segments = 16
-	tyre.rings = 1
-	tyre.material = MeshKit.flat(RUBBER)
-	var hubcap := CylinderMesh.new()
-	hubcap.top_radius = 0.17
-	hubcap.bottom_radius = 0.19
-	hubcap.height = 0.02
-	hubcap.radial_segments = 12
-	hubcap.rings = 1
-	hubcap.material = MeshKit.flat(CHROME)
-	var arch := CylinderMesh.new()
-	arch.top_radius = 0.38
-	arch.bottom_radius = 0.38
-	arch.height = 0.01
-	arch.radial_segments = 16
-	arch.rings = 1
-	arch.material = MeshKit.flat(ARCH)
 	var rear_drive: bool = spec.drive == &"rear"
+	var mesh := CarParts.wheel(car.kind)
+	# Pushes the tyre's outer wall just proud of the flank; physics keeps the spec's track.
+	var proud: float = spec.body.x / 2.0 + CarParts.WHEEL_PROUD - (spec.track / 2.0 + CarParts.TYRE_WIDTH / 2.0)
 	for z_sign: float in [-1.0, 1.0]:
 		for x_sign: float in [-1.0, 1.0]:
 			var front := z_sign < 0.0
@@ -280,7 +265,7 @@ static func _add_wheels(car: Car, spec: Dictionary) -> void:
 			w.position = Vector3(x_sign * spec.track / 2.0, WHEEL_MOUNT_Y, z_sign * spec.wheelbase / 2.0)
 			w.use_as_steering = front
 			w.use_as_traction = front != rear_drive
-			w.wheel_radius = 0.3
+			w.wheel_radius = CarParts.TYRE_RADIUS
 			w.wheel_rest_length = 0.15
 			w.suspension_travel = 0.2
 			w.suspension_stiffness = 40.0
@@ -290,25 +275,42 @@ static func _add_wheels(car: Car, spec: Dictionary) -> void:
 			w.wheel_friction_slip = FRICTION_SLIP
 			w.wheel_roll_influence = ROLL_INFLUENCE
 			var mi := MeshInstance3D.new()
-			mi.name = "Tyre"
-			mi.mesh = tyre
-			mi.rotation.z = PI / 2.0
+			mi.name = "Wheel"
+			mi.mesh = mesh
+			mi.position.x = x_sign * proud
+			# The mesh's outer face is +X; turn it round on the left.
+			mi.rotation.y = PI if x_sign < 0.0 else 0.0
 			w.add_child(mi)
-			var cap := MeshInstance3D.new()
-			cap.name = "Hubcap"
-			cap.mesh = hubcap
-			cap.rotation.z = -x_sign * PI / 2.0
-			cap.position.x = x_sign * 0.1
-			w.add_child(cap)
-			# The shadowed wheel well, painted on the flank just outside the paint.
-			var well := MeshInstance3D.new()
-			well.name = "Arch"
-			well.mesh = arch
-			well.rotation.z = PI / 2.0
-			well.position = Vector3(x_sign * (spec.body.x / 2.0 + 0.004), WHEEL_MOUNT_Y - 0.08, w.position.z)
-			car.add_child(well)
 			car.add_child(w)
 			car.wheels.append(w)
+
+
+static var _puff: QuadMesh
+
+
+## The soft round sprite every smoke and exhaust particle is drawn with, shared by all cars.
+static func puff_mesh() -> QuadMesh:
+	if _puff == null:
+		var falloff := Gradient.new()
+		falloff.set_color(0, Color.WHITE)
+		falloff.set_color(1, Color(1, 1, 1, 0))
+		var tex := GradientTexture2D.new()
+		tex.gradient = falloff
+		tex.fill = GradientTexture2D.FILL_RADIAL
+		tex.fill_from = Vector2(0.5, 0.5)
+		tex.fill_to = Vector2(0.5, 0.0)
+		tex.width = 32
+		tex.height = 32
+		var mat := StandardMaterial3D.new()
+		mat.albedo_texture = tex
+		mat.vertex_color_use_as_albedo = true
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		mat.roughness = 1.0
+		_puff = QuadMesh.new()
+		_puff.size = Vector2(0.5, 0.5)
+		_puff.material = mat
+	return _puff
 
 
 static func _add_smoke(car: Car, spec: Dictionary) -> void:
@@ -330,16 +332,7 @@ static func _add_smoke(car: Car, spec: Dictionary) -> void:
 	fade.set_color(0, Color(1, 1, 1, 0.7))
 	fade.set_color(1, Color(1, 1, 1, 0.0))
 	smoke.color_ramp = fade
-	var puff := SphereMesh.new()
-	puff.radius = 0.25
-	puff.height = 0.5
-	puff.radial_segments = 6
-	puff.rings = 3
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	puff.material = mat
-	smoke.mesh = puff
+	smoke.mesh = puff_mesh()
 	var engine_z: float = body.z / 2.0 - 0.6 if spec.drive == &"rear" else -body.z / 2.0 + 0.6
 	smoke.position = Vector3(0, CLEARANCE + body.y + 0.1, engine_z)
 	car.add_child(smoke)

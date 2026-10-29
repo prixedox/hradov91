@@ -57,6 +57,7 @@ func _ready() -> void:
 	add_child(day_cycle)
 	day_cycle.setup(clock, env.environment, sun)
 	add_child(world)
+	world.add_child(SkidMarks.new())
 	camera = FollowCamera.new()
 	add_child(camera)
 	streamer = WorldStreamer.new()

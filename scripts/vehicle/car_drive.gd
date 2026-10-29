@@ -1,6 +1,6 @@
 class_name CarDrive
 extends RefCounted
-## Driver input + current speed -> engine force, brakes and steering.
+## Driver input + current speed -> engine force, brakes, steering and which rear lamps show.
 ## Arcade rules: one pedal brakes then reverses, steering tightens with speed.
 
 const FOOT_BRAKE := 25.0
@@ -38,4 +38,8 @@ static func command(spec: Dictionary, throttle: float, brake_input: float, steer
 		front_brake = foot,
 		rear_brake = HAND_BRAKE if handbrake else foot,
 		steering = move_toward(current_steer, target, STEER_RATE * dt),
+		# Held at a standstill the handbrake stands in for a foot on the brake.
+		brake_lamps = foot > 0.0 or (handbrake and absf(forward_speed) < CREEP_SPEED),
+		# The pedal means reverse once the car is not rolling forward, even at the speed cap.
+		reverse_lamps = brake_input > 0.0 and forward_speed <= CREEP_SPEED,
 	}
