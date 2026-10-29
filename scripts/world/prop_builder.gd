@@ -16,7 +16,12 @@ const CONE_ENERGY := 0.06
 ## Street furniture fades out here; trees, kiosks and tram stops shape the skyline for longer.
 const SMALL_PROP_RANGE := 120.0
 const LARGE_PROP_RANGE := 300.0
-const LARGE_PROPS: Array[StringName] = [&"tree", &"kiosk", &"tram_stop"]
+const LARGE_PROPS: Array[StringName] = [&"tree", &"kiosk", &"tram_stop", &"catenary_pole"]
+## Tram overhead line: poles this far apart, each carrying the span to the next one
+## along its local +X; the arm reaches CATENARY_REACH along -Z to over the track.
+const CATENARY_SPACING := 30.0
+const CATENARY_REACH := 4.0
+const CONTACT_HEIGHT := 5.8
 ## Road signs a sign prop's seed picks between, by `seed % SIGNS.size()`.
 const SIGNS: Array[StringName] = [&"give_way", &"main_road", &"stop"]
 const SIGN_RED := Color("b02a24")
@@ -103,6 +108,7 @@ static func build(prop: Dictionary) -> StaticBody3D:
 		&"poster_column": _poster_column(body)
 		&"bike_rack": _bike_rack(body)
 		&"sign": _sign(body, SIGNS[_look(prop)])
+		&"catenary_pole": _catenary_pole(body, _look(prop) == 0)
 		_:
 			push_error("PropBuilder.build: unknown prop kind '%s' in %s" % [prop.kind, prop])
 	if prop.kind != &"tree":
@@ -121,6 +127,8 @@ static func _look(prop: Dictionary) -> int:
 		&"climbing_frame": return prop.seed % PAINTS.size()
 		&"kiosk": return posmod(prop.seed, BuildingBuilder.TEXTURE_VARIANTS)
 		&"sign": return posmod(prop.seed, SIGNS.size())
+		# Seed 1 is the last pole of a line, with no span onwards.
+		&"catenary_pole": return posmod(prop.seed, 2)
 	return 0
 
 
@@ -482,3 +490,38 @@ static func _plate(body: StaticBody3D, name: String, outline: PackedVector2Array
 	var mesh := st.commit()
 	mesh.surface_set_material(0, mat)
 	MeshKit.add_mesh(body, name, mesh, centre)
+
+
+## A steel tram pole with its bracket arm, and the overhead line to the next pole: a taut
+## contact wire under a sagging messenger wire, hung from it by droppers.
+static func _catenary_pole(body: StaticBody3D, with_span: bool) -> void:
+	var steel := MeshKit.flat(Color("5a6064"))
+	var wire := MeshKit.flat(Color("2a2a2a"))
+	_cylinder(body, "Pole", 7.4, 0.12, Vector3.ZERO, steel, true)
+	MeshKit.add_box(body, "Arm", Vector3(0.08, 0.08, CATENARY_REACH + 0.3), Vector3(0, 6.9, -CATENARY_REACH / 2.0), steel)
+	MeshKit.add_box(body, "Stay", Vector3(0.05, 0.05, CATENARY_REACH), Vector3(0, CONTACT_HEIGHT + 0.25, -CATENARY_REACH / 2.0), steel)
+	if not with_span:
+		return
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var z := -CATENARY_REACH
+	var top := GroundBuilder.TRAM_BED.y
+	MeshKit.box_into(st, Vector3(CATENARY_SPACING, 0.025, 0.025), Vector3(CATENARY_SPACING / 2.0, top + CONTACT_HEIGHT, z))
+	var pieces := 6
+	for i in pieces:
+		var a := messenger_height(float(i) / pieces)
+		var b := messenger_height(float(i + 1) / pieces)
+		var x := CATENARY_SPACING * (i + 0.5) / pieces
+		var piece := MeshKit.add_box(body, "Messenger", Vector3(CATENARY_SPACING / pieces + 0.05, 0.025, 0.025), Vector3(x, top + (a + b) / 2.0, z), wire)
+		piece.rotation.z = atan2(b - a, CATENARY_SPACING / pieces)
+		if i > 0:
+			MeshKit.box_into(st, Vector3(0.015, a - CONTACT_HEIGHT, 0.015), Vector3(CATENARY_SPACING * i / pieces, top + CONTACT_HEIGHT, z))
+	var mesh := st.commit()
+	mesh.surface_set_material(0, wire)
+	MeshKit.add_mesh(body, "Contact", mesh, Vector3.ZERO)
+
+
+## Height of the messenger wire above the rails at `t` (0 to 1) along a span: a parabola
+## from the arms down to its lowest point mid-span.
+static func messenger_height(t: float) -> float:
+	return CONTACT_HEIGHT + 0.9 - 0.5 * 4.0 * t * (1.0 - t)

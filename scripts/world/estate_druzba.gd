@@ -69,6 +69,7 @@ static func build() -> EstateLayout:
 	_add_lamps(l)
 	_add_trees(l)
 	_add_street_furniture(l)
+	_add_catenary(l)
 	_add_decals(l)
 	return l
 
@@ -163,6 +164,17 @@ static func _add_street_furniture(l: EstateLayout) -> void:
 		var right := Vector2(-d.y, d.x)
 		var pos: Vector2 = approach[0] - d * (approach[3] / 2.0 + 4.0) + right * (approach[2] / 2.0 + GroundBuilder.PAVEMENT_WIDTH + 0.6)
 		_place(l, &"sign", pos, atan2(-d.x, -d.y), 0.3, approach[4])
+
+
+## Poles south of the tram track, each spanning its overhead line to the next.
+static func _add_catenary(l: EstateLayout) -> void:
+	var from: Vector2 = l.tram_track.from
+	var to: Vector2 = l.tram_track.to
+	var x := from.x + 5.0
+	while x + PropBuilder.CATENARY_SPACING <= to.x:
+		l.props.append({kind = &"catenary_pole", pos = Vector2(x, from.y + PropBuilder.CATENARY_REACH), rot = 0.0, seed = 0})
+		x += PropBuilder.CATENARY_SPACING
+	l.props.append({kind = &"catenary_pole", pos = Vector2(x, from.y + PropBuilder.CATENARY_REACH), rot = 0.0, seed = 1})
 
 
 ## Adds a prop of `kind` at `pos` when that spot is clear of buildings, roads, parking,

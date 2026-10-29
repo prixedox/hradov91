@@ -428,7 +428,7 @@ static func _ground_decals(rng: RandomNumberGenerator) -> Image:
 			at += dir
 			if at.x < 3 or at.y < 131 or at.x > 124 or at.y > 252:
 				break
-			img.fill_rect(Rect2i(Vector2i(at), Vector2i(width, width)), Color(crack, 0.95))
+			img.fill_rect(Rect2i(Vector2i(at), Vector2i(width, width)), Color(crack, 0.75))
 	var patch := Color("2c2c2e")
 	var seam := Color("141416")
 	for y in 128:
