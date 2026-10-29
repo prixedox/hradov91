@@ -5,6 +5,8 @@ extends RefCounted
 var spec: Dictionary
 var ammo_in_mag := 0
 var reserve := 0
+## Extra spread in degrees built up by a burst of automatic fire.
+var climb := 0.0
 
 var _cooldown_s := 0.0
 var _reload_s := 0.0
@@ -16,6 +18,11 @@ func _init(weapon: Dictionary) -> void:
 
 func uses_ammo() -> bool:
 	return spec.kind == &"hitscan"
+
+
+## Keeps firing while the trigger is held; other guns fire once per pull.
+func is_automatic() -> bool:
+	return spec.get("auto", false)
 
 
 func is_reloading() -> bool:
@@ -36,6 +43,7 @@ func fire() -> bool:
 	_cooldown_s = spec.cooldown
 	if uses_ammo():
 		ammo_in_mag -= 1
+	climb = minf(climb + spec.get("climb", 0.0), spec.get("climb_max", 0.0))
 	return true
 
 
@@ -58,6 +66,9 @@ func add_ammo(rounds: int) -> void:
 
 
 func tick(dt: float) -> void:
+	# The muzzle settles only between shots, so a held trigger keeps climbing.
+	if _cooldown_s <= 0.0:
+		climb = maxf(climb - spec.get("climb_recover", 0.0) * dt, 0.0)
 	_cooldown_s = maxf(_cooldown_s - dt, 0.0)
 	if is_reloading():
 		_reload_s -= dt

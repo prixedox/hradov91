@@ -2,7 +2,7 @@ class_name WeaponSpecs
 extends RefCounted
 ## The player's weapons. Fictional names, no real manufacturer marks.
 
-const ORDER: Array[StringName] = [&"fists", &"bat", &"pistol"]
+const ORDER: Array[StringName] = [&"fists", &"bat", &"pistol", &"shotgun", &"vosa"]
 const MELEE_KEYS: Array[String] = ["name", "kind", "damage", "cooldown", "reach"]
 const HITSCAN_KEYS: Array[String] = ["name", "kind", "damage", "cooldown", "mag", "reload", "range", "spread_move", "spread_aim"]
 
@@ -12,8 +12,33 @@ const _SPECS := {
 	&"pistol": {
 		name = "Pistole P91", kind = &"hitscan", damage = 25.0, cooldown = 0.25, mag = 12,
 		reload = 1.6, range = 80.0, spread_move = 1.5, spread_aim = 0.4,
+		pickup_ammo = 12, kick = 0.2,
+		enemy = {damage = 7.0, every = 1.4, hit_chance = 0.35, burst = 1, keep = 9.0, range = 24.0},
+	},
+	# Damage is per pellet; spread is the pellet cone, not the aim.
+	&"shotgun": {
+		name = "Upilovaná brokovnice", kind = &"hitscan", damage = 14.0, cooldown = 0.3, mag = 2,
+		reload = 2.4, range = 30.0, spread_move = 6.0, spread_aim = 4.5,
+		pellets = 8, falloff_from = 4.0, falloff_to = 22.0, knock_down = 6.0,
+		pickup_ammo = 8, kick = 0.65, two_handed = true,
+		enemy = {damage = 30.0, every = 1.9, hit_chance = 0.6, burst = 1, keep = 5.0, range = 14.0},
+	},
+	&"vosa": {
+		name = "Vosa", kind = &"hitscan", damage = 9.0, cooldown = 0.07, mag = 20,
+		reload = 1.4, range = 50.0, spread_move = 3.0, spread_aim = 1.0,
+		auto = true, climb = 0.5, climb_max = 6.0, climb_recover = 10.0,
+		pickup_ammo = 40, kick = 0.1,
+		enemy = {damage = 5.0, every = 1.6, hit_chance = 0.3, burst = 5, keep = 8.0, range = 22.0},
 	},
 }
+
+
+## Share of a pellet's (or round's) damage left after `distance` metres: all of it up
+## to `falloff_from`, then down in a straight line to a fifth at `falloff_to`.
+static func falloff(spec: Dictionary, distance: float) -> float:
+	if not spec.has("falloff_from"):
+		return 1.0
+	return lerpf(1.0, 0.2, clampf(inverse_lerp(spec.falloff_from, spec.falloff_to, distance), 0.0, 1.0))
 
 
 ## A copy of the spec, or {} after a push_error for an unknown id.
@@ -21,7 +46,7 @@ static func get_spec(id: StringName) -> Dictionary:
 	if not _SPECS.has(id):
 		push_error("WeaponSpecs.get_spec: unknown weapon '%s', expected one of %s" % [id, ORDER])
 		return {}
-	var spec: Dictionary = _SPECS[id].duplicate()
+	var spec: Dictionary = _SPECS[id].duplicate(true)
 	spec.id = id
 	return spec
 
@@ -35,4 +60,8 @@ static func validate(spec: Dictionary) -> String:
 			return "weapon %s is missing '%s'" % [spec.get("name", "?"), key]
 	if spec.damage <= 0.0 or spec.cooldown <= 0.0:
 		return "weapon %s needs positive damage and cooldown" % spec.name
+	if spec.has("enemy"):
+		for key: String in ["damage", "every", "hit_chance", "burst", "keep", "range"]:
+			if not spec.enemy.has(key):
+				return "weapon %s's enemy use is missing '%s'" % [spec.name, key]
 	return ""
