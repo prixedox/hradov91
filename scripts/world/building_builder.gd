@@ -37,11 +37,14 @@ static func block(spec: Dictionary) -> StaticBody3D:
 	var concrete := Vector2(0.25, 0.25)
 	_add_parapet(body, size)
 	_add_plinth(body, size)
-	_add_balconies(body, size, along_x, spec.seed)
+	var balconies := balcony_transforms(size, along_x, spec.seed)
+	_add_balconies(body, balconies, spec.seed)
 	var motor_offset := Vector3(-size.x / 4.0, height + 0.5, 0) if along_x else Vector3(0, height + 0.5, -size.z / 4.0)
 	_add_box(body, "LiftMotor", Vector3(4, 2.5, 4), motor_offset, &"concrete", concrete)
 	_add_entrances(body, size, along_x, spec.entrances)
+	FacadeLife.add_to_block(body, size, along_x, spec.seed, balconies)
 	MeshKit.show_within(body, DETAIL_RANGE)
+	MeshKit.show_within(body.get_node("Life"), FacadeLife.RANGE)
 	return body
 
 
@@ -207,8 +210,7 @@ static func _add_plinth(body: Node3D, size: Vector3) -> void:
 
 ## One shared balcony mesh drawn as a MultiMesh on `balcony_transforms`:
 ## building hundreds of boxes per block in GDScript hitched streaming.
-static func _add_balconies(body: Node3D, size: Vector3, along_x: bool, seed: int) -> void:
-	var transforms := balcony_transforms(size, along_x, seed)
+static func _add_balconies(body: Node3D, transforms: Array[Transform3D], seed: int) -> void:
 	var mm := MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
 	mm.mesh = _balcony(seed % BALCONY_PAINTS.size())
@@ -288,6 +290,13 @@ static func _add_entrances(body: Node3D, size: Vector3, along_x: bool, count: in
 		var door := Vector3(1.6, 2.2, 0.1) if along_x else Vector3(0.1, 2.2, 1.6)
 		_add_box(body, "Canopy%d" % i, canopy, face + out + Vector3(0, 2.6, 0), &"concrete", Vector2(0.25, 0.25))
 		_add_flat_box(body, "Door%d" % i, door, face + out * 0.1, DOOR_COLOR)
+		# House notice board beside the door, and the bulb that lights the step at night.
+		var beside := Vector3(1.5, 0, 0) if along_x else Vector3(0, 0, -1.5)
+		var frame := Vector3(0.95, 1.15, 0.05) if along_x else Vector3(0.05, 1.15, 0.95)
+		var board := Vector3(0.8, 1.0, 0.05) if along_x else Vector3(0.05, 1.0, 0.8)
+		_add_flat_box(body, "BoardFrame%d" % i, frame, face + beside + out * 0.04 + Vector3(0, 1.05, 0), Color("6a6e70"))
+		_add_flat_box(body, "Board%d" % i, board, face + beside + out * 0.07 + Vector3(0, 1.12, 0), Color("c8c0a0"))
+		MeshKit.add_box(body, "DoorLight%d" % i, Vector3(0.3, 0.08, 0.3), face + out * 0.6 + Vector3(0, 2.52, 0), PropBuilder.lamp_glow())
 
 
 static func _add_sign(body: Node3D, seed: int, pos: Vector3) -> void:

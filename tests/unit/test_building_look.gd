@@ -86,3 +86,34 @@ func test_small_buildings_reuse_textures_across_districts() -> void:
 		if district == 0:
 			before = TexCache.generated_count()
 	assert_eq(TexCache.generated_count(), before, "later districts paint nothing new")
+
+
+func test_aerials_stand_on_the_roof_clear_of_the_lift_room() -> void:
+	var size := _size(BLOCK)
+	var aerials := FacadeLife.aerial_transforms(size, true, BLOCK.seed)
+	assert_gt(aerials.size(), 10, "an aerial for most flats' stairwells")
+	for t in aerials:
+		assert_almost_eq(t.origin.y, size.y, 0.001, "on the roof slab")
+		assert_lt(absf(t.origin.x), size.x / 2.0 - 1.0, "inside the parapet")
+		assert_lt(absf(t.origin.z), size.z / 2.0 - 1.0, "inside the parapet")
+		assert_gt(absf(t.origin.x + size.x / 4.0), 3.0, "clear of the lift motor room")
+	assert_eq(aerials, FacadeLife.aerial_transforms(size, true, BLOCK.seed), "same block, same aerials")
+
+
+func test_tenants_dress_a_share_of_the_balconies() -> void:
+	var balconies := BuildingBuilder.balcony_transforms(_size(BLOCK), true, BLOCK.seed)
+	var laundry := FacadeLife.pick(balconies, FacadeLife.LAUNDRY_SHARE, BLOCK.seed, 1)
+	assert_between(float(laundry.size()) / balconies.size(), FacadeLife.LAUNDRY_SHARE * 0.5, FacadeLife.LAUNDRY_SHARE * 2.0, "some balconies, not all")
+	assert_ne(laundry, FacadeLife.pick(balconies, FacadeLife.LAUNDRY_SHARE, BLOCK.seed + 1, 1), "another block hangs washing elsewhere")
+	assert_ne(laundry, FacadeLife.pick(balconies, FacadeLife.LAUNDRY_SHARE, BLOCK.seed, 2), "flowers are not just where the washing is")
+
+
+func test_block_life_is_multimeshes_that_fade_early() -> void:
+	var life := _block(BLOCK).get_node("Life")
+	for name: String in ["Aerials", "Dishes", "Flowers"]:
+		var mmi: MultiMeshInstance3D = life.get_node(name)
+		assert_gt(mmi.multimesh.instance_count, 0, name)
+		assert_eq(mmi.visibility_range_end, FacadeLife.RANGE, name)
+	assert_lt(FacadeLife.RANGE, BuildingBuilder.DETAIL_RANGE, "gone before the impostor takes over")
+	var cloth: MultiMeshInstance3D = life.get_node("Laundry0")
+	assert_same(cloth.multimesh.mesh.surface_get_material(0), Wind.cloth_material(), "washing sways in the wind")
