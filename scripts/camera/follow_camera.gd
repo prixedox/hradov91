@@ -16,6 +16,15 @@ const ALIGN_IDLE_S := 1.5
 const ALIGN_MIN_SPEED := 3.0
 const ALIGN_RATE := 2.5
 
+## Speed widens the view, as in the genre: full extra FOV at FAST_SPEED and above.
+const SLOW_SPEED := 8.0
+const FAST_SPEED := 30.0
+const SPEED_FOV_DEG := 12.0
+const FOV_RATE := 3.0
+## Shake: trauma decays per second; the offset grows with its square so small knocks stay small.
+const SHAKE_DECAY := 2.5
+const SHAKE_METRES := 0.18
+
 ## Over-the-shoulder framing while aiming.
 const AIM_HEIGHT := 1.55
 const AIM_ARM := 2.2
@@ -44,6 +53,8 @@ var _arm: SpringArm3D
 var _target: Node3D
 var _idle_s := 0.0
 var _last_target_pos := Vector3.ZERO
+var _trauma := 0.0
+var _shake_time := 0.0
 
 
 func _init() -> void:
@@ -94,6 +105,16 @@ func set_profile(height: float, arm_length: float) -> void:
 	_arm.spring_length = arm_length
 
 
+## Knocks the view: 0.2 for a pistol shot, 1.0 for a crash. Adds up to a cap of 1.
+func shake(amount: float) -> void:
+	_trauma = minf(_trauma + amount, 1.0)
+
+
+## The field of view for a target moving at `speed` m/s.
+static func fov_for_speed(speed: float) -> float:
+	return FOV_DEG + SPEED_FOV_DEG * clampf((speed - SLOW_SPEED) / (FAST_SPEED - SLOW_SPEED), 0.0, 1.0)
+
+
 ## Mouse motion in pixels: right turns right, down looks down.
 func look(relative: Vector2) -> void:
 	_idle_s = 0.0
@@ -113,7 +134,18 @@ func _physics_process(delta: float) -> void:
 	global_position = global_position.lerp(goal, 1.0 - exp(-FOLLOW_RATE * delta))
 	var speed := (_target.global_position - _last_target_pos).length() / delta
 	_last_target_pos = _target.global_position
+	camera.fov = lerpf(camera.fov, fov_for_speed(speed), 1.0 - exp(-FOV_RATE * delta))
+	_shake(delta)
 	_idle_s += delta
 	if auto_align and _idle_s >= ALIGN_IDLE_S and speed > ALIGN_MIN_SPEED:
 		var behind := _target.global_rotation.y
 		yaw += clampf(angle_difference(yaw, behind), -ALIGN_RATE * delta, ALIGN_RATE * delta)
+
+
+func _shake(delta: float) -> void:
+	_trauma = maxf(_trauma - SHAKE_DECAY * delta, 0.0)
+	_shake_time += delta
+	var k := _trauma * _trauma * SHAKE_METRES
+	# Two detuned sines per axis wobble irregularly without a noise texture.
+	camera.h_offset = k * (sin(_shake_time * 37.0) + 0.5 * sin(_shake_time * 61.0))
+	camera.v_offset = k * (sin(_shake_time * 43.0 + 1.3) + 0.5 * sin(_shake_time * 71.0))

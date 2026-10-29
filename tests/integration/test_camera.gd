@@ -58,3 +58,19 @@ func test_move_relative_to_camera() -> void:
 	var forward := -_cam.camera.global_basis.z * Vector3(1, 0, 1)
 	assert_gt(moved.normalized().dot(forward.normalized()), 0.95)
 	assert_gt(moved.length(), 3.0)
+
+
+func test_speed_widens_the_view() -> void:
+	assert_eq(FollowCamera.fov_for_speed(0.0), FollowCamera.FOV_DEG, "walking keeps the normal view")
+	assert_almost_eq(FollowCamera.fov_for_speed(60.0), FollowCamera.FOV_DEG + FollowCamera.SPEED_FOV_DEG, 0.001)
+	assert_between(FollowCamera.fov_for_speed(19.0), FollowCamera.FOV_DEG, FollowCamera.FOV_DEG + FollowCamera.SPEED_FOV_DEG)
+
+
+func test_shake_kicks_then_settles() -> void:
+	_cam.shake(1.0)
+	await wait_physics_frames(2)
+	var kicked := absf(_cam.camera.h_offset) + absf(_cam.camera.v_offset)
+	await wait_seconds(1.0 / FollowCamera.SHAKE_DECAY + 0.2)
+	assert_gt(kicked, 0.01)
+	assert_eq(_cam.camera.h_offset, 0.0)
+	assert_eq(_cam.camera.v_offset, 0.0)

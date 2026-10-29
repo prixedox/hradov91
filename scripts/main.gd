@@ -9,6 +9,8 @@ const SUN_ELEVATION_DEG := 35.0
 const SUN_AZIMUTH_DEG := 40.0
 const RESPAWN_DELAY := 3.0
 const DEATH_PENALTY := 100
+const GUN_SHAKE := 0.3
+const MELEE_SHAKE := 0.15
 
 var layout: EstateLayout
 ## Builds the layout at boot; the streaming bench swaps in a bigger world.
@@ -101,6 +103,7 @@ func _ready() -> void:
 	police.setup(world.get_node("Cars"), lane_graph, player, wanted, crime_log, walk_graph)
 	police.busted.connect(_on_busted)
 	arsenal.noise.connect(population.hear)
+	arsenal.fired.connect(_on_fired)
 	var ui := CanvasLayer.new()
 	add_child(ui)
 	hud = Hud.new()
@@ -122,6 +125,14 @@ func _ready() -> void:
 	camera.sensitivity = settings.mouse_sensitivity
 	pause_menu.setup(settings, settings_path, camera)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+## Guns kick the view; a fist or bat only jolts it when it connects.
+func _on_fired(id: StringName, result: Dictionary) -> void:
+	if WeaponSpecs.get_spec(id).kind != &"melee":
+		camera.shake(GUN_SHAKE)
+	elif result.hit != null:
+		camera.shake(MELEE_SHAKE)
 
 
 ## Lights out for a moment, then home healed: poorer, unarmed, on foot, not wanted.
