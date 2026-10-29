@@ -215,7 +215,7 @@ static func _brows(female: bool) -> Dictionary:
 
 
 static func _lips(female: bool, skin: Color, lipstick: bool) -> Dictionary:
-	var natural := skin.lerp(Color("b86a62"), 0.4)
+	var natural := skin.lerp(Color("c4706a"), 0.38)
 	var upper := LIPSTICK if lipstick else natural.darkened(0.08)
 	var lower := LIPSTICK.lightened(0.1) if lipstick else natural
 	var half := 0.021 if female else 0.022
@@ -228,7 +228,7 @@ static func _lips(female: bool, skin: Color, lipstick: bool) -> Dictionary:
 		var dy := y - HeadShape.mouth_y(x)
 		# Cupid's bow: the upper lip dips at the middle and peaks either side.
 		var top := (0.0042 * full) * pow(k, 0.6) * (1.0 - 0.25 * _g(x, 0.003)) + 0.0006 * _g(absf(x) - 0.006, 0.003)
-		var bottom := -(0.0062 * full) * pow(k, 0.5)
+		var bottom := -(0.0056 * full) * pow(k, 0.5)
 		if absf(dy) < 0.0005 * pow(k, 0.3):
 			return Color("5a2c26", 0.75)
 		if dy > 0.0 and dy < top:
@@ -251,7 +251,8 @@ static func _beard(beard: int) -> Dictionary:
 		# Not on the lips, nor high on the cheeks.
 		on *= 1.0 - _g(x / 0.026, 1.0) * _g((y - m + 0.001) / 0.009, 1.0)
 		on *= 1.0 - smoothstep(-0.07, -0.045, y) * smoothstep(0.035, 0.06, ax)
-		on *= smoothstep(0.095, 0.08, ax)
+		# Fade out before the jaw turns away, where the face layers stop.
+		on *= smoothstep(0.074, 0.052, ax)
 		if on <= 0.0 or rng.randf() > density:
 			return Color(0, 0, 0, 0)
 		return Color(1, 1, 1, on * rng.randf_range(0.35, 0.7) * (1.0 if beard == 2 else 0.6)))
