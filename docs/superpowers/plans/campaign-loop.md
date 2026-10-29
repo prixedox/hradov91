@@ -53,5 +53,9 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
   - New steps: time and exit_car.
   - Night cutscenes get a key light.
 
-  Next: armed enemies (Sobol's men shoot back), then mission 4 (Kotel: defend the pub with the
-  pistol). That closes Act I. Then the frame and epilogue polish, and M7 districts for Act II.
+- 2026-10-29: Mission 4, **Kotel**, is playable, so Act I is complete.
+  - Armed townspeople share `Combat.fire_at` with the police.
+  - Fixed a timer leak that broke the streaming tests in the full run.
+
+  Next: M7, the old town and industrial-zone districts that Act II needs (station square, the
+  Eldorado, Prosperita's office, police HQ, the bazaar, the rail yard), then Act II missions 5–10.
