@@ -109,15 +109,15 @@ const AIM_SHOTGUN := {
 
 ## Not aiming: the sawn-off held low across the body, muzzle to the ground ahead.
 const CARRY_SHOTGUN := {
-	B.R_UPPER_ARM: Vector3(0.25, 0.25, 0.1), B.R_FOREARM: Vector3(0.95, 0, 0), B.R_HAND: Vector3(-0.45, 0, 0),
-	B.L_UPPER_ARM: Vector3(0.55, -0.55, 0), B.L_FOREARM: Vector3(1.05, 0, 0),
+	B.R_UPPER_ARM: Vector3(0.35, 0.45, 0.1), B.R_FOREARM: Vector3(1.2, 0, 0), B.R_HAND: Vector3(-0.5, 0, 0),
+	B.L_UPPER_ARM: Vector3(0.6, -0.55, 0), B.L_FOREARM: Vector3(0.9, 0, 0),
 }
 
 ## How each gun kicks: when the kick peaks (s), how long it lasts, and how far the
 ## upper arm, forearm, wrist, chest and spine snap up and back (radians).
 const RECOILS := {
 	&"pistol": {peak = 0.035, length = 0.3, arm = 0.1, fore = 0.08, hand = 0.25, chest = 0.06, spine = 0.0},
-	&"shotgun": {peak = 0.05, length = 0.5, arm = 0.32, fore = 0.12, hand = 0.3, chest = 0.16, spine = 0.08},
+	&"shotgun": {peak = 0.05, length = 0.5, arm = 0.16, fore = 0.08, hand = 0.12, chest = 0.12, spine = 0.07},
 	&"vosa": {peak = 0.015, length = 0.12, arm = 0.035, fore = 0.03, hand = 0.09, chest = 0.02, spine = 0.0},
 }
 
