@@ -4,7 +4,6 @@ extends RefCounted
 
 const WOOD := Color("8a6a42")
 const STEEL := Color("2c2e30")
-const FLASH := Color("ffd27a")
 const TRACER := Color("fff0c0")
 
 
@@ -32,18 +31,6 @@ static func emissive(color: Color) -> StandardMaterial3D:
 	mat.emission_energy_multiplier = 3.0
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	return mat
-
-
-## A short-lived glowing box at `at`, freed after `seconds`.
-static func flash(parent: Node, at: Vector3, seconds: float) -> void:
-	var mi := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = Vector3(0.12, 0.12, 0.12)
-	box.material = emissive(FLASH)
-	mi.mesh = box
-	parent.add_child(mi)
-	mi.global_position = at
-	parent.get_tree().create_timer(seconds, false, true).timeout.connect(mi.queue_free)
 
 
 ## A thin bright box stretched from `from` to `to`, freed after `seconds`.

@@ -8,7 +8,6 @@ signal noise(at: Vector3, radius: float)
 signal changed
 
 const GUNSHOT_RADIUS := 25.0
-const FLASH_S := 0.05
 const TRACER_S := 0.06
 
 var current: StringName = &"fists"
@@ -136,7 +135,9 @@ func _attack() -> void:
 	var result := Combat.shoot(_player.get_world_3d(), muzzle, muzzle + dir * spec.range, exclude)
 	if result.hit:
 		result.hit.take_damage(spec.damage, _player)
-	WeaponMeshes.flash(_player.get_parent(), muzzle, FLASH_S)
+	ImpactFx.muzzle(_player.get_parent(), muzzle, dir)
+	if result.normal != Vector3.ZERO:
+		ImpactFx.hit(_player.get_parent(), result.point, result.normal, result.hit)
 	WeaponMeshes.tracer(_player.get_parent(), muzzle, result.point, TRACER_S)
 	fired.emit(current, result)
 	noise.emit(muzzle, GUNSHOT_RADIUS)

@@ -215,9 +215,10 @@ func _shoot(dist: float) -> void:
 	var aim := _player.chest()
 	if _rng.randf() < HIT_CHANCE - dist / 100.0:
 		_player.take_damage(SHOT_DAMAGE, self)
+		ImpactFx.hit(get_parent(), aim, (muzzle - aim).normalized(), _player)
 	else:
 		aim += Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-0.5, 0.8), _rng.randf_range(-1, 1))
-	WeaponMeshes.flash(get_parent(), muzzle, Arsenal.FLASH_S)
+	ImpactFx.muzzle(get_parent(), muzzle, aim - muzzle)
 	WeaponMeshes.tracer(get_parent(), muzzle, aim, Arsenal.TRACER_S)
 
 
