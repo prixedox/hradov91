@@ -44,6 +44,12 @@ static func build_streamed(layout: EstateLayout) -> Node3D:
 		imp.name = "Impostor%d" % i
 		far.add_child(imp)
 	world.add_child(Skyline.build(layout))
+	for b: Dictionary in layout.buildings:
+		# Built now, while the city loads, so streaming them in later never stalls a frame.
+		if b.kind == &"town_row":
+			TownBuilder.row_mesh(b)
+		elif b.kind in IndustryBuilder.KINDS:
+			IndustryBuilder.mesh_for(b)
 	_add_dynamic(world, layout)
 	_group(world, "Cells")
 	return world

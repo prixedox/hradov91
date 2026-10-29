@@ -25,6 +25,7 @@ const WOOD := Color("4a3424")
 const STONE := Color("d8d2c4")
 
 static var _facades: Dictionary = {}
+static var _row_meshes: Dictionary = {}
 static var _materials: Dictionary = {}
 
 
@@ -72,15 +73,9 @@ static func row(spec: Dictionary) -> StaticBody3D:
 	var centre: Vector2 = spec.rect.get_center()
 	body.position = Vector3(centre.x, 0, centre.y)
 	body.rotation.y = yaw_of(spec.front)
-	var tools: Dictionary = {}
 	var x := -size.x / 2.0
-	var houses: Array = spec.houses
-	for i in houses.size():
-		var h: Dictionary = houses[i]
+	for h: Dictionary in spec.houses:
 		var width: float = h.bays * BAY
-		var left_height := wall_height(houses[i - 1]) if i > 0 else 0.0
-		var right_height := wall_height(houses[i + 1]) if i + 1 < houses.size() else 0.0
-		_house(tools, h, x, width, size.y, left_height, right_height, hash([spec.seed, i]))
 		var height := wall_height(h)
 		var shape := CollisionShape3D.new()
 		var box := BoxShape3D.new()
@@ -89,18 +84,39 @@ static func row(spec: Dictionary) -> StaticBody3D:
 		shape.position = Vector3(x + width / 2.0, height / 2.0, 0)
 		body.add_child(shape)
 		x += width
-	MeshKit.add_mesh(body, "Mesh", commit(tools), Vector3.ZERO)
+	MeshKit.add_mesh(body, "Mesh", row_mesh(spec), Vector3.ZERO)
 	# Beyond this the Skyline's plain box stands in.
 	MeshKit.show_within(body, BuildingBuilder.DETAIL_RANGE)
 	return body
+
+
+## The row's mesh in its own frame, built once per row and kept: building one costs
+## 5-15 ms of GDScript, too much for a streaming step, so WorldBuilder builds them all
+## while the city loads and cells only reuse them.
+static func row_mesh(spec: Dictionary) -> ArrayMesh:
+	var key := "%s:%d" % [spec.rect, spec.seed]
+	if not _row_meshes.has(key):
+		var size := row_size(spec)
+		var tools: Dictionary = {}
+		var x := -size.x / 2.0
+		var houses: Array = spec.houses
+		for i in houses.size():
+			var width: float = houses[i].bays * BAY
+			var left := wall_height(houses[i - 1]) if i > 0 else 0.0
+			var right := wall_height(houses[i + 1]) if i + 1 < houses.size() else 0.0
+			_house(tools, houses[i], x, width, size.y, left, right, hash([spec.seed, i]))
+			x += width
+		_row_meshes[key] = commit(tools)
+	return _row_meshes[key]
 
 
 ## One mesh with a surface per material in `tools`.
 static func commit(tools: Dictionary) -> ArrayMesh:
 	var mesh := ArrayMesh.new()
 	for mat: Material in tools:
-		(tools[mat] as SurfaceTool).commit(mesh)
-		mesh.surface_set_material(mesh.get_surface_count() - 1, mat)
+		var parts: MeshParts = tools[mat]
+		if not parts.vertices.is_empty():
+			parts.commit_to(mesh, mat)
 	return mesh
 
 
@@ -216,7 +232,7 @@ static func _ground_floor(tools: Dictionary, h: Dictionary, x0: float, width: fl
 
 
 ## A round-headed opening `w` wide and `top` high, standing on y = 0 at `z`, facing +Z.
-static func _arch(st: SurfaceTool, mid: float, z: float, w: float, top: float, colour: Color) -> void:
+static func _arch(st: MeshParts, mid: float, z: float, w: float, top: float, colour: Color) -> void:
 	var spring := top - w / 2.0
 	quad(st, [Vector3(mid - w / 2.0, spring, z), Vector3(mid + w / 2.0, spring, z), Vector3(mid + w / 2.0, 0, z), Vector3(mid - w / 2.0, 0, z)], Vector3.BACK, [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO], colour)
 	var sides := 10
@@ -226,7 +242,7 @@ static func _arch(st: SurfaceTool, mid: float, z: float, w: float, top: float, c
 		tri(st, [Vector3(mid, spring, z), b, a], Vector3.BACK, colour)
 
 
-static func _disc(st: SurfaceTool, centre: Vector3, radius: float, colour: Color) -> void:
+static func _disc(st: MeshParts, centre: Vector3, radius: float, colour: Color) -> void:
 	var sides := 16
 	for i in sides:
 		var a := centre + Vector3(cos(TAU * i / sides), sin(TAU * i / sides), 0) * radius
@@ -234,38 +250,28 @@ static func _disc(st: SurfaceTool, centre: Vector3, radius: float, colour: Color
 		tri(st, [centre, b, a], Vector3.BACK, colour)
 
 
-## The SurfaceTool collecting `mat`'s triangles in `tools` (material -> SurfaceTool),
-## started on first use. These mesh helpers are shared with IndustryBuilder.
-static func tool_for(tools: Dictionary, mat: Material) -> SurfaceTool:
+## The MeshParts collecting `mat`'s triangles in `tools` (material -> MeshParts),
+## started on first use. These mesh helpers are shared with IndustryBuilder and Skyline.
+static func tool_for(tools: Dictionary, mat: Material) -> MeshParts:
 	if not tools.has(mat):
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		tools[mat] = st
+		tools[mat] = MeshParts.new()
 	return tools[mat]
 
 
 ## A quad from its corners as seen from outside (top left, top right, bottom right,
-## bottom left). UV2 is written only when given, for the lit-window mask.
-static func quad(st: SurfaceTool, c: Array, normal: Vector3, uv: Array, colour: Color, uv2: Array = []) -> void:
+## bottom left). UV2 is zero unless given, for the lit-window mask.
+static func quad(st: MeshParts, c: Array, normal: Vector3, uv: Array, colour: Color, uv2: Array = []) -> void:
 	for k: int in [0, 1, 2, 0, 2, 3]:
-		st.set_color(colour)
-		st.set_normal(normal)
-		st.set_uv(uv[k])
-		if not uv2.is_empty():
-			st.set_uv2(uv2[k])
-		st.add_vertex(c[k])
+		st.add(c[k], normal, uv[k], colour, Vector2.ZERO if uv2.is_empty() else uv2[k])
 
 
-static func tri(st: SurfaceTool, c: Array, normal: Vector3, colour: Color) -> void:
+static func tri(st: MeshParts, c: Array, normal: Vector3, colour: Color) -> void:
 	for p: Vector3 in c:
-		st.set_color(colour)
-		st.set_normal(normal)
-		st.set_uv(Vector2(p.x + p.z, p.y) / 4.0)
-		st.add_vertex(p)
+		st.add(p, normal, Vector2(p.x + p.z, p.y) / 4.0, colour)
 
 
 ## A box resting on `pos`, all faces `colour`, UVs in quarter metres.
-static func cbox(st: SurfaceTool, size: Vector3, pos: Vector3, colour: Color) -> void:
+static func cbox(st: MeshParts, size: Vector3, pos: Vector3, colour: Color) -> void:
 	var h := size / 2.0
 	var mid := pos + Vector3(0, h.y, 0)
 	for f: Array in [

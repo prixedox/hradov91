@@ -12,6 +12,7 @@ const BASE_HEIGHT := 1.4
 const DOOR_WIDTH := 5.0
 
 static var _materials: Dictionary = {}
+static var _meshes: Dictionary = {}
 
 
 static func build(spec: Dictionary) -> StaticBody3D:
@@ -32,13 +33,7 @@ static func build(spec: Dictionary) -> StaticBody3D:
 	shape.shape = box
 	shape.position = Vector3(0, height / 2.0, 0)
 	body.add_child(shape)
-	var tools: Dictionary = {}
-	match spec.kind:
-		&"shed": _shed(tools, spec, size, height, false)
-		&"warehouse": _shed(tools, spec, size, height, true)
-		&"furnace": _furnace(tools, size, height)
-		&"hut": _hut(tools, spec, size, height)
-	MeshKit.add_mesh(body, "Mesh", TownBuilder.commit(tools), Vector3.ZERO)
+	MeshKit.add_mesh(body, "Mesh", mesh_for(spec), Vector3.ZERO)
 	# Beyond this the Skyline's plain box stands in.
 	MeshKit.show_within(body, BuildingBuilder.DETAIL_RANGE)
 	return body
@@ -125,6 +120,25 @@ static func _saw_roof(tools: Dictionary, size: Vector2, height: float, tint: Col
 			TownBuilder.tri(roof, [Vector3(hx * s, height, z1 if s > 0 else z0), Vector3(hx * s, height + rise, z1), Vector3(hx * s, height, z0 if s > 0 else z1)], Vector3(s, 0, 0), tint)
 
 
+## The building's mesh in its own frame, built once and kept, as TownBuilder.row_mesh
+## does and for the same reason: building it costs several milliseconds.
+static func mesh_for(spec: Dictionary) -> ArrayMesh:
+	var key := "%s:%s:%d" % [spec.kind, spec.rect, spec.seed]
+	if not _meshes.has(key):
+		var rect: Rect2 = spec.rect
+		var front: Vector2 = spec.get("front", Vector2(0, 1))
+		var size := Vector2(rect.size.x, rect.size.y) if absf(front.y) > 0.5 else Vector2(rect.size.y, rect.size.x)
+		var height: float = spec.height
+		var tools: Dictionary = {}
+		match spec.kind:
+			&"shed": _shed(tools, spec, size, height, false)
+			&"warehouse": _shed(tools, spec, size, height, true)
+			&"furnace": _furnace(tools, size, height)
+			&"hut": _hut(tools, spec, size, height)
+		_meshes[key] = TownBuilder.commit(tools)
+	return _meshes[key]
+
+
 ## A blast furnace: a riveted shell on a brick base, ringed by a gallery, with its
 ## downcomer pipe and three domed hot-blast stoves beside it.
 static func _furnace(tools: Dictionary, size: Vector2, height: float) -> void:
@@ -162,7 +176,7 @@ static func _hut(tools: Dictionary, spec: Dictionary, size: Vector2, height: flo
 
 
 ## An upright tapered cylinder of 12 sides from `base`, `height` tall.
-static func _cylinder(st: SurfaceTool, base: Vector3, r0: float, r1: float, height: float, colour: Color) -> void:
+static func _cylinder(st: MeshParts, base: Vector3, r0: float, r1: float, height: float, colour: Color) -> void:
 	var sides := 12
 	for i in sides:
 		var a := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / sides)
