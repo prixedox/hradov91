@@ -4,6 +4,6 @@ extends RefCounted
 ## live in their own script under scripts/mission/story/.
 
 
-static func missions(_layout: EstateLayout) -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
+static func missions(layout: EstateLayout) -> Array[Dictionary]:
+	var out: Array[Dictionary] = [ActOne.last_shift(layout)]
 	return out

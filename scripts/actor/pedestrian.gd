@@ -31,6 +31,8 @@ var tough := false
 var crime_log: CrimeLog
 ## Someone passers-by glance at when near (the player); null for nobody.
 var onlooked: Node3D
+## Stands where placed instead of walking the graph (story characters waiting for the player).
+var hold := false
 
 var _foe: Node3D
 var _fight_s := 0.0
@@ -100,6 +102,17 @@ func take_damage(amount: float, from: Node3D) -> void:
 func hear_gunshot(at: Vector3) -> void:
 	if not _dead and not tough and not is_fighting():
 		flee_from(at)
+
+
+## Turns to `yaw` radians (0 faces -Z); the body turns, not the capsule.
+func face(yaw: float) -> void:
+	_body.rotation.y = yaw
+
+
+## Goes for `foe` with fists, as if `foe` had hit first.
+func attack(foe: Node3D) -> void:
+	_foe = foe
+	_fight_s = 0.0
 
 
 func is_fighting() -> bool:
@@ -224,7 +237,7 @@ func _watch_onlooked() -> bool:
 
 
 func _wish_dir() -> Vector3:
-	if brain.is_loitering():
+	if hold or brain.is_loitering():
 		return Vector3.ZERO
 	var target := brain.graph.points[brain.target]
 	var here := Vector2(global_position.x, global_position.z)

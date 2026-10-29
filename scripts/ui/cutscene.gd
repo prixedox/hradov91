@@ -4,6 +4,7 @@ extends Control
 ## camera frames the shot, and lines play as subtitles with the speaker's name. Each
 ## line holds for a reading time; E skips to the next.
 
+signal started
 signal finished
 
 const BAR_FRACTION := 0.12
@@ -11,6 +12,8 @@ const BAR_SLIDE_S := 0.4
 ## Reading time: a base plus a little per character, so short lines do not linger.
 const LINE_BASE_S := 1.6
 const LINE_PER_CHAR_S := 0.055
+## Chapter titles and mission results stay up this long, over scenes and play alike.
+const ANNOUNCE_S := 4.0
 
 var _player: Player
 var _seat: CarSeat
@@ -21,6 +24,8 @@ var _top := ColorRect.new()
 var _bottom := ColorRect.new()
 var _speaker := Label.new()
 var _text := Label.new()
+var _announce := Label.new()
+var _announce_s := 0.0
 var _lines: Array = []
 var _line := -1
 var _line_s := 0.0
@@ -45,6 +50,15 @@ func _init() -> void:
 		add_child(label)
 	_speaker.add_theme_font_size_override("font_size", 22)
 	_text.add_theme_font_size_override("font_size", 26)
+	_announce.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_announce.add_theme_font_size_override("font_size", 40)
+	_announce.add_theme_color_override("font_color", Color("f2e6b8"))
+	_announce.add_theme_color_override("font_outline_color", Color.BLACK)
+	_announce.add_theme_constant_override("outline_size", 10)
+	_announce.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_announce.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 160)
+	_announce.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	add_child(_announce)
 	_shot_camera.name = "ShotCamera"
 	add_child(_shot_camera)
 
@@ -54,6 +68,18 @@ func setup(player: Player, seat: CarSeat, arsenal: Arsenal, game_camera: Camera3
 	_seat = seat
 	_arsenal = arsenal
 	_game_camera = game_camera
+
+
+## A big centred title ("POSLEDNÍ SMĚNA", "MISE SPLNĚNA") for a few seconds.
+func announce(text: String) -> void:
+	_announce.text = text
+	_announce_s = ANNOUNCE_S
+	_announce.visible = true
+	visible = true
+
+
+func announcement() -> String:
+	return _announce.text if _announce_s > 0.0 else ""
 
 
 func is_playing() -> bool:
@@ -72,6 +98,7 @@ func play(lines: Array, shot: Dictionary = {}) -> void:
 		_shot_camera.global_position = shot.from
 		_shot_camera.look_at(shot.at)
 		_shot_camera.make_current()
+	started.emit()
 	_layout_bars(0.0)
 	create_tween().tween_method(_layout_bars, 0.0, 1.0, BAR_SLIDE_S)
 	_next_line()
@@ -83,6 +110,11 @@ func current_line() -> Array:
 
 
 func _process(delta: float) -> void:
+	if _announce_s > 0.0:
+		_announce_s -= delta
+		if _announce_s <= 0.0:
+			_announce.visible = false
+			visible = _playing
 	if not _playing:
 		return
 	_line_s -= delta
@@ -105,7 +137,11 @@ func _next_line() -> void:
 
 func _end() -> void:
 	_playing = false
-	visible = false
+	_top.size = Vector2.ZERO
+	_bottom.size = Vector2.ZERO
+	_speaker.text = ""
+	_text.text = ""
+	visible = _announce_s > 0.0
 	_lines = []
 	if _game_camera:
 		_game_camera.make_current()

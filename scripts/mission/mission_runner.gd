@@ -16,17 +16,23 @@ var _seat: CarSeat
 var _wanted: Wanted
 var _world: Node3D
 var _cutscene: Cutscene
+var _actors: MissionActors
 var _marker: MissionMarker
 var _step_s := 0.0
 
 
-## `seat`, `wanted` and `cutscene` may be null where a test has no use for them.
-func setup(player: Player, seat: CarSeat, wanted: Wanted, world: Node3D, cutscene: Cutscene = null) -> void:
+## `seat`, `wanted`, `cutscene` and `walk` may be null where a test has no use for them;
+## story characters need `walk`.
+func setup(player: Player, seat: CarSeat, wanted: Wanted, world: Node3D, cutscene: Cutscene = null, walk: WalkGraph = null) -> void:
 	_player = player
 	_seat = seat
 	_wanted = wanted
 	_world = world
 	_cutscene = cutscene
+	_actors = MissionActors.new()
+	_actors.name = "MissionActors"
+	add_child(_actors)
+	_actors.setup(player, seat, walk, world)
 	_player.died.connect(func() -> void: fail("Konvička je mrtvý."))
 
 
@@ -77,7 +83,15 @@ func _state() -> Dictionary:
 		stars = _wanted.stars if _wanted else 0,
 		step_s = _step_s,
 		talking = _cutscene != null and _cutscene.is_playing(),
+		standing = _actors.standing,
+		boarded = _actors.try_board,
+		left = _actors.try_leave,
 	}
+
+
+## The story characters and cars of the running mission.
+func actors() -> MissionActors:
+	return _actors
 
 
 func _advance() -> void:
@@ -91,8 +105,19 @@ func _advance() -> void:
 	var step := current_step()
 	objective_changed.emit(step.get("text", ""))
 	_place_marker(MissionStep.marker_at(step))
-	if step.type == &"talk" and _cutscene:
-		_cutscene.play(step.lines, step.get("shot", {}))
+	match StringName(step.type):
+		&"talk":
+			if _cutscene:
+				_cutscene.play(step.lines, step.get("shot", {}))
+		&"spawn":
+			_actors.spawn_person(step.id, step.who, step.at, step.get("facing", 0.0), step.get("tag", &""))
+		&"spawn_car":
+			_actors.spawn_car(step.id, step.kind, step.get("paint", 0), step.at, step.get("yaw", 0.0))
+		&"defeat":
+			_actors.turn_on_player(step.tag)
+	# Instant steps (spawns) chain straight on, so a mission can set its stage in one tick.
+	if MissionStep.is_done(step, _state()) and step.type in [&"spawn", &"spawn_car"]:
+		_advance()
 
 
 func _place_marker(at: Variant) -> void:
@@ -113,6 +138,7 @@ func marker_position() -> Variant:
 
 
 func _stop() -> void:
+	_actors.release()
 	mission = {}
 	step_index = -1
 	_place_marker(null)

@@ -1,19 +1,21 @@
 class_name Cast
 extends RefCounted
-## The story's people: the name shown over their lines and its colour. All fictional.
+## The story's people: the name shown over their lines, its colour, and the body seed
+## that gives them their look (BodyMesh.build). All fictional.
 
 const PEOPLE := {
 	&"pavel": {name = "Pavel", color = Color("f2e6b8")},
-	&"brko": {name = "Brko", color = Color("ff9a4e")},
-	&"bures": {name = "Starý", color = Color("c9a227")},
-	&"lenka": {name = "Lenka", color = Color("f08cb4")},
-	&"marie": {name = "Máma", color = Color("b8d8f0")},
-	&"mares": {name = "Mareš", color = Color("8fb0c8")},
-	&"sustr": {name = "Šustr", color = Color("a8c890")},
+	&"brko": {name = "Brko", color = Color("ff9a4e"), seed = 1275},
+	&"bures": {name = "Starý", color = Color("c9a227"), seed = 1024},
+	&"lenka": {name = "Lenka", color = Color("f08cb4"), seed = 1025},
+	&"marie": {name = "Máma", color = Color("b8d8f0"), seed = 1006},
+	&"mares": {name = "Mareš", color = Color("8fb0c8"), seed = 1153},
+	&"sustr": {name = "Šustr", color = Color("a8c890"), seed = 1013},
 	&"sobol": {name = "Doktor", color = Color("d06060")},
 	&"hana": {name = "Kratochvílová", color = Color("e0e0e0")},
 	&"jana": {name = "Novinářka", color = Color("c0b0e0")},
-	&"thug": {name = "Chlap", color = Color("b0b0b0")},
+	&"thug": {name = "Chlap", color = Color("b0b0b0"), seed = 1122},
+	&"thug2": {name = "Chlap", color = Color("b0b0b0"), seed = 1133},
 }
 
 
@@ -23,3 +25,11 @@ static func speaker_name(id: StringName) -> String:
 
 static func speaker_color(id: StringName) -> Color:
 	return PEOPLE[id].color if PEOPLE.has(id) else Color.WHITE
+
+
+## The body seed for `id`; push_error and a fixed fallback seed for someone not in the cast.
+static func seed_of(id: StringName) -> int:
+	if not PEOPLE.has(id) or not PEOPLE[id].has("seed"):
+		push_error("Cast.seed_of: '%s' has no look in the cast" % id)
+		return 0
+	return PEOPLE[id].seed

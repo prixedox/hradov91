@@ -11,8 +11,16 @@ extends RefCounted
 ## - lose_wanted {}: no stars.
 ## - wait {seconds}: time passes.
 ## - talk {lines: [[speaker id, text], ...], shot?: {from, at}}: a cutscene plays out.
+## - spawn {id, who: cast id, at, facing?, tag?}: a story character appears (instant).
+## - spawn_car {id, kind, paint?, at, yaw?}: a car is parked (instant).
+## - defeat {tag}: everyone with `tag` turns on the player; done when none stand.
+## - board {id}: `id` gets into the player's car when it stops by them.
+## - leave {id}: `id` gets out when the car stops.
 
-const TYPES: Array[StringName] = [&"go_to", &"enter_car", &"drive_to", &"lose_wanted", &"wait", &"talk"]
+const TYPES: Array[StringName] = [
+	&"go_to", &"enter_car", &"drive_to", &"lose_wanted", &"wait", &"talk",
+	&"spawn", &"spawn_car", &"defeat", &"board", &"leave",
+]
 const DEFAULT_RADIUS := 4.0
 
 
@@ -25,6 +33,16 @@ static func validate(step: Dictionary) -> String:
 		return "mission step %s needs 'at' as a Vector3" % type
 	if type == &"wait" and not (step.get("seconds") is float or step.get("seconds") is int):
 		return "mission step wait needs 'seconds' as a number"
+	if type in [&"spawn", &"spawn_car"] and not step.get("at") is Vector3:
+		return "mission step %s needs 'at' as a Vector3" % type
+	if type in [&"spawn", &"spawn_car", &"board", &"leave"] and not step.has("id"):
+		return "mission step %s needs an 'id'" % type
+	if type == &"spawn" and not (Cast.PEOPLE.has(step.get("who", &"")) and Cast.PEOPLE[step.who].has("seed")):
+		return "mission step spawn: '%s' is not a cast member with a look" % step.get("who")
+	if type == &"spawn_car" and not step.get("kind", &"") in CarSpecs.KINDS:
+		return "mission step spawn_car: kind '%s' is not one of %s" % [step.get("kind"), CarSpecs.KINDS]
+	if type == &"defeat" and not step.has("tag"):
+		return "mission step defeat needs a 'tag'"
 	if type == &"talk":
 		if not step.get("lines") is Array or step.lines.is_empty():
 			return "mission step talk needs 'lines' as a non-empty array"
@@ -40,7 +58,8 @@ static func marker_at(step: Dictionary) -> Variant:
 
 
 ## Whether `step` is done in world `state`: {pos: Vector3, car_kind: StringName (&"" on
-## foot), stars: int, step_s: seconds since the step began, talking: bool}.
+## foot), stars: int, step_s: seconds since the step began, talking: bool, standing:
+## Callable(tag) -> int, boarded: Callable(id) -> bool, left: Callable(id) -> bool}.
 static func is_done(step: Dictionary, state: Dictionary) -> bool:
 	var radius: float = step.get("radius", DEFAULT_RADIUS)
 	match StringName(step.type):
@@ -56,6 +75,14 @@ static func is_done(step: Dictionary, state: Dictionary) -> bool:
 			return state.step_s >= float(step.seconds)
 		&"talk":
 			return state.step_s > 0.0 and not state.talking
+		&"spawn", &"spawn_car":
+			return true
+		&"defeat":
+			return state.standing.call(step.tag) == 0
+		&"board":
+			return state.boarded.call(step.id)
+		&"leave":
+			return state.left.call(step.id)
 	return false
 
 
