@@ -66,3 +66,17 @@ func test_ground_below_horizon_darkens() -> void:
 	await _at(23 * 60)
 	var sky := _env.sky.sky_material as ProceduralSkyMaterial
 	assert_true(sky.ground_bottom_color.is_equal_approx(DayCycle.NIGHT_FOG), "a day-bright ground lights the walls from below")
+
+
+func test_sky_and_sun_move_in_steps_not_every_tick() -> void:
+	await _at(10 * 60)
+	var sun := _sun.rotation
+	var sky := (_env.sky.sky_material as ProceduralSkyMaterial).sky_top_color
+	_clock.minutes += DayCycle.APPLY_STEP_MINUTES * 0.5
+	await wait_physics_frames(2)
+	assert_eq(_sun.rotation, sun, "a moving sun re-renders the sky and shadows every frame")
+	assert_eq((_env.sky.sky_material as ProceduralSkyMaterial).sky_top_color, sky)
+	_clock.minutes += DayCycle.APPLY_STEP_MINUTES
+	await wait_physics_frames(2)
+	assert_ne(_sun.rotation, sun, "the sun catches up once a step has passed")
+

@@ -146,6 +146,9 @@ func _environment() -> WorldEnvironment:
 	env.background_mode = Environment.BG_SKY
 	env.sky = Sky.new()
 	env.sky.sky_material = sky_mat
+	# The sky only feeds soft ambient light and blurry reflections; at the default
+	# 256 px, refreshing it after each day-cycle step costs integrated GPUs ~8 ms a frame.
+	env.sky.radiance_size = Sky.RADIANCE_SIZE_64
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.fog_enabled = true

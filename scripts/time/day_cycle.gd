@@ -13,11 +13,16 @@ const NIGHT_AMBIENT := 0.25
 const SUN_AZIMUTH_DEG := 40.0
 ## Above this elevation the sun is at full strength.
 const SUN_FULL_AT_DEG := 15.0
+## Any change to the sun or sky makes the GPU redraw the sky's lighting and the
+## shadows, which halves the frame rate on integrated graphics if done every tick.
+## One game minute moves the sun about 0.1 degrees, too little to see jump.
+const APPLY_STEP_MINUTES := 1.0
 
 var clock: GameClock
 
 var _env: Environment
 var _sun: DirectionalLight3D
+var _applied_at := 0.0
 
 
 func setup(game_clock: GameClock, env: Environment, sun: DirectionalLight3D) -> void:
@@ -29,10 +34,14 @@ func setup(game_clock: GameClock, env: Environment, sun: DirectionalLight3D) -> 
 
 func _physics_process(delta: float) -> void:
 	clock.tick(delta)
-	_apply()
+	# Wrapped distance, so a jump or the midnight wrap still counts as a change.
+	var since := absf(clock.minutes - _applied_at)
+	if minf(since, GameClock.DAY - since) >= APPLY_STEP_MINUTES:
+		_apply()
 
 
 func _apply() -> void:
+	_applied_at = clock.minutes
 	var night := clock.night_factor()
 	var elevation := clock.sun_elevation_deg()
 	_sun.rotation_degrees = Vector3(-maxf(elevation, 1.0), SUN_AZIMUTH_DEG, 0)
