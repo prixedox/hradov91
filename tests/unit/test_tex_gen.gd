@@ -3,6 +3,7 @@ extends GutTest
 const KINDS := [&"panel_facade_lit", &"car_paint", &"coat", &"denim", &"police_paint", &"uniform", 
 	&"panel_facade", &"panel_side", &"asphalt", &"pavement", &"concrete", &"grass",
 	&"brick", &"garage_door", &"tracksuit", &"bark", &"leaves", &"shop_sign", &"face",
+	&"grass_tuft", &"ground_decals", &"litter", &"worn_path", &"light_pool",
 ]
 
 

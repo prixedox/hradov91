@@ -86,3 +86,22 @@ func test_trunk_and_crown_bend_alike_in_the_wind() -> void:
 	for param: StringName in [&"sway", &"reference_height"]:
 		assert_eq(crown.get_shader_parameter(param), trunk.get_shader_parameter(param), param)
 	assert_same(crown, (_tree(2 + 3).get_node("Crown") as MeshInstance3D).mesh.surface_get_material(0), "trees share their leaf material")
+
+
+func test_lamp_throws_a_dim_additive_pool_of_light_at_night() -> void:
+	var lamp := PropBuilder.build({kind = &"lamp", pos = Vector2.ZERO, rot = 0.0, seed = 0})
+	autofree(lamp)
+	var mesh: Mesh = (lamp.get_node("Mesh") as MeshInstance3D).mesh
+	var mats := []
+	for s in mesh.get_surface_count():
+		mats.append(mesh.surface_get_material(s))
+	for mat: StandardMaterial3D in [PropBuilder.pool_material(), PropBuilder.cone_material()]:
+		assert_has(mats, mat, "merged into the lamp, so it fades with it")
+		assert_eq(mat.blend_mode, BaseMaterial3D.BLEND_MODE_ADD)
+		assert_eq(mat.albedo_color, Color.BLACK, "adds nothing by day")
+		assert_true(mat.disable_fog)
+	NightLights.apply(1.0)
+	assert_lt(PropBuilder.pool_material().emission_energy_multiplier, 1.0, "never blooms past HDR 1.0")
+	assert_gt(PropBuilder.pool_material().emission_energy_multiplier, 0.0, "glows at night")
+	NightLights.apply(0.0)
+	assert_eq(PropBuilder.pool_material().emission_energy_multiplier, 0.0)

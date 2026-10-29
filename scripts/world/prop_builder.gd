@@ -7,6 +7,12 @@ const METAL := Color("6a6e70")
 const LAMP_CONCRETE := Color("9a978f")
 const KIOSK_GREEN := Color("4a6b3f")
 const LAMP_LIGHT := Color("ffd9a0")
+## The fake light a lamp throws at night: a pool on the ground and a faint cone of
+## haze. Added on top of the scene and kept dim, so it never blooms past HDR 1.0.
+const POOL_RADIUS := 4.5
+const POOL_HEIGHT := 0.15
+const POOL_ENERGY := 0.6
+const CONE_ENERGY := 0.06
 ## Street furniture fades out here; trees, kiosks and tram stops shape the skyline for longer.
 const SMALL_PROP_RANGE := 120.0
 const LARGE_PROP_RANGE := 300.0
@@ -15,6 +21,8 @@ const TRUNK_RADIUS := 0.22
 const CROWN_CLUSTERS := 12
 
 static var _lamp_glow: StandardMaterial3D
+static var _pool_material: StandardMaterial3D
+static var _cone_material: StandardMaterial3D
 ## "kind:look" -> merged mesh. Merging reads meshes back from the GPU (tens of ms a prop
 ## while streaming), so each look is merged once and shared.
 static var _merged: Dictionary = {}
@@ -28,6 +36,40 @@ static func lamp_glow() -> StandardMaterial3D:
 		_lamp_glow.emission = LAMP_LIGHT
 	NightLights.register(_lamp_glow, 3.0)
 	return _lamp_glow
+
+
+## The material of a lamp's light pool, glowing only after dark.
+static func pool_material() -> StandardMaterial3D:
+	if _pool_material == null:
+		_pool_material = _added_light()
+	NightLights.register(_pool_material, POOL_ENERGY)
+	return _pool_material
+
+
+static func cone_material() -> StandardMaterial3D:
+	if _cone_material == null:
+		_cone_material = _added_light()
+	NightLights.register(_cone_material, CONE_ENERGY)
+	return _cone_material
+
+
+## Black and additive, so by day it adds nothing; at night its emission, shaped by
+## the radial light_pool texture, is added onto whatever lies behind it.
+static func _added_light() -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color.BLACK
+	mat.metallic_specular = 0.0
+	mat.roughness = 1.0
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	# Fog would otherwise be added on top as well, lighting the haze at noon.
+	mat.disable_fog = true
+	mat.disable_receive_shadows = true
+	mat.emission = LAMP_LIGHT
+	mat.emission_texture = TexCache.texture(&"light_pool", 0)
+	mat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+	return mat
 
 
 static func build(prop: Dictionary) -> StaticBody3D:
@@ -195,6 +237,45 @@ static func _lamp(body: StaticBody3D) -> void:
 	MeshKit.add_box(body, "Arm", Vector3(0.08, 0.08, 1.4), Vector3(0, 5.9, -0.7), MeshKit.flat(METAL))
 	MeshKit.add_box(body, "Head", Vector3(0.35, 0.18, 0.6), Vector3(0, 5.75, -1.3), MeshKit.flat(METAL))
 	MeshKit.add_box(body, "Bulb", Vector3(0.3, 0.04, 0.5), Vector3(0, 5.72, -1.3), lamp_glow())
+	MeshKit.add_mesh(body, "Pool", _light_pool_mesh(), Vector3(0, POOL_HEIGHT, -1.3))
+	MeshKit.add_mesh(body, "Cone", _light_cone_mesh(5.6), Vector3(0, 0, -1.3))
+
+
+## A flat square facing up whose texture fades to black at POOL_RADIUS.
+static func _light_pool_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var r := POOL_RADIUS
+	var corners := [Vector3(-r, 0, -r), Vector3(r, 0, -r), Vector3(r, 0, r), Vector3(-r, 0, r)]
+	var uvs := [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]
+	for i: int in [0, 1, 2, 0, 2, 3]:
+		st.set_normal(Vector3.UP)
+		st.set_uv(uvs[i])
+		st.add_vertex(corners[i])
+	var mesh := st.commit()
+	mesh.surface_set_material(0, pool_material())
+	return mesh
+
+
+## An open cone from the lamp head at `top` down to the pool's rim. Its UVs run from the
+## light_pool texture's centre at the head to its dark rim at the ground, so it fades downwards.
+static func _light_cone_mesh(top: float) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var sides := 10
+	for i in sides:
+		var a := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / sides)
+		var b := Vector3.RIGHT.rotated(Vector3.UP, TAU * (i + 1) / sides)
+		var ring := [a * 0.15 + Vector3.UP * top, b * 0.15 + Vector3.UP * top, b * POOL_RADIUS * 0.7, a * POOL_RADIUS * 0.7]
+		var vs := [0.5, 0.5, 1.0, 1.0]
+		# Wound so the outside faces the viewer; the inside is culled and never adds twice.
+		for k: int in [0, 2, 1, 0, 3, 2]:
+			st.set_normal(((ring[k] as Vector3) * Vector3(1, 0, 1)).normalized())
+			st.set_uv(Vector2(0.5, vs[k]))
+			st.add_vertex(ring[k])
+	var mesh := st.commit()
+	mesh.surface_set_material(0, cone_material())
+	return mesh
 
 
 static func _bench(body: StaticBody3D) -> void:

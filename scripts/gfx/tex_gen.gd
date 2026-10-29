@@ -6,6 +6,7 @@ extends RefCounted
 const KINDS: Array[StringName] = [
 	&"panel_facade", &"panel_side", &"asphalt", &"pavement", &"concrete", &"grass",
 	&"brick", &"garage_door", &"tracksuit", &"bark", &"leaves", &"shop_sign", &"car_paint", &"coat", &"denim", &"police_paint", &"uniform", &"panel_facade_lit", &"face",
+	&"grass_tuft", &"ground_decals", &"litter", &"worn_path", &"light_pool",
 ]
 const SIGN_TEXTS: Array[String] = ["VEČERKA", "TRAFIKA", "NONSTOP", "HERNA"]
 
@@ -70,6 +71,11 @@ static func make(kind: StringName, seed: int) -> Image:
 		&"panel_facade_lit": img = _panel_facade_lit(rng)
 		&"uniform": img = _speckle(rng, 64, Color("5c6650"), 0.03, 0.03)
 		&"face": img = _face(rng, SKINS[seed % SKINS.size()], seed / SKINS.size() % 2 == 1)
+		&"grass_tuft": img = _grass_tuft(rng)
+		&"ground_decals": img = _ground_decals(rng)
+		&"litter": img = _litter(rng)
+		&"worn_path": img = _worn_path(rng)
+		&"light_pool": img = _light_pool()
 	img.generate_mipmaps()
 	return img
 
@@ -361,3 +367,125 @@ static func _face(rng: RandomNumberGenerator, skin: Color, stubble: bool) -> Ima
 ## 1 at `centre`, falling linearly to 0 at `centre` +- `width`.
 static func _bump(x: float, centre: float, width: float) -> float:
 	return maxf(0.0, 1.0 - absf(x - centre) / width)
+
+
+## A tuft of blades rising from the bottom edge on a clear background, for crossed grass cards.
+static func _grass_tuft(rng: RandomNumberGenerator) -> Image:
+	var size := 128
+	var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
+	img.fill(Color(Color("4e6b32"), 0.0))
+	for i in 70:
+		var root := Vector2(rng.randf_range(24, 104), size - 1)
+		var height := rng.randf_range(0.45, 0.95) * size
+		var lean := rng.randf_range(-0.45, 0.45) * height
+		var base := Color("3f5a28").lerp(Color("6d7f3a"), rng.randf())
+		var steps := int(height)
+		for k in steps:
+			var t := float(k) / steps
+			# Blades bend more towards the tip, and dry out to straw there.
+			var at := root + Vector2(lean * t * t, -height * t)
+			var tone := base.darkened(0.35 * (1.0 - t)).lerp(Color("a89a5a"), 0.35 * t * t)
+			var half := 1.6 * (1.0 - t)
+			for w in range(-ceili(half), ceili(half) + 1):
+				var px := Vector2i(roundi(at.x + w), roundi(at.y))
+				if px.x >= 0 and px.y >= 0 and px.x < size and px.y < size:
+					img.set_pixelv(px, tone)
+	return img
+
+
+## Atlas of flat ground stains in 128 px quadrants: puddle (top left), oil (top right),
+## asphalt cracks (bottom left) and a tarred asphalt patch (bottom right).
+## Clear pixels keep their quadrant's colour so mipmaps don't fringe the edges.
+static func _ground_decals(rng: RandomNumberGenerator) -> Image:
+	var img := Image.create(256, 256, false, Image.FORMAT_RGBA8)
+	var edge := _value_noise(rng, 128, 8)
+	var puddle := Color("23272b")
+	var oil := Color("15120f")
+	for y in 128:
+		for x in 128:
+			var r := Vector2(x - 63.5, y - 63.5).length() / 60.0 + (edge[y * 128 + x] - 0.5) * 0.55
+			img.set_pixel(x, y, Color(puddle, clampf((1.0 - r) * 5.0, 0.0, 1.0)))
+			var o := Vector2(x - 63.5, (y - 63.5) * 1.3).length() / 50.0 + (edge[x * 128 + y] - 0.5) * 0.7
+			img.set_pixel(128 + x, y, Color(oil, clampf((1.0 - o) * 2.0, 0.0, 0.85)))
+	var crack := Color("16161a")
+	img.fill_rect(Rect2i(0, 128, 128, 128), Color(crack, 0.0))
+	for branch in 5:
+		var at := Vector2(64, 192) + Vector2(rng.randf_range(-20, 20), rng.randf_range(-20, 20))
+		var dir := Vector2.from_angle(rng.randf() * TAU)
+		for step in 120:
+			dir = dir.rotated(rng.randf_range(-0.5, 0.5)).normalized()
+			at += dir
+			if at.x < 2 or at.y < 130 or at.x > 125 or at.y > 253:
+				break
+			img.set_pixelv(Vector2i(at), Color(crack, 0.9))
+			if rng.randf() < 0.4:
+				img.set_pixelv(Vector2i(at) + Vector2i(1, 0), Color(crack, 0.6))
+	var patch := Color("2c2c2e")
+	var seam := Color("141416")
+	for y in 128:
+		for x in 128:
+			# Squarish with a ragged edge, as patches are cut and filled by hand.
+			var d := maxf(absf(x - 63.5), absf(y - 63.5)) / 58.0 + (edge[y * 128 + (x + 64) % 128] - 0.5) * 0.12
+			var tone := patch.lightened(rng.randf_range(-0.04, 0.04))
+			if d > 0.92:
+				tone = seam
+			img.set_pixel(128 + x, 128 + y, Color(tone, 1.0 if d <= 1.0 else 0.0))
+	return img
+
+
+## Litter atlas: 4 x 4 cells of 32 px, each one item on a clear background:
+## crumpled paper, cigarette packs, drink cans and torn newspaper.
+static func _litter(rng: RandomNumberGenerator) -> Image:
+	var img := Image.create(128, 128, false, Image.FORMAT_RGBA8)
+	img.fill(Color(Color("8a8478"), 0.0))
+	for cell in 16:
+		var origin := Vector2i(cell % 4, cell / 4) * 32
+		match cell % 4:
+			0:
+				var paper := Color("dcd8cc").darkened(rng.randf_range(0.0, 0.25))
+				for i in 40:
+					var p := Vector2(16, 16) + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(0, 8)
+					img.fill_rect(Rect2i(origin + Vector2i(p), Vector2i(3, 3)), paper.darkened(rng.randf_range(0.0, 0.2)))
+			1:
+				var pack: Color = [Color("b8342a"), Color("2f5fa8"), Color("e0ddd2")][rng.randi() % 3]
+				img.fill_rect(Rect2i(origin + Vector2i(9, 6), Vector2i(14, 20)), pack)
+				img.fill_rect(Rect2i(origin + Vector2i(9, 6), Vector2i(14, 6)), Color("e8e4da"))
+			2:
+				var can: Color = [Color("b0b4b8"), Color("a8322a"), Color("3f7a4a")][rng.randi() % 3]
+				img.fill_rect(Rect2i(origin + Vector2i(8, 11), Vector2i(17, 9)), can)
+				img.fill_rect(Rect2i(origin + Vector2i(8, 11), Vector2i(2, 9)), Color("c8ccd0"))
+				img.fill_rect(Rect2i(origin + Vector2i(10, 13), Vector2i(13, 2)), can.lightened(0.3))
+			3:
+				var sheet := Color("b8b4a8")
+				img.fill_rect(Rect2i(origin + Vector2i(4, 7), Vector2i(24, 18)), sheet)
+				for row in range(10, 24, 3):
+					img.fill_rect(Rect2i(origin + Vector2i(6, row), Vector2i(rng.randi_range(10, 20), 1)), Color("6a665e"))
+	return img
+
+
+## A path worn into a lawn, tiling along V: bare earth in the middle, grass
+## creeping in from ragged edges at U = 0 and 1.
+static func _worn_path(rng: RandomNumberGenerator) -> Image:
+	var size := 128
+	var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
+	var noise := _value_noise(rng, size, 8)
+	var earth := Color("6a5a42")
+	for y in size:
+		for x in size:
+			var across := absf(x - 63.5) / 63.5 + (noise[y * size + x] - 0.5) * 0.6
+			var tone := earth.lightened(rng.randf_range(-0.08, 0.08)).lerp(Color("4e6b32"), clampf(across - 0.4, 0.0, 1.0))
+			img.set_pixel(x, y, Color(tone, clampf((1.0 - across) * 2.5, 0.0, 0.95)))
+	return img
+
+
+## White at the centre fading smoothly to black at the rim, with a broad core so the
+## pool reads as lit ground rather than a hot spot: added under street lamps at night.
+static func _light_pool() -> Image:
+	var size := 128
+	var img := Image.create(size, size, false, Image.FORMAT_RGB8)
+	for y in size:
+		for x in size:
+			var r := clampf(Vector2(x - 63.5, y - 63.5).length() / 63.5, 0.0, 1.0)
+			var v := (1.0 - r * r) * (1.0 - r * r)
+			img.set_pixel(x, y, Color(v, v, v))
+	return img
