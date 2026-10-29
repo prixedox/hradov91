@@ -36,3 +36,27 @@ func test_same_seed_same_tree() -> void:
 	var a := (_tree(5).get_node("Crown") as MeshInstance3D).mesh.get_faces()
 	var b := (_tree(5).get_node("Crown") as MeshInstance3D).mesh.get_faces()
 	assert_eq(a, b)
+
+
+func test_street_furniture_is_one_mesh_with_a_surface_per_material() -> void:
+	for kind: StringName in [&"lamp", &"bench", &"climbing_frame", &"carpet_beater", &"kiosk", &"tram_stop"]:
+		var prop := PropBuilder.build({kind = kind, pos = Vector2.ZERO, rot = 0.0, seed = 0})
+		autofree(prop)
+		var meshes := prop.get_children().filter(func(n: Node) -> bool: return n is MeshInstance3D)
+		assert_eq(meshes.size(), 1, "%s merged" % kind)
+		var mesh: Mesh = meshes[0].mesh
+		var mats := {}
+		for s in mesh.get_surface_count():
+			mats[mesh.surface_get_material(s)] = true
+		assert_eq(mats.size(), mesh.get_surface_count(), "%s: one surface per material" % kind)
+		assert_eq(meshes[0].visibility_range_end, PropBuilder.PROP_RANGE, "%s pops out far away" % kind)
+
+
+func test_lamp_keeps_its_night_glow_after_merging() -> void:
+	var lamp := PropBuilder.build({kind = &"lamp", pos = Vector2.ZERO, rot = 0.0, seed = 0})
+	autofree(lamp)
+	var mesh: Mesh = (lamp.get_node("Mesh") as MeshInstance3D).mesh
+	var found := false
+	for s in mesh.get_surface_count():
+		found = found or mesh.surface_get_material(s) == PropBuilder.lamp_glow()
+	assert_true(found)

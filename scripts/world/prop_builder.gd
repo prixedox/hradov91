@@ -8,6 +8,7 @@ const LAMP_CONCRETE := Color("9a978f")
 const KIOSK_GREEN := Color("4a6b3f")
 const LAMP_LIGHT := Color("ffd9a0")
 const TRUNK_RADIUS := 0.22
+const PROP_RANGE := 160.0
 const CROWN_CLUSTERS := 12
 
 static var _lamp_glow: StandardMaterial3D
@@ -40,6 +41,12 @@ static func build(prop: Dictionary) -> StaticBody3D:
 		&"tram_stop": _tram_stop(body)
 		_:
 			push_error("PropBuilder.build: unknown prop kind '%s' in %s" % [prop.kind, prop])
+	if prop.kind != &"tree":
+		# Street furniture pops out past this range, as in games of the period;
+		# the margin stops it flickering for a camera standing on the line.
+		var merged := MeshKit.merge_children(body)
+		merged.visibility_range_end = PROP_RANGE
+		merged.visibility_range_end_margin = 10.0
 	return body
 
 
