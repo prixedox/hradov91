@@ -21,13 +21,11 @@ const PUNCH_REACH := 1.0
 const PUNCH_DAMAGE := 8.0
 const PUNCH_EVERY := 0.9
 const CORPSE_TIME := 30.0
-## An armed man keeps about this far off and shoots from up to SHOOT_RANGE, less often and
-## less surely than the police: these are hoods with a pistol, not marksmen.
-const SHOOT_KEEP := 9.0
-const SHOOT_RANGE := 24.0
-const SHOT_EVERY := 1.4
-const HIT_CHANCE := 0.35
-const SHOT_DAMAGE := 7.0
+## How an armed man fights comes from his gun's `enemy` spec in WeaponSpecs: how far off
+## he keeps, his range, how often he fires, how many rounds a burst and how surely they hit.
+## These are hoods, not marksmen: less often and less surely than the police.
+## Seconds between the rounds of a burst.
+const BURST_GAP := 0.09
 ## Closer than this, people turn their head to watch `onlooked`.
 const LOOK_RANGE := 7.0
 
@@ -43,7 +41,9 @@ var hold := false
 
 var _foe: Node3D
 var _gun: Node3D
+var _weapon: Dictionary = {}
 var _shot_s := 0.0
+var _burst_left := 0
 var _rng := RandomNumberGenerator.new()
 var _fight_s := 0.0
 var _punch_s := 0.0
@@ -114,10 +114,16 @@ func hear_gunshot(at: Vector3) -> void:
 		flee_from(at)
 
 
-## Gives this person a pistol: in a fight they hang back and shoot instead of punching.
-func arm() -> void:
-	_body.held = &"pistol"
-	_gun = WeaponMeshes.held(&"pistol")
+## Gives this person a gun (&"pistol", &"shotgun" or &"vosa"): in a fight they hang back
+## and shoot instead of punching.
+func arm(weapon: StringName = &"pistol") -> void:
+	var spec := WeaponSpecs.get_spec(weapon)
+	if not spec.has("enemy"):
+		push_error("Pedestrian.arm: '%s' is not a gun anyone can be given" % weapon)
+		return
+	_weapon = spec
+	_body.held = weapon
+	_gun = WeaponMeshes.held(weapon)
 	# The player's grip, so the barrel follows the hand's -Y.
 	_gun.position = Vector3(0, -0.07, 0)
 	_gun.rotation.x = -PI / 2.0
@@ -128,6 +134,11 @@ func arm() -> void:
 
 func is_armed() -> bool:
 	return _gun != null
+
+
+## The gun in hand, or &"" for none.
+func weapon() -> StringName:
+	return _weapon.get("id", &"")
 
 
 ## Turns to `yaw` radians (0 faces -Z); the body turns, not the capsule.
@@ -240,7 +251,7 @@ func _fight(delta: float) -> void:
 		foe_ok = false
 	var to := (_foe.global_position - global_position) * Vector3(1, 0, 1) if foe_ok else Vector3.ZERO
 	# A gun reaches further than fists, so an armed man follows further before giving up.
-	var give_up := SHOOT_RANGE * 2.0 if is_armed() else FIGHT_GIVE_UP_DISTANCE
+	var give_up: float = _weapon.enemy.range * 2.0 if is_armed() else FIGHT_GIVE_UP_DISTANCE
 	if not foe_ok or _fight_s > FIGHT_TIME or to.length() > give_up:
 		_foe = null
 		return
@@ -259,13 +270,15 @@ func _fight(delta: float) -> void:
 		_foe.take_damage(PUNCH_DAMAGE, self)
 
 
-## Closes to SHOOT_KEEP, then stands and fires whenever the foe is in sight and range.
+## Closes to the gun's keeping distance, then stands and fires (in bursts, for an
+## automatic) whenever the foe is in sight and range.
 func _gunfight(to: Vector3, delta: float) -> void:
+	var use: Dictionary = _weapon.enemy
 	_shot_s = maxf(_shot_s - delta, 0.0)
 	var eye := global_position + Vector3.UP * 1.5
 	var chest: Vector3 = _foe.chest() if _foe.has_method("chest") else _foe.global_position + Vector3.UP * Combat.CHEST_HEIGHT
-	var can_shoot := to.length() <= SHOOT_RANGE and Officer.clear_line(get_world_3d(), eye, chest)
-	var wish := to.normalized() if to.length() > SHOOT_KEEP or not can_shoot else Vector3.ZERO
+	var can_shoot: bool = to.length() <= use.range and Officer.clear_line(get_world_3d(), eye, chest)
+	var wish := to.normalized() if to.length() > use.keep or not can_shoot else Vector3.ZERO
 	velocity = FootMotor.step(velocity, wish, FootMotor.Gait.RUN, is_on_floor(), false, delta)
 	StepUp.apply(self, delta, Player.RADIUS, Player.STEP_HEIGHT)
 	move_and_slide()
@@ -277,9 +290,14 @@ func _gunfight(to: Vector3, delta: float) -> void:
 		return
 	_body.aim_pitch = atan2((chest - eye).y, to.length())
 	if _shot_s <= 0.0:
-		_shot_s = SHOT_EVERY
+		if _burst_left <= 0:
+			_burst_left = use.burst
+		_burst_left -= 1
+		_shot_s = BURST_GAP if _burst_left > 0 else use.every
 		_body.shot()
-		Combat.fire_at(self, global_position + _body.global_basis * Player.MUZZLE_OFFSET, _foe, SHOT_DAMAGE, HIT_CHANCE, _rng)
+		var muzzle := global_position + _body.global_basis * Player.MUZZLE_OFFSET
+		var damage: float = use.damage * WeaponSpecs.falloff(_weapon, muzzle.distance_to(chest))
+		Combat.fire_at(self, muzzle, _foe, damage, use.hit_chance, _rng)
 
 
 ## Points the head at `onlooked` while they are near; false when nobody is.

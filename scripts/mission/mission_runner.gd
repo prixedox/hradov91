@@ -105,7 +105,7 @@ func _advance() -> void:
 		&"spawn":
 			var person := _actors.spawn_person(step.id, step.who, step.at, step.get("facing", 0.0), step.get("tag", &""))
 			if step.get("armed", false):
-				person.arm()
+				person.arm(step.get("weapon", &"pistol"))
 		&"spawn_car":
 			_actors.spawn_car(step.id, step.kind, step.get("paint", 0), step.at, step.get("yaw", 0.0))
 		&"defeat":

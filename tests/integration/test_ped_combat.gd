@@ -103,3 +103,43 @@ func test_dead_pedestrian_lies_then_vanishes() -> void:
 	assert_lt(at.distance_to(ped.global_position), 0.3, "the dead stay put")
 	await wait_seconds(Pedestrian.CORPSE_TIME)
 	assert_false(is_instance_valid(ped), "removed after a while")
+
+
+## Muzzle flashes a shooter's gun throws into the scene over `seconds`.
+func _count_shots(parent: Node, seconds: float) -> int:
+	var seen := {}
+	var t := 0.0
+	while t < seconds:
+		await wait_physics_frames(1)
+		t += 1.0 / 60.0
+		for c in parent.get_children():
+			if c.name.begins_with("MuzzleFlash"):
+				seen[c.get_instance_id()] = true
+	return seen.size()
+
+
+func test_armed_enemies_fight_with_their_own_gun() -> void:
+	var shots := {}
+	for gun: StringName in [&"vosa", &"shotgun"]:
+		var pair := await _pair(true)
+		var ped: Pedestrian = pair[0]
+		var player: Player = pair[1]
+		ped.arm(gun)
+		assert_eq(ped.weapon(), gun)
+		assert_eq(ped.get_node("BodyMesh").held, gun, "holds it")
+		ped.take_damage(1.0, player)
+		shots[gun] = await _count_shots(ped.get_parent(), 1.5)
+		assert_lt(player.health.hp + player.health.armour, 100.0 + Health.MAX_ARMOUR, "%s did some harm" % gun)
+		ped.queue_free()
+		player.queue_free()
+		await wait_physics_frames(2)
+	assert_gte(shots[&"vosa"], 4, "the Vosa fires in bursts")
+	assert_lte(shots[&"shotgun"], 2, "the sawn-off fires one heavy blast at a time")
+
+
+func test_arm_rejects_a_bat() -> void:
+	var pair := await _pair(true)
+	var ped: Pedestrian = pair[0]
+	ped.arm(&"bat")
+	assert_push_error("not a gun")
+	assert_false(ped.is_armed())
