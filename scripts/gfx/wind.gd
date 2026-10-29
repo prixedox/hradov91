@@ -103,7 +103,8 @@ void vertex() {
 	VERTEX.x += swing * 0.3;
 }
 void fragment() {
-	ALBEDO = COLOR.rgb;
+	// Vertex colours are written in sRGB.
+	ALBEDO = pow(COLOR.rgb, vec3(2.2));
 	ROUGHNESS = 0.95;
 }
 "

@@ -8,7 +8,7 @@ const BOUNDARY_THICKNESS := 2.0
 const PARKED_DROP := 0.3
 
 
-## The district as a node tree (Ground, Buildings, Props, Detail, Cars, Pickups, Boundary),
+## The district as a node tree (Ground, Buildings, Props, Detail, Cars, Pickups, Pigeons, Boundary),
 ## or null after a push_error when the layout does not validate.
 static func build(layout: EstateLayout) -> Node3D:
 	var world := _base(layout)
@@ -32,7 +32,7 @@ static func build(layout: EstateLayout) -> Node3D:
 
 
 ## Everything that stays loaded while cells stream: Ground, Far (block impostors),
-## Cars, Pickups, Boundary and an empty Cells for a WorldStreamer to fill.
+## Cars, Pickups, Pigeons, Boundary and an empty Cells for a WorldStreamer to fill.
 ## Null after a push_error when the layout does not validate.
 static func build_streamed(layout: EstateLayout) -> Node3D:
 	var world := _base(layout)
@@ -126,6 +126,9 @@ static func _add_dynamic(world: Node3D, layout: EstateLayout) -> void:
 	var pickups := _group(world, "Pickups")
 	for spec: Dictionary in layout.pickups:
 		pickups.add_child(PickupBuilder.build(spec))
+	var pigeons := Pigeons.new()
+	pigeons.setup(layout)
+	world.add_child(pigeons)
 	world.add_child(_boundary(layout.size))
 
 

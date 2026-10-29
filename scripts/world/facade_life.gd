@@ -119,6 +119,7 @@ static func _painted_material() -> StandardMaterial3D:
 	if _painted == null:
 		_painted = StandardMaterial3D.new()
 		_painted.vertex_color_use_as_albedo = true
+		_painted.vertex_color_is_srgb = true
 		_painted.roughness = 0.8
 	return _painted
 
