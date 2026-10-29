@@ -14,6 +14,7 @@ const LINE_BASE_S := 1.6
 const LINE_PER_CHAR_S := 0.055
 ## Chapter titles and mission results stay up this long, over scenes and play alike.
 const ANNOUNCE_S := 4.0
+const HANDBACK_S := 0.2
 ## A soft fill light rides with fixed shots after dark, so faces read as they would on film.
 const KEY_ENERGY := 2.5
 const KEY_RANGE := 9.0
@@ -172,7 +173,11 @@ func _freeze(on: bool) -> void:
 		# The seat reads the pedals every tick; stopped, the car would keep its last input.
 		if on and _seat.car:
 			_seat.car.set_controls(0, 0, 0, true)
-		_seat.set_physics_process(not on)
+		if on:
+			_seat.set_physics_process(false)
+		else:
+			# The E that skipped the last line must not also get Pavel in or out of a car.
+			get_tree().create_timer(HANDBACK_S, true, true).timeout.connect(_seat.set_physics_process.bind(true))
 
 
 func _layout_bars(t: float) -> void:
@@ -182,7 +187,9 @@ func _layout_bars(t: float) -> void:
 	_top.size = Vector2(view.x, h)
 	_bottom.position = Vector2(0, view.y - h)
 	_bottom.size = Vector2(view.x, h)
-	_speaker.position = Vector2(view.x * 0.15, view.y - h - 92)
+	# Room for two lines of subtitle above the bar; one line sits at the bottom of the box.
+	_speaker.position = Vector2(view.x * 0.15, view.y - h - 112)
 	_speaker.size = Vector2(view.x * 0.7, 28)
-	_text.position = Vector2(view.x * 0.15, view.y - h - 64)
-	_text.size = Vector2(view.x * 0.7, 60)
+	_text.position = Vector2(view.x * 0.15, view.y - h - 84)
+	_text.size = Vector2(view.x * 0.7, 76)
+	_text.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM

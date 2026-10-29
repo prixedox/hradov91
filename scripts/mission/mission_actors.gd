@@ -140,6 +140,12 @@ func try_leave(id: StringName) -> bool:
 	return true
 
 
+## Whether the player, on foot, stands where E would talk to `id`.
+func in_meet_reach(id: StringName) -> bool:
+	var p: Pedestrian = _people.get(id)
+	return p != null and p.is_inside_tree() and not _player.is_driving() and _player.global_position.distance_to(p.global_position) <= MEET_REACH
+
+
 ## True on the tick the player, on foot and within MEET_REACH of `id`, presses E.
 func try_meet(id: StringName) -> bool:
 	var p: Pedestrian = _people.get(id)

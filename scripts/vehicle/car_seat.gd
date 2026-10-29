@@ -37,12 +37,17 @@ func setup(player: Player, camera: FollowCamera, cars: Node3D, walk_graph: WalkG
 	_crime_log = crime_log
 
 
+## Returns true while E belongs to something else (a mission's talk prompt), so walking
+## up to someone standing by a car talks to them instead of taking the car.
+var e_claimed: Callable
+
+
 func use() -> void:
 	if _player.health.is_dead():
 		return
 	if car:
 		_try_exit()
-	else:
+	elif not (e_claimed.is_valid() and e_claimed.call()):
 		_try_enter()
 
 

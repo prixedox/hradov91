@@ -121,3 +121,23 @@ func test_losing_the_car_fails_and_a_fleeing_car_can_be_caught() -> void:
 	limo.damage.wreck()
 	await wait_physics_frames(3)
 	assert_eq(main.missions.step_index, 3, "a wreck is caught")
+
+
+func test_e_by_a_car_talks_to_the_person_waiting_there() -> void:
+	var main: Node = await _boot()
+	var spot: Vector3 = main.player.global_position + Vector3(8, 0, 0)
+	main.missions.start({id = &"t", title = "T", start = Vector3.ZERO, steps = [
+		{type = &"spawn_car", id = &"car", kind = &"hranatka", at = spot},
+		{type = &"spawn", id = &"sustr", who = &"sustr", at = spot + Vector3(2.6, 0, 0)},
+		{type = &"meet", id = &"sustr"},
+		{type = &"wait", seconds = 99.0},
+	]})
+	await wait_physics_frames(30)
+	main.player.global_position = spot + Vector3(2.6, 0.2, 1.2)
+	await wait_physics_frames(2)
+	Input.action_press("use")
+	await wait_physics_frames(1)
+	Input.action_release("use")
+	await wait_physics_frames(3)
+	assert_null(main.seat.car, "did not take the car")
+	assert_eq(main.missions.step_index, 3, "talked to Šustr")

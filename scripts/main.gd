@@ -147,6 +147,7 @@ func _ready() -> void:
 	ctx.clock = clock
 	ctx.lanes = lane_graph
 	missions.setup(ctx)
+	seat.e_claimed = missions.claims_use
 	police.busted.connect(func() -> void: missions.fail("Zatčen."))
 	missions.objective_changed.connect(hud.set_objective)
 	missions.countdown_changed.connect(hud.set_countdown)

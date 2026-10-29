@@ -225,3 +225,46 @@ func test_stocktaking_plays_through() -> void:
 	await _finish_talk(main)
 	assert_false(main.missions.is_running())
 	assert_eq(main.campaign.progress, 5)
+
+
+## Gets in the car, picks `id` up, drives to the step's goal and lets them out.
+func _ride(main: Node, id: StringName) -> void:
+	if not main.missions.actors().is_aboard(id):
+		var p: Pedestrian = main.missions.actors().person(id)
+		var car: Car = main.seat.car
+		car.global_position = p.global_position + Vector3(4, 0.5, 0)
+		car.linear_velocity = Vector3.ZERO
+		await wait_physics_frames(60)
+	assert_true(main.missions.actors().is_aboard(id), "%s aboard" % id)
+	await _drive_to(main, main.missions.current_step().at)
+	await wait_physics_frames(60)
+
+
+func test_coupon_book_plays_through() -> void:
+	var main: Node = await _boot()
+	main.campaign.set_progress(5)
+	var m: Dictionary = main.campaign.next_mission()
+	assert_eq(m.id, &"coupon_book")
+	main.player.global_position = m.start + Vector3.UP * 0.2
+	await wait_physics_frames(3)
+	await _finish_talk(main)
+	await _meet(main, &"sustr")
+	await _finish_talk(main)
+	# Skipping the last line with E by the car may already have put Pavel in it.
+	if main.seat.car == null:
+		await _take_car(main, &"hranatka")
+	var actors: MissionActors = main.missions.actors()
+	await _ride(main, &"sustr")
+	await _finish_talk(main)
+	for id: StringName in [&"rvac", &"rvac2"]:
+		actors.person(id).take_damage(60.0, main.player)
+	await wait_physics_frames(3)
+	await _ride(main, &"sustr")
+	await _finish_talk(main)
+	for id: StringName in [&"strelec", &"rvac3"]:
+		actors.person(id).take_damage(500.0, main.player)
+	await wait_physics_frames(3)
+	await _ride(main, &"sustr")
+	await _finish_talk(main)
+	assert_false(main.missions.is_running())
+	assert_eq(main.campaign.progress, 6)

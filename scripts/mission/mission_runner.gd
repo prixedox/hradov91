@@ -170,6 +170,19 @@ func _place_marker(at: Variant) -> void:
 	_marker.global_position = at
 
 
+## Whether E means "talk" or "light it" right now, not "get in the car".
+func claims_use() -> bool:
+	if not is_running():
+		return false
+	var step := current_step()
+	match StringName(step.type):
+		&"meet":
+			return _actors.in_meet_reach(step.id)
+		&"ignite":
+			return _ctx.player.global_position.distance_to(step.at) <= MissionActors.MEET_REACH
+	return false
+
+
 ## Where the current objective is, for the radar; null without one.
 func marker_position() -> Variant:
 	return _marker.global_position if _marker else null
