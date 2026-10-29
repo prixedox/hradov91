@@ -129,7 +129,8 @@ func arm(weapon: StringName = &"pistol") -> void:
 	_gun.rotation.x = -PI / 2.0
 	_gun.visible = false
 	_body.right_hand().add_child(_gun)
-	_rng.seed = get_instance_id()
+	# Seeded from who he is, not where he landed in memory, so a fight plays the same each run.
+	_rng.seed = hash([String(name), weapon])
 
 
 func is_armed() -> bool:
