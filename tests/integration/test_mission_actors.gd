@@ -74,3 +74,50 @@ func test_a_protected_character_dying_fails_the_mission() -> void:
 	main.missions.actors().person(&"lenka").take_damage(500.0, null)
 	await wait_physics_frames(2)
 	assert_signal_emitted_with_parameters(main.missions, "failed", [&"t", "Lenka je po smrti."])
+
+
+func test_a_followed_car_drives_to_its_goal() -> void:
+	var main: Node = await _boot()
+	main.missions.start({id = &"t", title = "T", start = Vector3.ZERO, steps = [
+		{type = &"spawn_car", id = &"lead", kind = &"hranatka", at = Vector3(100, 0, 20), yaw = -PI / 2.0},
+		{type = &"drive", id = &"lead", to = Vector3(300, 0, 20), who = &"mares"},
+		{type = &"follow", id = &"lead", text = "Sleduj ho."},
+		{type = &"wait", seconds = 99.0},
+	]})
+	var car: Car = main.missions.actors().car(&"lead")
+	assert_not_null(car.seated(Car.LEFT), "Mareš at the wheel")
+	var start := car.global_position
+	for i in 60 * 40:
+		main.player.global_position = car.global_position + Vector3(0, 0.2, 12)
+		await wait_physics_frames(1)
+		if main.missions.step_index == 3:
+			break
+	assert_eq(main.missions.step_index, 3, "it got there, and the player kept up")
+	assert_gt(car.global_position.distance_to(start), 150.0)
+
+
+func test_losing_the_car_fails_and_a_fleeing_car_can_be_caught() -> void:
+	var main: Node = await _boot()
+	watch_signals(main.missions)
+	main.missions.start({id = &"lost", title = "T", start = Vector3.ZERO, steps = [
+		{type = &"spawn_car", id = &"lead", kind = &"hranatka", at = Vector3(100, 0, 20), yaw = -PI / 2.0},
+		{type = &"drive", id = &"lead", to = Vector3(300, 0, 20)},
+		{type = &"follow", id = &"lead"},
+	]})
+	main.player.global_position = Vector3(200, 0.2, 300)
+	await wait_seconds(MissionStep.FOLLOW_LOST_S + 0.5)
+	assert_signal_emitted_with_parameters(main.missions, "failed", [&"lost", "Ztratil jsi ho z očí."])
+	main.missions.start({id = &"chase", title = "T", start = Vector3.ZERO, steps = [
+		{type = &"spawn_car", id = &"limo", kind = &"lidovka", at = Vector3(380, 0, 100), yaw = 0.0},
+		{type = &"flee", id = &"limo", who = &"bures"},
+		{type = &"stop_car", id = &"limo"},
+		{type = &"wait", seconds = 99.0},
+	]})
+	var limo: Car = main.missions.actors().car(&"limo")
+	main.player.global_position = limo.global_position + Vector3(0, 0.2, 15)
+	await wait_seconds(3.0)
+	assert_gt(limo.global_position.distance_to(Vector3(380, 0, 100)), 10.0, "it runs")
+	assert_eq(main.missions.step_index, 2)
+	limo.damage.wreck()
+	await wait_physics_frames(3)
+	assert_eq(main.missions.step_index, 3, "a wreck is caught")

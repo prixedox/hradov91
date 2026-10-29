@@ -19,6 +19,7 @@ var _marker: MissionMarker
 var _step_s := 0.0
 var _protected: Array[StringName] = []
 var _shown_countdown := -1
+var _lost_s := 0.0
 
 
 func setup(ctx: MissionContext) -> void:
@@ -75,6 +76,12 @@ func _physics_process(delta: float) -> void:
 	if MissionStep.is_done(current_step(), _state()):
 		_advance()
 		return
+	if current_step().type == &"follow":
+		var far: float = current_step().get("far", MissionStep.FOLLOW_FAR)
+		_lost_s = _lost_s + delta if _actors.distance_to_car(current_step().id) > far else 0.0
+		if _lost_s >= MissionStep.FOLLOW_LOST_S:
+			fail("Ztratil jsi ho z očí.")
+			return
 	var left := MissionStep.time_left(current_step(), _step_s)
 	_show_countdown(ceili(left) if left >= 0.0 else -1)
 	if left == 0.0:
@@ -93,6 +100,8 @@ func _state() -> Dictionary:
 		boarded = _actors.try_board,
 		left = _actors.try_leave,
 		met = _actors.try_meet,
+		arrived = _actors.has_arrived,
+		caught = _actors.is_caught,
 	}
 
 
@@ -104,6 +113,7 @@ func actors() -> MissionActors:
 func _advance() -> void:
 	step_index += 1
 	_step_s = 0.0
+	_lost_s = 0.0
 	if step_index >= mission.steps.size():
 		var id: StringName = mission.id
 		_stop()
@@ -138,6 +148,10 @@ func _advance() -> void:
 			_ctx.clock.minutes = float(step.minutes)
 		&"protect":
 			_protected.append(step.id)
+		&"drive":
+			_actors.drive(step.id, step.to, step.get("who", &""), _ctx.lanes)
+		&"flee":
+			_actors.flee(step.id, step.get("who", &""), _ctx.lanes)
 	# Instant steps chain straight on, so a mission can set its stage in one tick.
 	if step.type in MissionStep.INSTANT:
 		_advance()

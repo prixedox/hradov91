@@ -140,12 +140,7 @@ func _unstick(delta: float, want: float) -> void:
 
 
 func _drive(aim: Vector2, want: float) -> void:
-	var fwd := -car.global_basis.z
-	var to := Vector3(aim.x, 0, aim.y) - car.global_position
-	# Vector2.angle_to is clockwise-positive in map XZ; Godot's left steer is positive.
-	var steer := clampf(-Vector2(fwd.x, fwd.z).angle_to(Vector2(to.x, to.z)) * 2.0, -1.0, 1.0)
+	var steer := car.steer_to(aim)
 	_last_steer = steer
-	var speed := car.forward_speed()
-	var throttle := 1.0 if speed < want - 0.5 else 0.0
-	var brake := 1.0 if speed > want + 1.0 and speed > 0.3 else 0.0
-	car.set_controls(throttle, brake, steer, want == 0.0 and speed <= 0.3)
+	var pedals := car.pedals_for(want)
+	car.set_controls(pedals.x, pedals.y, steer, want == 0.0 and car.forward_speed() <= 0.3)

@@ -145,6 +145,7 @@ func _ready() -> void:
 	ctx.arsenal = arsenal
 	ctx.wallet = wallet
 	ctx.clock = clock
+	ctx.lanes = lane_graph
 	missions.setup(ctx)
 	police.busted.connect(func() -> void: missions.fail("Zatčen."))
 	missions.objective_changed.connect(hud.set_objective)

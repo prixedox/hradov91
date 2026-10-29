@@ -24,6 +24,11 @@ extends RefCounted
 ## - exit_car {}: the player is out of the car, on foot.
 ## - time {minutes}: the clock jumps to `minutes` past midnight (instant).
 ## - protect {id}: from now on the mission fails if `id` dies (instant).
+## - drive {id, to, who?}: car `id` sets off for `to`, with cast member `who` at the wheel (instant).
+## - flee {id, who?}: car `id` runs from the player (instant).
+## - follow {id, far?}: keep within `far` metres of car `id` until it arrives; losing it
+##   for FOLLOW_LOST_S fails the mission.
+## - stop_car {id}: wreck car `id`, or bring it to a standstill with the player beside it.
 ##
 ## Any waiting step may carry `limit` (seconds): run out of time and the mission fails.
 
@@ -31,9 +36,14 @@ const TYPES: Array[StringName] = [
 	&"go_to", &"enter_car", &"drive_to", &"lose_wanted", &"wait", &"talk",
 	&"spawn", &"spawn_car", &"defeat", &"board", &"leave", &"meet",
 	&"give", &"pay", &"wanted", &"exit_car", &"time", &"protect",
+	&"drive", &"flee", &"follow", &"stop_car",
 ]
 ## Steps that happen at once and never wait for the player.
-const INSTANT: Array[StringName] = [&"spawn", &"spawn_car", &"give", &"pay", &"wanted", &"time", &"protect"]
+const INSTANT: Array[StringName] = [&"spawn", &"spawn_car", &"give", &"pay", &"wanted", &"time", &"protect", &"drive", &"flee"]
+const FOLLOW_FAR := 45.0
+const FOLLOW_LOST_S := 6.0
+## Caught: the car stands, and the player is this close to it.
+const CATCH_REACH := 12.0
 const DEFAULT_RADIUS := 4.0
 
 
@@ -46,11 +56,13 @@ static func validate(step: Dictionary) -> String:
 		return "mission step %s needs 'at' as a Vector3" % type
 	if type == &"wait" and not (step.get("seconds") is float or step.get("seconds") is int):
 		return "mission step wait needs 'seconds' as a number"
+	if type == &"drive" and not step.get("to") is Vector3:
+		return "mission step drive needs 'to' as a Vector3"
 	if type in [&"spawn", &"spawn_car"] and not step.get("at") is Vector3:
 		return "mission step %s needs 'at' as a Vector3" % type
 	if step.has("limit") and not ((step.limit is int or step.limit is float) and step.limit > 0):
 		return "mission step %s has a 'limit' that is not a positive number of seconds" % type
-	if type in [&"spawn", &"spawn_car", &"board", &"leave", &"meet", &"protect"] and not step.has("id"):
+	if type in [&"spawn", &"spawn_car", &"board", &"leave", &"meet", &"protect", &"drive", &"flee", &"follow", &"stop_car"] and not step.has("id"):
 		return "mission step %s needs an 'id'" % type
 	if type == &"spawn" and not (Cast.PEOPLE.has(step.get("who", &"")) and Cast.PEOPLE[step.who].has("seed")):
 		return "mission step spawn: '%s' is not a cast member with a look" % step.get("who")
@@ -83,7 +95,7 @@ static func marker_at(step: Dictionary) -> Variant:
 ## Whether `step` is done in world `state`: {pos: Vector3, car_kind: StringName (&"" on
 ## foot), stars: int, step_s: seconds since the step began, talking: bool, standing:
 ## Callable(tag) -> int, boarded: Callable(id) -> bool, left: Callable(id) -> bool,
-## met: Callable(id) -> bool}.
+## met: Callable(id) -> bool, arrived: Callable(id) -> bool, caught: Callable(id) -> bool}.
 static func is_done(step: Dictionary, state: Dictionary) -> bool:
 	var radius: float = step.get("radius", DEFAULT_RADIUS)
 	match StringName(step.type):
@@ -99,8 +111,12 @@ static func is_done(step: Dictionary, state: Dictionary) -> bool:
 			return state.step_s >= float(step.seconds)
 		&"talk":
 			return state.step_s > 0.0 and not state.talking
-		&"spawn", &"spawn_car", &"give", &"pay", &"wanted", &"time", &"protect":
+		&"spawn", &"spawn_car", &"give", &"pay", &"wanted", &"time", &"protect", &"drive", &"flee":
 			return true
+		&"follow":
+			return state.arrived.call(step.id)
+		&"stop_car":
+			return state.caught.call(step.id)
 		&"exit_car":
 			return state.car_kind == &""
 		&"meet":

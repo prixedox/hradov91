@@ -106,6 +106,20 @@ func seat(body: BodyMesh, side: int) -> void:
 	_seated[side] = body
 
 
+## Steering input (-1 to 1, left positive) that turns the nose toward map point `aim`.
+func steer_to(aim: Vector2) -> float:
+	var fwd := -global_basis.z
+	var to := Vector3(aim.x, 0, aim.y) - global_position
+	# Vector2.angle_to is clockwise-positive in map XZ; Godot's left steer is positive.
+	return clampf(-Vector2(fwd.x, fwd.z).angle_to(Vector2(to.x, to.z)) * 2.0, -1.0, 1.0)
+
+
+## Throttle (x) and brake (y) that hold `want` m/s, with a little slack either way.
+func pedals_for(want: float) -> Vector2:
+	var speed := forward_speed()
+	return Vector2(1.0 if speed < want - 0.5 else 0.0, 1.0 if speed > want + 1.0 and speed > 0.3 else 0.0)
+
+
 ## Frees whoever sits in the front seat on `side`, if anyone.
 func unseat(side: int) -> void:
 	var body: Variant = _seated.get(side)

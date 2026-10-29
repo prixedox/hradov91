@@ -120,10 +120,7 @@ func _physics_process(delta: float) -> void:
 		want = PULL_OVER_SPEED if still_moving_over else 0.0
 	else:
 		_yield_s = 0.0
-	var fwd := -car.global_basis.z
-	var to := Vector3(target.x, 0, target.y) - car.global_position
-	# Vector2.angle_to is clockwise-positive in map XZ; Godot's left steer is positive.
-	var steer := clampf(-Vector2(fwd.x, fwd.z).angle_to(Vector2(to.x, to.z)) * 2.0, -1.0, 1.0)
+	var steer := car.steer_to(target)
 	var waiting_turn := not _right_of_way(pos)
 	if waiting_turn:
 		want = 0.0

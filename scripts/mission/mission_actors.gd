@@ -146,6 +146,50 @@ func try_meet(id: StringName) -> bool:
 	return _player.global_position.distance_to(p.global_position) <= MEET_REACH
 
 
+## Sends car `id` to `to`, with cast member `who` driving when given.
+func drive(id: StringName, to: Vector3, who: StringName, lanes: LaneGraph) -> void:
+	var c: Car = _cars[id]
+	_seat_driver(c, who)
+	StoryDriver.drive_to(c, lanes, to)
+
+
+## Car `id` runs from the player, with cast member `who` driving when given.
+func flee(id: StringName, who: StringName, lanes: LaneGraph) -> void:
+	var c: Car = _cars[id]
+	_seat_driver(c, who)
+	StoryDriver.flee(c, lanes, _player)
+
+
+func _seat_driver(c: Car, who: StringName) -> void:
+	if who != &"":
+		c.seat(BodyMesh.build(Cast.seed_of(who)), Car.LEFT)
+
+
+## Whether car `id`'s story driver has reached where it was going.
+func has_arrived(id: StringName) -> bool:
+	var c: Car = _cars.get(id)
+	var d: StoryDriver = c.get_node_or_null("StoryDriver") if c else null
+	return d != null and d.has_arrived
+
+
+## Car `id` is wrecked, or stands still with the player close by.
+func is_caught(id: StringName) -> bool:
+	var c: Car = _cars.get(id)
+	if c == null or not is_instance_valid(c):
+		return true
+	if c.is_wrecked():
+		return true
+	var from := _seat.car.global_position if _seat and _seat.car else _player.global_position
+	return absf(c.forward_speed()) < 1.0 and c.global_position.distance_to(from) <= MissionStep.CATCH_REACH
+
+
+## How far car `id` is from the player (or the player's car).
+func distance_to_car(id: StringName) -> float:
+	var c: Car = _cars.get(id)
+	var from := _seat.car.global_position if _seat and _seat.car else _player.global_position
+	return c.global_position.distance_to(from) if c and is_instance_valid(c) else INF
+
+
 ## The mission is over: people walk off and are freed later; cars stay where they are.
 func release() -> void:
 	for id: StringName in _aboard.keys():
