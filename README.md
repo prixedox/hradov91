@@ -9,7 +9,13 @@ Every texture and mesh is generated in code: there are no image, model or sound 
 
 ```bash
 godot --path .        # play
+# frame-time bench: drives across n x n copies of the estate for 60 s
+godot --path . --resolution 1600x900 -s tools/bench_streaming.gd -- --tiles=3
 ```
+
+The world is cut into 256 m cells. Cells within 300 m of the camera are built a few items per
+frame and freed again beyond 360 m. Past 250 m each panel block is drawn as a single box that
+keeps its lit windows, and street furniture fades out from 120 m.
 
 ## Test
 

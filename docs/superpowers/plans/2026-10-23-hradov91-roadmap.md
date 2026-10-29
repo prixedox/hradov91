@@ -25,6 +25,17 @@ slice for 30 minutes and calls it a fun toy.
 
 - **M6 World streaming:** chunked world (256 m cells), load/unload by distance, LOD meshes and
   impostors for far blocks. Must land before the second district.
+  - **Status:** built on branch `m6-streaming` (plan `2026-10-28-m6-streaming.md`), all unit and
+    integration tests green. Stills at noon and night checked: impostors read as blocks and keep
+    their lit windows, the 250 m crossfade does not pop.
+  - **Bench (Intel UHD 620, 1600 × 900, mains power):** 1 × 1 about 54 fps, 3 × 3 about 44 fps
+    (82 %), worst frame after the first second 47–54 ms. The gate (90 %, no frame over 50 ms) is
+    not met; the laptop throttles at 75–90 °C and runs swing by up to 2×. **Ruling (user):** frame
+    rate is set aside for now; revisit on a quiet, cool machine.
+  - **Rulings:** ground stays one node per district; cars, pickups, pedestrians, traffic and
+    police stay global, and streaming actors moves to M7 if districts together pass about 1 km.
+  - **Exit gate still open:** the user walks and drives Družba with no visible change except
+    far blocks crossfading.
 - **M7 Second and third districts:** the old town (cobbles, tram lines, baroque fronts made
   procedurally) and the industrial zone (steelworks, rail yard).
 - **M8 Weapons ×12:** knife, crowbar, sawn-off shotgun, "Vosa" (fictional machine pistol),
