@@ -87,3 +87,12 @@ func test_chunk_builds_tufts_and_its_decals() -> void:
 	assert_eq(tufts.cast_shadow, GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 	assert_eq(tufts.visibility_range_end, GroundDetail.TUFT_RANGE)
 	assert_gt(GroundDetail.TUFT_RANGE, Wind.GRASS_FADE.y + GroundDetail.CHUNK * 0.71, "the shader fades tufts before their chunk vanishes")
+
+
+func test_switching_layouts_never_reuses_another_layouts_lookup() -> void:
+	var a := _lawn_with_path()
+	var b := EstateDruzba.build()
+	var first := GroundDetail.tuft_transforms(a, Vector2i(0, 0))
+	var other := GroundDetail.tuft_transforms(b, Vector2i(0, 0))
+	assert_ne(first, other, "a road crosses Družba's first chunk, not the plain lawn's")
+	assert_eq(GroundDetail.tuft_transforms(a, Vector2i(0, 0)), first)

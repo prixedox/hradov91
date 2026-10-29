@@ -20,6 +20,11 @@ const LITTER_RANGE := 60.0
 const DECAL_RANGE := 110.0
 const LITTER_VARIANTS := 2
 
+## The layout the per-chunk lookup below was built for. Scanning a whole tiled world
+## for every chunk cost ~13 ms a chunk, so each chunk's rects, poles and decals are
+## sorted out once per layout.
+static var _indexed: EstateLayout
+static var _by_chunk: Dictionary = {}
 static var _tuft_mesh: ArrayMesh
 static var _decal_meshes: Dictionary = {}
 static var _materials: Dictionary = {}
@@ -87,12 +92,9 @@ static func _tram_rect(layout: EstateLayout) -> Rect2:
 ## anything hard or of a tree or lamp foot, sparse elsewhere. Deterministic per chunk.
 static func tuft_transforms(layout: EstateLayout, chunk: Vector2i) -> Array[Transform3D]:
 	var area := Rect2(Vector2(chunk) * CHUNK, Vector2(CHUNK, CHUNK))
-	var near := area.grow(EDGE_BAND + RING_RADIUS)
-	var rects := hard_rects(layout).filter(func(r: Rect2) -> bool: return r.intersects(near))
-	var poles: Array[Vector2] = []
-	for p: Dictionary in layout.props:
-		if p.kind in RING_KINDS and near.has_point(p.pos):
-			poles.append(p.pos)
+	var entry := _chunk_entry(layout, chunk)
+	var rects: Array = entry.rects
+	var poles: Array[Vector2] = entry.poles
 	var lawn := Rect2(Vector2.ZERO, layout.size)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(chunk)
@@ -108,6 +110,41 @@ static func tuft_transforms(layout: EstateLayout, chunk: Vector2i) -> Array[Tran
 		if edge < 0.0 or (edge > EDGE_BAND and roll > OPEN_LAWN_SHARE):
 			continue
 		out.append(Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * height), Vector3(at.x, 0, at.y)))
+	return out
+
+
+## What chunk `chunk` of `layout` needs from the whole layout: the hard rects and
+## ring-kind props within reach of its tufts, and the indices of decals anchored in it.
+static func _chunk_entry(layout: EstateLayout, chunk: Vector2i) -> Dictionary:
+	if _indexed != layout:
+		_indexed = layout
+		_by_chunk = {}
+		var reach := EDGE_BAND + RING_RADIUS
+		for r in hard_rects(layout):
+			for c in _chunks_touching(r.grow(reach)):
+				_by_chunk_entry(c).rects.append(r)
+		for p: Dictionary in layout.props:
+			if p.kind in RING_KINDS:
+				for c in _chunks_touching(Rect2(p.pos, Vector2.ZERO).grow(reach)):
+					_by_chunk_entry(c).poles.append(p.pos)
+		for i in layout.decals.size():
+			_by_chunk_entry(chunk_of(layout.decals[i].pos)).decals.append(i)
+	return _by_chunk.get(chunk, {rects = [], poles = [] as Array[Vector2], decals = []})
+
+
+static func _by_chunk_entry(chunk: Vector2i) -> Dictionary:
+	if not _by_chunk.has(chunk):
+		_by_chunk[chunk] = {rects = [], poles = [] as Array[Vector2], decals = []}
+	return _by_chunk[chunk]
+
+
+static func _chunks_touching(r: Rect2) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var lo := chunk_of(r.position)
+	var hi := chunk_of(r.end)
+	for y in range(lo.y, hi.y + 1):
+		for x in range(lo.x, hi.x + 1):
+			out.append(Vector2i(x, y))
 	return out
 
 
@@ -152,9 +189,8 @@ static func build(layout: EstateLayout, chunk: Vector2i) -> Node3D:
 			colours.append(Color("ffffff").lerp(Color("d8c890"), fposmod(t.origin.x * 0.37 + t.origin.z * 0.61, 1.0) * 0.6))
 		_add_multimesh(node, "Tufts", tuft_mesh(), tufts, colours, TUFT_RANGE)
 	var groups: Dictionary = {}
-	for d: Dictionary in layout.decals:
-		if chunk_of(d.pos) != chunk:
-			continue
+	for i: int in _chunk_entry(layout, chunk).decals:
+		var d: Dictionary = layout.decals[i]
 		if d.kind == &"dirt":
 			_add_worn_path(node, layout, d)
 			continue
