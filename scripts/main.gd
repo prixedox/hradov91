@@ -28,6 +28,7 @@ var population: Population
 var wallet := Wallet.new()
 var arsenal: Arsenal
 var hud: Hud
+var fate_screen: FateScreen
 var crime_log := CrimeLog.new()
 var wanted := Wanted.new()
 var police: PoliceDispatch
@@ -110,6 +111,9 @@ func _ready() -> void:
 	hud = Hud.new()
 	ui.add_child(hud)
 	hud.setup(player, arsenal, wallet, wanted, clock)
+	fate_screen = FateScreen.new()
+	ui.add_child(fate_screen)
+	fate_screen.setup(env.environment)
 	minimap = Minimap.new()
 	ui.add_child(minimap)
 	minimap.setup(layout, player, camera, police, world.get_node("Pickups"), wanted)
@@ -152,7 +156,10 @@ func _send_home(heal: bool) -> void:
 	_going_home = true
 	player.set_input_enabled(false)
 	arsenal.set_enabled(false)
-	await get_tree().create_timer(RESPAWN_DELAY, false, true).timeout
+	fate_screen.show_fate(heal)
+	# Real seconds, not the slowed game clock.
+	await get_tree().create_timer(RESPAWN_DELAY, false, false, true).timeout
+	fate_screen.clear()
 	streamer.load_now(Vector2(layout.spawn.x, layout.spawn.z))
 	seat.force_exit(layout.spawn)
 	wallet.penalise(DEATH_PENALTY)

@@ -131,3 +131,28 @@ func test_killed_townspeople_are_replaced_out_of_sight() -> void:
 	assert_eq(main.population.pedestrians.size(), Population.PEDESTRIANS)
 	var newest: Pedestrian = main.population.pedestrians[-1]
 	assert_gt(newest.global_position.distance_to(main.player.global_position), Population.REFILL_CLEAR_OF - 1.0)
+
+
+func test_death_slows_and_greys_the_world_until_home() -> void:
+	var main: Node = await _boot()
+	var env: Environment = main.get_node("Environment").environment
+	var colour := env.adjustment_saturation
+	main.player.take_damage(500.0, null)
+	await wait_seconds(1.0)
+	assert_true(main.fate_screen.visible)
+	assert_eq(main.fate_screen.text, FateScreen.KILLED)
+	assert_eq(Engine.time_scale, FateScreen.SLOW_MOTION)
+	assert_lt(env.adjustment_saturation, colour)
+	await wait_seconds(Main.RESPAWN_DELAY)
+	assert_false(main.fate_screen.visible)
+	assert_eq(Engine.time_scale, 1.0)
+	assert_eq(env.adjustment_saturation, colour)
+
+
+func test_leaving_mid_death_restores_speed() -> void:
+	var main: Node = await _boot()
+	main.player.take_damage(500.0, null)
+	await wait_seconds(0.5)
+	main.queue_free()
+	await wait_frames(2)
+	assert_eq(Engine.time_scale, 1.0)
