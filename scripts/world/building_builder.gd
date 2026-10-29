@@ -43,6 +43,7 @@ static func block(spec: Dictionary) -> StaticBody3D:
 	_add_box(body, "LiftMotor", Vector3(4, 2.5, 4), motor_offset, &"concrete", concrete)
 	_add_entrances(body, size, along_x, spec.entrances)
 	FacadeLife.add_to_block(body, size, along_x, spec.seed, balconies)
+	_add_graffiti(body, block_graffiti(size, along_x, spec.entrances, spec.seed))
 	MeshKit.show_within(body, DETAIL_RANGE)
 	MeshKit.show_within(body.get_node("Life"), FacadeLife.RANGE)
 	return body
@@ -129,6 +130,7 @@ static func building(spec: Dictionary) -> StaticBody3D:
 			# Roof slab overhanging the doors, as on every garage row.
 			MeshKit.add_box(body, "Roof", Vector3(size.x + 0.3, 0.2, size.z + 0.8), Vector3(0, size.y, 0.3), _concrete(3))
 			_add_garage_pillars(body, size)
+			_add_graffiti(body, garage_graffiti(size, spec.seed))
 		&"boiler_house":
 			var mesh := MeshKit.box(size, Vector2(0.25, 0.25))
 			_set_all(mesh, TexCache.material(&"brick", tex_seed))
@@ -302,6 +304,83 @@ static func _add_entrances(body: Node3D, size: Vector3, along_x: bool, count: in
 		_add_flat_box(body, "BoardFrame%d" % i, frame, face + beside + out * 0.04 + Vector3(0, 1.05, 0), Color("6a6e70"))
 		_add_flat_box(body, "Board%d" % i, board, face + beside + out * 0.07 + Vector3(0, 1.12, 0), Color("c8c0a0"))
 		MeshKit.add_box(body, "DoorLight%d" % i, Vector3(0.3, 0.08, 0.3), face + out * 0.6 + Vector3(0, 2.52, 0), PropBuilder.lamp_glow())
+
+
+const GRAFFITI_PER_BLOCK := 5
+const GRAFFITI_DOOR_SHARE := 0.45
+static var _graffiti_material: StandardMaterial3D
+
+
+## Tags sprayed along a block's ground floor, on both long walls, clear of the doors.
+## Each is {centre: Vector3, normal: Vector3, width: float, tag: int}; tags are twice as
+## wide as tall, `tag` indexes TexGen's graffiti atlas.
+static func block_graffiti(size: Vector3, along_x: bool, entrances: int, seed: int) -> Array[Dictionary]:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([seed, &"graffiti"])
+	var length := size.x if along_x else size.z
+	var depth := size.z if along_x else size.x
+	var out: Array[Dictionary] = []
+	for attempt in GRAFFITI_PER_BLOCK * 4:
+		if out.size() >= GRAFFITI_PER_BLOCK:
+			break
+		var side := 1.0 if rng.randf() < 0.5 else -1.0
+		var width := rng.randf_range(2.2, 3.4)
+		var along := rng.randf_range(-length / 2.0 + width, length / 2.0 - width)
+		var tag := rng.randi() % (TexGen.GRAFFITI_COLUMNS * TexGen.GRAFFITI_ROWS)
+		var by_door := false
+		for i in entrances:
+			by_door = by_door or absf(along - (-length / 2.0 + length * (i + 0.5) / entrances)) < 2.6 + width / 2.0
+		if side > 0.0 and by_door:
+			continue
+		var normal := Vector3(0, 0, side) if along_x else Vector3(side, 0, 0)
+		var centre := normal * (depth / 2.0 + 0.02) + (Vector3(along, 0, 0) if along_x else Vector3(0, 0, along))
+		out.append({centre = centre + Vector3(0, PLINTH_HEIGHT + 0.15 + width / 4.0, 0), normal = normal, width = width, tag = tag})
+	return out
+
+
+## Tags on some of a garage row's doors, facing +Z.
+static func garage_graffiti(size: Vector3, seed: int) -> Array[Dictionary]:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([seed, &"garage_graffiti"])
+	var out: Array[Dictionary] = []
+	for i in floori(size.x / GARAGE_WIDTH):
+		var roll := rng.randf()
+		var width := rng.randf_range(2.0, 2.6)
+		var x := -size.x / 2.0 + (i + 0.5) * GARAGE_WIDTH + rng.randf_range(-0.2, 0.2)
+		var tag := rng.randi() % (TexGen.GRAFFITI_COLUMNS * TexGen.GRAFFITI_ROWS)
+		if roll < GRAFFITI_DOOR_SHARE:
+			out.append({centre = Vector3(x, rng.randf_range(0.9, 1.3), size.z / 2.0 + 0.03), normal = Vector3.BACK, width = width, tag = tag})
+	return out
+
+
+## All of a building's tags as one cut-out mesh over the graffiti atlas: one draw call.
+static func _add_graffiti(body: Node3D, spots: Array[Dictionary]) -> void:
+	if spots.is_empty():
+		return
+	if _graffiti_material == null:
+		_graffiti_material = TexCache.material(&"graffiti", 0)
+		_graffiti_material.vertex_color_use_as_albedo = false
+		_graffiti_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		_graffiti_material.alpha_scissor_threshold = 0.5
+		_graffiti_material.roughness = 0.7
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var cell := Vector2(1.0 / TexGen.GRAFFITI_COLUMNS, 1.0 / TexGen.GRAFFITI_ROWS)
+	for spot in spots:
+		var normal: Vector3 = spot.normal
+		var right: Vector3 = Vector3.UP.cross(normal) * spot.width / 2.0
+		var up: Vector3 = Vector3.UP * spot.width / 4.0
+		var c: Vector3 = spot.centre
+		var uv := Vector2(spot.tag % TexGen.GRAFFITI_COLUMNS, spot.tag / TexGen.GRAFFITI_COLUMNS) * cell
+		var corners := [[c - right + up, uv], [c + right + up, uv + Vector2(cell.x, 0)], [c + right - up, uv + cell], [c - right - up, uv + Vector2(0, cell.y)]]
+		for k: int in [0, 1, 2, 0, 2, 3]:
+			st.set_normal(normal)
+			st.set_uv(corners[k][1])
+			st.add_vertex(corners[k][0])
+	var mesh := st.commit()
+	mesh.surface_set_material(0, _graffiti_material)
+	var mi := MeshKit.add_mesh(body, "Graffiti", mesh, Vector3.ZERO)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 static func _add_sign(body: Node3D, seed: int, pos: Vector3) -> void:

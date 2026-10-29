@@ -6,7 +6,13 @@ extends RefCounted
 const KINDS: Array[StringName] = [
 	&"panel_facade", &"panel_side", &"asphalt", &"pavement", &"concrete", &"grass",
 	&"brick", &"garage_door", &"tracksuit", &"bark", &"leaves", &"shop_sign", &"car_paint", &"coat", &"denim", &"police_paint", &"uniform", &"panel_facade_lit", &"face",
-	&"grass_tuft", &"ground_decals", &"litter", &"worn_path", &"light_pool", &"posters",
+	&"grass_tuft", &"ground_decals", &"litter", &"worn_path", &"light_pool", &"posters", &"graffiti",
+]
+## Graffiti atlas: GRAFFITI_COLUMNS x GRAFFITI_ROWS tags, each twice as wide as tall.
+const GRAFFITI_COLUMNS := 2
+const GRAFFITI_ROWS := 4
+const SPRAY: Array[Color] = [
+	Color("d83a2a"), Color("2a6ad8"), Color("e8c020"), Color("3ab04a"), Color("c040c0"), Color("f0f0f0"), Color("f08a20"),
 ]
 ## Bills pasted on poster columns: concerts, the cinema, a dance, the lottery.
 const POSTER_WORDS: Array[String] = ["KONCERT", "KINO", "TANEC", "PIVO", "LOTERIE", "AKCE"]
@@ -79,6 +85,7 @@ static func make(kind: StringName, seed: int) -> Image:
 		&"worn_path": img = _worn_path(rng)
 		&"light_pool": img = _light_pool()
 		&"posters": img = _posters(rng)
+		&"graffiti": img = _graffiti(rng)
 	img.generate_mipmaps()
 	return img
 
@@ -528,3 +535,51 @@ static func _text(img: Image, text: String, at: Vector2i, scale: int, ink: Color
 					if dot.has_area():
 						img.fill_rect(dot, ink)
 		x += 6 * scale
+
+
+## Spray-painted tags on a clear background, one per atlas cell: slanted bubbly letters
+## filled in one colour with an outline, a dropped shadow, and paint dripping off them.
+static func _graffiti(rng: RandomNumberGenerator) -> Image:
+	var img := Image.create(256, 256, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0.1, 0.1, 0.1, 0.0))
+	var cell := Vector2i(256 / GRAFFITI_COLUMNS, 256 / GRAFFITI_ROWS)
+	var letters := GLYPHS.keys()
+	for i in GRAFFITI_COLUMNS * GRAFFITI_ROWS:
+		var origin := Vector2i(i % GRAFFITI_COLUMNS, i / GRAFFITI_COLUMNS) * cell
+		var count := rng.randi_range(3, 4)
+		var dot := float(cell.x - 26) / (count * 6)
+		var slant := rng.randf_range(0.1, 0.35)
+		var fill := SPRAY[rng.randi() % SPRAY.size()]
+		var outline := Color("141414") if fill.get_luminance() > 0.3 else Color("f0f0f0")
+		var dots: Array[Vector2] = []
+		for l in count:
+			var rows: Array = GLYPHS[letters[rng.randi() % letters.size()]]
+			var lift := rng.randf_range(-3, 3)
+			for r in 7:
+				for c in 5:
+					if rows[r] & (16 >> c):
+						var y := 6 + lift + r * dot * 0.75
+						dots.append(Vector2(8 + (l * 6 + c) * dot + (7 - r) * dot * slant * 0.75, y))
+		# A dropped shadow, the outline, then the fill: a disc per letter dot each time.
+		var shadow := fill.darkened(0.6)
+		for pass_i in 3:
+			var radius: float = [dot * 0.95, dot * 0.95, dot * 0.7][pass_i]
+			var colour: Color = [shadow, outline, fill][pass_i]
+			var shift := Vector2.ONE * dot * 0.45 if pass_i == 0 else Vector2.ZERO
+			for d in dots:
+				_disc(img, Rect2i(origin, cell), Vector2(origin) + d + shift, radius, colour)
+		for drip in rng.randi_range(2, 5):
+			var d: Vector2 = dots[rng.randi() % dots.size()]
+			var length := rng.randi_range(4, 18)
+			for k in length:
+				_disc(img, Rect2i(origin, cell), Vector2(origin) + d + Vector2(0, dot * 0.6 + k), 1.0, fill)
+	return img
+
+
+## A filled disc of `radius` px at `centre`, clipped to `clip`.
+static func _disc(img: Image, clip: Rect2i, centre: Vector2, radius: float, colour: Color) -> void:
+	var box := Rect2i(Vector2i((centre - Vector2.ONE * radius).floor()), Vector2i(ceili(radius * 2.0) + 1, ceili(radius * 2.0) + 1)).intersection(clip)
+	for y in range(box.position.y, box.end.y):
+		for x in range(box.position.x, box.end.x):
+			if Vector2(x + 0.5, y + 0.5).distance_to(centre) <= radius:
+				img.set_pixel(x, y, colour)

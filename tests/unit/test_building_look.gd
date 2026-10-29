@@ -117,3 +117,30 @@ func test_block_life_is_multimeshes_that_fade_early() -> void:
 	assert_lt(FacadeLife.RANGE, BuildingBuilder.DETAIL_RANGE, "gone before the impostor takes over")
 	var cloth: MultiMeshInstance3D = life.get_node("Laundry0")
 	assert_same(cloth.multimesh.mesh.surface_get_material(0), Wind.cloth_material(), "washing sways in the wind")
+
+
+func test_block_graffiti_sits_on_the_ground_floor_walls_clear_of_doors() -> void:
+	var size := _size(BLOCK)
+	var spots := BuildingBuilder.block_graffiti(size, true, BLOCK.entrances, BLOCK.seed)
+	assert_eq(spots.size(), BuildingBuilder.GRAFFITI_PER_BLOCK)
+	for s: Dictionary in spots:
+		var c: Vector3 = s.centre
+		assert_almost_eq(absf(c.z), size.z / 2.0 + 0.02, 0.001, "just off a long wall")
+		assert_eq(signf(c.z), s.normal.z, "facing out of that wall")
+		assert_gt(c.y - s.width / 4.0, BuildingBuilder.PLINTH_HEIGHT, "above the plinth")
+		assert_lt(c.y + s.width / 4.0, BuildingBuilder.FLOOR_HEIGHT + 0.5, "within reach of a spray can")
+		assert_lt(absf(c.x) + s.width / 2.0, size.x / 2.0, "on the wall, not past its corner")
+		if c.z > 0.0:
+			for i in BLOCK.entrances:
+				var door := -size.x / 2.0 + size.x * (i + 0.5) / BLOCK.entrances
+				assert_gt(absf(c.x - door), s.width / 2.0 + 2.0, "clear of door %d and its notice board" % i)
+
+
+func test_garage_graffiti_is_on_the_doors() -> void:
+	var size := Vector3(72, 2.6, 7)
+	var spots := BuildingBuilder.garage_graffiti(size, 1)
+	assert_gt(spots.size(), 0)
+	for s: Dictionary in spots:
+		assert_almost_eq(s.centre.z, size.z / 2.0 + 0.03, 0.001)
+		assert_lt(s.width, BuildingBuilder.GARAGE_WIDTH, "fits on one door")
+		assert_lt(s.centre.y + s.width / 4.0, size.y, "below the roof slab")
