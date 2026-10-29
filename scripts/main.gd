@@ -30,6 +30,7 @@ var crime_log := CrimeLog.new()
 var wanted := Wanted.new()
 var police: PoliceDispatch
 var clock := GameClock.new()
+var weather := Weather.new()
 var day_cycle: DayCycle
 var save_point: SavePoint
 var minimap: Minimap
@@ -55,11 +56,14 @@ func _ready() -> void:
 	add_child(sun)
 	day_cycle = DayCycle.new()
 	add_child(day_cycle)
-	day_cycle.setup(clock, env.environment, sun)
+	day_cycle.setup(clock, env.environment, sun, weather)
 	var sky_layers := SkyLayers.new()
 	sky_layers.name = "SkyLayers"
 	add_child(sky_layers)
-	sky_layers.setup(clock, sun)
+	sky_layers.setup(clock, sun, weather)
+	var rain := Rain.new()
+	add_child(rain)
+	rain.setup(weather)
 	add_child(world)
 	camera = FollowCamera.new()
 	add_child(camera)

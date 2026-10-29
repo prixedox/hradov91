@@ -13,6 +13,11 @@ const CLOUD_DAY := Color("f6f2ea")
 const CLOUD_SHADE_DAY := Color("aeb6c4")
 const CLOUD_NIGHT := Color("2a3248")
 const CLOUD_SHADE_NIGHT := Color("161b28")
+const CLOUD_GREY := Color("a3a8b0")
+const CLOUD_SHADE_GREY := Color("666b74")
+## Noise threshold for cloud: high leaves scattered fair-weather clouds, low closes the sky.
+const COVERAGE_CLEAR := 0.48
+const COVERAGE_OVERCAST := 0.18
 
 const CLOUD_SHADER := """
 shader_type spatial;
@@ -72,15 +77,17 @@ void fragment() {
 
 var _clock: GameClock
 var _sun: DirectionalLight3D
+var _weather: Weather
 var _clouds: MeshInstance3D
 var _stars: MeshInstance3D
 var _cloud_mat: ShaderMaterial
 var _star_mat: ShaderMaterial
 
 
-func setup(clock: GameClock, sun: DirectionalLight3D) -> void:
+func setup(clock: GameClock, sun: DirectionalLight3D, weather: Weather) -> void:
 	_clock = clock
 	_sun = sun
+	_weather = weather
 	_clouds = _layer("Clouds", _cloud_mesh(), CLOUD_SHADER)
 	_cloud_mat = _clouds.material_override
 	_cloud_mat.set_shader_parameter("noise", _cloud_noise())
@@ -90,13 +97,16 @@ func setup(clock: GameClock, sun: DirectionalLight3D) -> void:
 	_update_colours()
 
 
-## Cloud colours for the current time: white by day, sun-tinted at dusk, dark blue at night.
+## Cloud look for the current time and weather: white by day, sun-tinted at dusk, dark
+## blue at night, grey and closed when overcast.
 func cloud_colours() -> Dictionary:
 	var night := _clock.night_factor()
+	var grey := _weather.overcast
 	return {
-		lit = CLOUD_DAY.lerp(CLOUD_NIGHT, night),
-		shade = CLOUD_SHADE_DAY.lerp(CLOUD_SHADE_NIGHT, night),
-		glow = _clock.dusk_factor() * (1.0 - night * 0.6),
+		lit = CLOUD_DAY.lerp(CLOUD_GREY, grey).lerp(CLOUD_NIGHT, night),
+		shade = CLOUD_SHADE_DAY.lerp(CLOUD_SHADE_GREY, grey).lerp(CLOUD_SHADE_NIGHT, night),
+		glow = _clock.dusk_factor() * (1.0 - night * 0.6) * (1.0 - grey * 0.8),
+		coverage = lerpf(COVERAGE_CLEAR, COVERAGE_OVERCAST, grey),
 	}
 
 
@@ -115,6 +125,7 @@ func _update_colours() -> void:
 	_cloud_mat.set_shader_parameter("shade_color", c.shade)
 	_cloud_mat.set_shader_parameter("glow_color", _sun.light_color)
 	_cloud_mat.set_shader_parameter("glow", c.glow)
+	_cloud_mat.set_shader_parameter("coverage", c.coverage)
 	_star_mat.set_shader_parameter("night", _clock.night_factor())
 
 

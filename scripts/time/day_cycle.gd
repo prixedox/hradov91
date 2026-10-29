@@ -34,23 +34,33 @@ const SUN_FULL_AT_DEG := 15.0
 ## shadows, which halves the frame rate on integrated graphics if done every tick.
 ## One game minute moves the sun about 0.1 degrees, too little to see jump.
 const APPLY_STEP_MINUTES := 1.0
+## Under full cloud the sun keeps this share of its light, and the haze thickens this much.
+const OVERCAST_SUN := 0.3
+const OVERCAST_FOG := 2.5
+const OVERCAST_TOP := Color("878e98")
+const OVERCAST_HORIZON := Color("b2b5b4")
 
 var clock: GameClock
+var weather: Weather
 
 var _env: Environment
 var _sun: DirectionalLight3D
 var _applied_at := 0.0
+var _clear_fog_density := 0.0
 
 
-func setup(game_clock: GameClock, env: Environment, sun: DirectionalLight3D) -> void:
+func setup(game_clock: GameClock, env: Environment, sun: DirectionalLight3D, sky_weather := Weather.new()) -> void:
 	clock = game_clock
+	weather = sky_weather
 	_env = env
 	_sun = sun
+	_clear_fog_density = env.fog_density
 	_apply()
 
 
 func _physics_process(delta: float) -> void:
 	clock.tick(delta)
+	weather.tick(delta)
 	# Wrapped distance, so a jump or the midnight wrap still counts as a change.
 	var since := absf(clock.minutes - _applied_at)
 	if minf(since, GameClock.DAY - since) >= APPLY_STEP_MINUTES:
@@ -61,23 +71,26 @@ func _apply() -> void:
 	_applied_at = clock.minutes
 	var night := clock.night_factor()
 	var elevation := clock.sun_elevation_deg()
+	var overcast := weather.overcast
 	if elevation > 0.0:
 		_sun.rotation_degrees = Vector3(-maxf(elevation, 1.0), SUN_AZIMUTH_DEG, 0)
-		_sun.light_energy = clampf(elevation / SUN_FULL_AT_DEG, 0.0, 1.0)
+		_sun.light_energy = clampf(elevation / SUN_FULL_AT_DEG, 0.0, 1.0) * lerpf(1.0, OVERCAST_SUN, overcast)
 		_sun.light_color = SUN_LOW.lerp(SUN_HIGH, clampf(elevation / SUN_WARM_BELOW_DEG, 0.0, 1.0))
 	else:
 		_sun.rotation_degrees = Vector3(-MOON_ELEVATION_DEG, SUN_AZIMUTH_DEG + 180.0, 0)
-		_sun.light_energy = MOON_ENERGY * night
+		_sun.light_energy = MOON_ENERGY * night * lerpf(1.0, OVERCAST_SUN, overcast)
 		_sun.light_color = MOON
-	var dusk := clock.dusk_factor()
+	var dusk := clock.dusk_factor() * (1.0 - overcast * 0.8)
+	var grey := overcast * (1.0 - night)
+	_env.fog_density = _clear_fog_density * lerpf(1.0, OVERCAST_FOG, overcast)
 	_env.ambient_light_energy = lerpf(1.0, NIGHT_AMBIENT, night)
 	_env.ambient_light_color = NIGHT_FILL
 	_env.ambient_light_sky_contribution = lerpf(1.0, NIGHT_SKY_SHARE, night)
 	_env.fog_light_color = DAY_FOG.lerp(NIGHT_FOG, night).lerp(DUSK_FOG, dusk * 0.7)
 	var sky := _env.sky.sky_material as ProceduralSkyMaterial
 	if sky:
-		sky.sky_top_color = DAY_TOP.lerp(NIGHT_TOP, night)
-		sky.sky_horizon_color = DAY_HORIZON.lerp(NIGHT_HORIZON, night).lerp(DUSK_HORIZON, dusk * 0.8)
+		sky.sky_top_color = DAY_TOP.lerp(NIGHT_TOP, night).lerp(OVERCAST_TOP, grey)
+		sky.sky_horizon_color = DAY_HORIZON.lerp(NIGHT_HORIZON, night).lerp(OVERCAST_HORIZON, grey).lerp(DUSK_HORIZON, dusk * 0.8)
 		sky.ground_horizon_color = sky.sky_horizon_color
 		sky.ground_bottom_color = _env.fog_light_color
 	NightLights.apply(night)
