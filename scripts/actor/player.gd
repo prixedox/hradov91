@@ -108,6 +108,11 @@ func shot() -> void:
 	_body.shot()
 
 
+## Plays reloading `weapon` by hand.
+func reload_motion(weapon: StringName) -> void:
+	_body.reload(weapon)
+
+
 ## The way the body faces, flat.
 func facing() -> Vector3:
 	return -_body.global_basis.z
