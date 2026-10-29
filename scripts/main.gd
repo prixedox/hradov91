@@ -1,6 +1,7 @@
 class_name Main
 extends Node3D
-## Builds Sídliště Družba and drops the player at the door of their block.
+## Builds Hradov (sídliště Družba, the old town and the industrial zone) and drops the
+## player at the door of their block.
 
 const SKY_TOP := Color("7d93a8")
 const SKY_HORIZON := Color("c9c2b0")
@@ -14,8 +15,8 @@ const MELEE_SHAKE := 0.15
 const CRASH_FULL_SHAKE := 20.0
 
 var layout: EstateLayout
-## Builds the layout at boot; the streaming bench swaps in a bigger world.
-var layout_factory: Callable = EstateDruzba.build
+## Builds the layout at boot: the whole city; tests and the bench may swap in another.
+var layout_factory: Callable = Hradov.build
 var world: Node3D
 var streamer: WorldStreamer
 var car_sleeper: CarSleeper
