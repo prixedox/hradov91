@@ -9,9 +9,12 @@ func _tree(seed: int) -> StaticBody3D:
 
 func test_tree_crown_is_cutout_cards() -> void:
 	var crown: MeshInstance3D = _tree(0).get_node("Crown")
-	var mat := crown.mesh.surface_get_material(0) as StandardMaterial3D
-	assert_eq(mat.transparency, BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR)
-	assert_eq(mat.cull_mode, BaseMaterial3D.CULL_DISABLED, "cards show from both sides")
+	var mat := crown.mesh.surface_get_material(0) as ShaderMaterial
+	var code := mat.shader.code
+	assert_string_contains(code, "ALPHA_SCISSOR_THRESHOLD", "leaves are cut out, not blended")
+	assert_string_contains(code, "cull_disabled", "cards show from both sides")
+	assert_string_contains(code, "COLOR.rgb", "vertex colour shades the crown")
+	assert_not_null(mat.get_shader_parameter(&"albedo_tex"))
 	assert_gt(crown.mesh.get_faces().size() / 3, 24, "several clusters of crossed cards")
 
 
@@ -72,3 +75,14 @@ func test_props_that_look_alike_share_one_mesh() -> void:
 	assert_same(build.call(&"climbing_frame", 0), build.call(&"climbing_frame", PropBuilder.PAINTS.size()), "same paint, same mesh")
 	assert_ne(build.call(&"climbing_frame", 0), build.call(&"climbing_frame", 1), "another paint gets its own mesh")
 	assert_ne(build.call(&"kiosk", 0), build.call(&"lamp", 0))
+
+
+func test_trunk_and_crown_bend_alike_in_the_wind() -> void:
+	var tree := _tree(2)
+	var crown: ShaderMaterial = (tree.get_node("Crown") as MeshInstance3D).mesh.surface_get_material(0)
+	var trunk: ShaderMaterial = (tree.get_node("Trunk") as MeshInstance3D).mesh.surface_get_material(0)
+	for code: String in [crown.shader.code, trunk.shader.code]:
+		assert_string_contains(code, "tree_bend(VERTEX", "both run the same bend")
+	for param: StringName in [&"sway", &"reference_height"]:
+		assert_eq(crown.get_shader_parameter(param), trunk.get_shader_parameter(param), param)
+	assert_same(crown, (_tree(2 + 3).get_node("Crown") as MeshInstance3D).mesh.surface_get_material(0), "trees share their leaf material")

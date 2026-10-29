@@ -174,24 +174,19 @@ static func _cards(st: SurfaceTool, at: Vector3, half: float, yaw: float, normal
 
 
 static var _leaf_cache: Dictionary = {}
-static var _bark_material: StandardMaterial3D
+static var _bark_material: ShaderMaterial
 
 
-static func _leaf_material(variant: int) -> StandardMaterial3D:
+## Leaf cards swaying in the wind; one material per leaf texture, shared by every tree.
+static func _leaf_material(variant: int) -> ShaderMaterial:
 	if not _leaf_cache.has(variant):
-		var mat := TexCache.material(&"leaves", variant)
-		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-		mat.alpha_scissor_threshold = 0.4
-		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-		mat.roughness = 1.0
-		_leaf_cache[variant] = mat
+		_leaf_cache[variant] = Wind.leaf_material(TexCache.texture(&"leaves", variant))
 	return _leaf_cache[variant]
 
 
-static func _bark() -> StandardMaterial3D:
+static func _bark() -> ShaderMaterial:
 	if _bark_material == null:
-		_bark_material = TexCache.material(&"bark", 0)
-		_bark_material.vertex_color_use_as_albedo = false
+		_bark_material = Wind.bark_material(TexCache.texture(&"bark", 0))
 	return _bark_material
 
 
