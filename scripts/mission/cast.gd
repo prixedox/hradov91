@@ -20,6 +20,7 @@ const PEOPLE := {
 	&"vedouci": {name = "Vedoucí", color = Color("e0b0a0"), seed = 1073},
 	&"hernik": {name = "Herník", color = Color("b090d0"), seed = 1367},
 	&"vyhazovac": {name = "Vyhazovač", color = Color("909090"), seed = 1101},
+	&"bazarnik": {name = "Mirek z bazaru", color = Color("d8c070"), seed = 1037},
 }
 
 

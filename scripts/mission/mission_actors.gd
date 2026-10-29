@@ -27,11 +27,11 @@ var _beaten: Dictionary = {}
 var _aboard: Dictionary = {}
 
 
-func setup(player: Player, seat: CarSeat, walk: WalkGraph, world: Node3D) -> void:
-	_player = player
-	_seat = seat
-	_walk = walk
-	_world = world
+func setup(ctx: MissionContext) -> void:
+	_player = ctx.player
+	_seat = ctx.seat
+	_walk = ctx.walk
+	_world = ctx.world
 
 
 func person(id: StringName) -> Pedestrian:

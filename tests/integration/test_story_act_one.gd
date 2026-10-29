@@ -116,3 +116,51 @@ func test_collector_plays_through() -> void:
 	assert_false(main.missions.is_running())
 	assert_eq(main.campaign.progress, 2)
 	assert_eq(main.wallet.money, money + 2000, "Pavel's share")
+
+
+## Gets into the car of `kind` nearest the current step's beacon.
+func _take_car(main: Node, kind: StringName) -> void:
+	var at: Vector3 = main.missions.current_step().at
+	var best: Car = null
+	for c: Car in main.find_children("*", "Car", true, false):
+		if c.kind == kind and (best == null or c.global_position.distance_to(at) < best.global_position.distance_to(at)):
+			best = c
+	main.player.global_position = best.door_point(Car.LEFT)
+	main.seat.use()
+	await wait_physics_frames(5)
+	assert_eq(main.seat.car, best, "in the %s" % kind)
+
+
+func _park_and_leave(main: Node) -> void:
+	await _drive_to(main, main.missions.current_step().at)
+	# A teleported car bounces on its springs a while; nobody gets out of a moving car.
+	await wait_physics_frames(60)
+	main.seat.use()
+	await wait_physics_frames(5)
+	assert_null(main.seat.car, "out of the car")
+
+
+func test_foreign_order_plays_through() -> void:
+	var main: Node = await _boot()
+	main.campaign.set_progress(2)
+	var m: Dictionary = main.campaign.next_mission()
+	assert_eq(m.id, &"foreign_order")
+	var money: int = main.wallet.money
+	main.player.global_position = m.start + Vector3.UP * 0.2
+	await wait_physics_frames(3)
+	assert_almost_eq(main.clock.minutes, 23 * 60 + 30.0, 2.0, "it starts at midnight")
+	await _finish_talk(main)
+	await _take_car(main, &"hranatka")
+	await _park_and_leave(main)
+	await _take_car(main, &"dvoutaktka")
+	await _park_and_leave(main)
+	await _take_car(main, &"lidovka")
+	await wait_physics_frames(2)
+	assert_eq(main.wanted.stars, 1, "the patrol saw the last one")
+	main.wanted.clear()
+	await wait_physics_frames(3)
+	await _park_and_leave(main)
+	await _finish_talk(main)
+	assert_false(main.missions.is_running())
+	assert_eq(main.campaign.progress, 3)
+	assert_eq(main.wallet.money, money + 3000)

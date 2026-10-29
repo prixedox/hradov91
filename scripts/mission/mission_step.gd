@@ -6,7 +6,7 @@ extends RefCounted
 ##
 ## Types:
 ## - go_to {at: Vector3, radius}: be there on foot or in a car.
-## - enter_car {kind?: StringName}: sit in any car, or one of `kind`.
+## - enter_car {kind?: StringName, at?}: sit in any car, or one of `kind` (beacon at `at`).
 ## - drive_to {at, radius, kind?}: arrive there driving (a car of `kind`).
 ## - lose_wanted {}: no stars.
 ## - wait {seconds}: time passes.
@@ -20,14 +20,16 @@ extends RefCounted
 ## - give {weapon, ammo?}: the player is handed a weapon (instant).
 ## - pay {amount}: the player is paid `amount` Kčs; a negative amount takes it (instant).
 ## - wanted {crime: Wanted.Crime}: the police saw it (instant).
+## - exit_car {}: the player is out of the car, on foot.
+## - time {minutes}: the clock jumps to `minutes` past midnight (instant).
 
 const TYPES: Array[StringName] = [
 	&"go_to", &"enter_car", &"drive_to", &"lose_wanted", &"wait", &"talk",
 	&"spawn", &"spawn_car", &"defeat", &"board", &"leave", &"meet",
-	&"give", &"pay", &"wanted",
+	&"give", &"pay", &"wanted", &"exit_car", &"time",
 ]
 ## Steps that happen at once and never wait for the player.
-const INSTANT: Array[StringName] = [&"spawn", &"spawn_car", &"give", &"pay", &"wanted"]
+const INSTANT: Array[StringName] = [&"spawn", &"spawn_car", &"give", &"pay", &"wanted", &"time"]
 const DEFAULT_RADIUS := 4.0
 
 
@@ -54,6 +56,8 @@ static func validate(step: Dictionary) -> String:
 		return "mission step pay needs a whole 'amount'"
 	if type == &"wanted" and not step.get("crime") in Wanted.Crime.values():
 		return "mission step wanted needs a Wanted.Crime as 'crime'"
+	if type == &"time" and not ((step.get("minutes") is int or step.get("minutes") is float) and step.minutes >= 0 and step.minutes < GameClock.DAY):
+		return "mission step time needs 'minutes' within one day"
 	if type == &"defeat" and not step.has("tag"):
 		return "mission step defeat needs a 'tag'"
 	if type == &"talk":
@@ -89,8 +93,10 @@ static func is_done(step: Dictionary, state: Dictionary) -> bool:
 			return state.step_s >= float(step.seconds)
 		&"talk":
 			return state.step_s > 0.0 and not state.talking
-		&"spawn", &"spawn_car", &"give", &"pay", &"wanted":
+		&"spawn", &"spawn_car", &"give", &"pay", &"wanted", &"time":
 			return true
+		&"exit_car":
+			return state.car_kind == &""
 		&"meet":
 			return state.met.call(step.id)
 		&"defeat":

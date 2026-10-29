@@ -11,33 +11,19 @@ signal objective_changed(text: String)
 var mission: Dictionary = {}
 var step_index := -1
 
-var _player: Player
-var _seat: CarSeat
-var _wanted: Wanted
-var _world: Node3D
-var _cutscene: Cutscene
+var _ctx: MissionContext
 var _actors: MissionActors
-var _arsenal: Arsenal
-var _wallet: Wallet
 var _marker: MissionMarker
 var _step_s := 0.0
 
 
-## `seat`, `wanted`, `cutscene`, `walk`, `arsenal` and `wallet` may be null where a test has
-## no use for them; story characters need `walk`, give steps `arsenal`, pay steps `wallet`.
-func setup(player: Player, seat: CarSeat, wanted: Wanted, world: Node3D, cutscene: Cutscene = null, walk: WalkGraph = null, arsenal: Arsenal = null, wallet: Wallet = null) -> void:
-	_arsenal = arsenal
-	_wallet = wallet
-	_player = player
-	_seat = seat
-	_wanted = wanted
-	_world = world
-	_cutscene = cutscene
+func setup(ctx: MissionContext) -> void:
+	_ctx = ctx
 	_actors = MissionActors.new()
 	_actors.name = "MissionActors"
 	add_child(_actors)
-	_actors.setup(player, seat, walk, world)
-	_player.died.connect(func() -> void: fail("Konvička je mrtvý."))
+	_actors.setup(ctx)
+	ctx.player.died.connect(func() -> void: fail("Konvička je mrtvý."))
 
 
 func is_running() -> bool:
@@ -49,6 +35,8 @@ func is_running() -> bool:
 func start(m: Dictionary) -> bool:
 	for step: Dictionary in m.steps:
 		var problem := MissionStep.validate(step)
+		if problem == "":
+			problem = _ctx.missing_for(step.type)
 		if problem != "":
 			push_error("MissionRunner.start: mission '%s': %s" % [m.id, problem])
 			return false
@@ -80,13 +68,13 @@ func _physics_process(delta: float) -> void:
 
 
 func _state() -> Dictionary:
-	var car := _seat.car if _seat else null
+	var car := _ctx.seat.car if _ctx.seat else null
 	return {
-		pos = car.global_position if car else _player.global_position,
+		pos = car.global_position if car else _ctx.player.global_position,
 		car_kind = car.kind if car else &"",
-		stars = _wanted.stars if _wanted else 0,
+		stars = _ctx.wanted.stars if _ctx.wanted else 0,
 		step_s = _step_s,
-		talking = _cutscene != null and _cutscene.is_playing(),
+		talking = _ctx.cutscene != null and _ctx.cutscene.is_playing(),
 		standing = _actors.standing,
 		boarded = _actors.try_board,
 		left = _actors.try_leave,
@@ -112,8 +100,8 @@ func _advance() -> void:
 	_place_marker(MissionStep.marker_at(step))
 	match StringName(step.type):
 		&"talk":
-			if _cutscene:
-				_cutscene.play(step.lines, step.get("shot", {}))
+			if _ctx.cutscene:
+				_ctx.cutscene.play(step.lines, step.get("shot", {}))
 		&"spawn":
 			_actors.spawn_person(step.id, step.who, step.at, step.get("facing", 0.0), step.get("tag", &""))
 		&"spawn_car":
@@ -121,15 +109,17 @@ func _advance() -> void:
 		&"defeat":
 			_actors.turn_on_player(step.tag)
 		&"give":
-			_arsenal.give(step.weapon, step.get("ammo", 0))
-			_arsenal.select(step.weapon)
+			_ctx.arsenal.give(step.weapon, step.get("ammo", 0))
+			_ctx.arsenal.select(step.weapon)
 		&"pay":
 			if step.amount >= 0:
-				_wallet.earn(step.amount)
+				_ctx.wallet.earn(step.amount)
 			else:
-				_wallet.penalise(-step.amount)
+				_ctx.wallet.penalise(-step.amount)
 		&"wanted":
-			_wanted.report(step.crime)
+			_ctx.wanted.report(step.crime)
+		&"time":
+			_ctx.clock.minutes = float(step.minutes)
 	# Instant steps chain straight on, so a mission can set its stage in one tick.
 	if step.type in MissionStep.INSTANT:
 		_advance()
@@ -143,7 +133,7 @@ func _place_marker(at: Variant) -> void:
 		return
 	if _marker == null:
 		_marker = MissionMarker.new()
-		_world.add_child(_marker)
+		_ctx.world.add_child(_marker)
 	_marker.global_position = at
 
 

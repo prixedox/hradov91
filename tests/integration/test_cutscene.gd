@@ -38,7 +38,9 @@ func test_runner_waits_for_the_talk_to_end() -> void:
 	add_child_autofree(runner)
 	var world := Node3D.new()
 	add_child_autofree(world)
-	runner.setup(_player, null, null, world, _cutscene)
+	var ctx := MissionContext.new(_player, world)
+	ctx.cutscene = _cutscene
+	runner.setup(ctx)
 	runner.start({id = &"t", title = "T", start = Vector3.ZERO, steps = [
 		{type = &"talk", lines = [[&"bures", "Posaď se, Pavle."]]},
 		{type = &"wait", seconds = 99.0},

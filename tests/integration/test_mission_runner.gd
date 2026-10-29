@@ -13,7 +13,7 @@ func before_each() -> void:
 	_player.global_position = Vector3(70, 0.2, 100)
 	_runner = MissionRunner.new()
 	add_child_autofree(_runner)
-	_runner.setup(_player, null, null, _world)
+	_runner.setup(MissionContext.new(_player, _world))
 
 
 func _walk_mission() -> Dictionary:
@@ -71,3 +71,10 @@ func test_campaign_starts_missions_in_order_at_their_markers() -> void:
 	await wait_seconds(0.8)
 	assert_eq(campaign.progress, 1)
 	assert_eq(campaign.start_position(), second.start, "the next mission's marker appears")
+
+
+func test_a_step_the_game_cannot_serve_is_refused() -> void:
+	var gift := {id = &"g", title = "G", start = Vector3.ZERO, steps = [{type = &"give", weapon = &"bat"}]}
+	assert_false(_runner.start(gift), "no arsenal in this context")
+	assert_push_error("give")
+	assert_false(_runner.is_running())

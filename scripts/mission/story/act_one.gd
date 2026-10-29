@@ -150,3 +150,62 @@ static func collector(layout: EstateLayout) -> Dictionary:
 			{type = &"pay", amount = 2000},
 		],
 	}
+
+
+## Where the layout parks its first car of `kind`; push_error and the origin when none.
+static func parked_at(layout: EstateLayout, kind: StringName) -> Vector3:
+	for c: Dictionary in layout.parked:
+		if c.kind == kind:
+			return Vector3(c.pos.x, 0, c.pos.y)
+	push_error("ActOne.parked_at: the layout parks no '%s'" % kind)
+	return Vector3.ZERO
+
+
+## Mission 3: a night order for Starý's bazaar, three cars to be at the garages by dawn
+## and over the border by noon. The third one is seen.
+static func foreign_order(layout: EstateLayout) -> Dictionary:
+	var garages := building(layout, &"garage_row")
+	var yard := Vector3(garages.get_center().x, 0, garages.end.y + 4.0)
+	var drops: Array[Vector3] = [
+		Vector3(garages.position.x + 10, 0, garages.end.y + 4.0),
+		Vector3(garages.position.x + 24, 0, garages.end.y + 4.0),
+		Vector3(garages.end.x - 10, 0, garages.end.y + 4.0),
+	]
+	var white := Vector3(252, 0, 95)
+	var blue := Vector3(242, 0, 301)
+	var two_stroke := parked_at(layout, &"dvoutaktka")
+	return {
+		id = &"foreign_order",
+		title = "ZAHRANIČNÍ OBJEDNÁVKA\nHradov, půlnoc",
+		start = yard + Vector3(4, 0, 4),
+		steps = [
+			{type = &"time", minutes = 23 * 60 + 30},
+			{type = &"spawn", id = &"brko", who = &"brko", at = yard + Vector3(-1.0, 0, 0), facing = PI},
+			{type = &"spawn", id = &"bazarnik", who = &"bazarnik", at = yard + Vector3(1.0, 0, 0), facing = PI},
+			{type = &"spawn_car", id = &"white", kind = &"hranatka", paint = 3, at = white},
+			{type = &"spawn_car", id = &"blue", kind = &"lidovka", paint = 1, at = blue},
+			{type = &"talk", shot = {from = yard + Vector3(2.4, 1.7, 3.6), at = yard + Vector3(0, 1.4, 0)}, lines = [
+				[&"bazarnik", "Objednávka z východu. Bílá Hranatka, modrá Lidovka a jakákoliv Dvoutaktka. Do rána."],
+				[&"brko", "Starej říká, že máš ruce na volant. Tak ukaž."],
+				[&"pavel", "Kradený auta?"],
+				[&"bazarnik", "Kradený? Mladej, to jsou auta, co měněj majitele. Jako celá republika."],
+			]},
+			{type = &"enter_car", kind = &"hranatka", at = white, text = "Ukradni bílou Hranatku na parkovišti u druhého paneláku."},
+			{type = &"drive_to", kind = &"hranatka", at = drops[0], radius = 3.5, text = "Zaparkuj ji před garážemi."},
+			{type = &"exit_car", text = "Vystup."},
+			{type = &"enter_car", kind = &"dvoutaktka", at = two_stroke, text = "Teď jakoukoliv Dvoutaktku. Jedna stojí na parkovišti u domu."},
+			{type = &"drive_to", kind = &"dvoutaktka", at = drops[1], radius = 3.5, text = "Zaparkuj ji vedle Hranatky."},
+			{type = &"exit_car", text = "Vystup."},
+			{type = &"enter_car", kind = &"lidovka", at = blue, text = "Poslední: modrá Lidovka u věžáku."},
+			{type = &"wanted", crime = Wanted.Crime.CARJACK},
+			{type = &"lose_wanted", text = "Hlídka tě viděla! Setřes ji, než pojedeš ke garážím."},
+			{type = &"drive_to", kind = &"lidovka", at = drops[2], radius = 3.5, text = "Zaparkuj Lidovku u garáží."},
+			{type = &"exit_car", text = "Vystup."},
+			{type = &"talk", shot = {from = yard + Vector3(2.4, 1.7, 3.6), at = yard + Vector3(0, 1.4, 0)}, lines = [
+				[&"bazarnik", "Tři kusy. Do poledne budou za hranicema a s novejma papírama."],
+				[&"brko", "Vidíš, Konvice? A nikdo nic."],
+				[&"bazarnik", "Tady. Pan Bureš vzkazuje, že šikovný ruce se u něj neztratěj."],
+			]},
+			{type = &"pay", amount = 3000},
+		],
+	}

@@ -14,12 +14,16 @@ const LINE_BASE_S := 1.6
 const LINE_PER_CHAR_S := 0.055
 ## Chapter titles and mission results stay up this long, over scenes and play alike.
 const ANNOUNCE_S := 4.0
+## A soft fill light rides with fixed shots after dark, so faces read as they would on film.
+const KEY_ENERGY := 2.5
+const KEY_RANGE := 9.0
 
 var _player: Player
 var _seat: CarSeat
 var _arsenal: Arsenal
 var _game_camera: Camera3D
 var _shot_camera := Camera3D.new()
+var _key_light := OmniLight3D.new()
 var _top := ColorRect.new()
 var _bottom := ColorRect.new()
 var _speaker := Label.new()
@@ -61,6 +65,13 @@ func _init() -> void:
 	add_child(_announce)
 	_shot_camera.name = "ShotCamera"
 	add_child(_shot_camera)
+	_key_light.name = "KeyLight"
+	_key_light.light_color = Color("ffe2c0")
+	_key_light.omni_range = KEY_RANGE
+	_key_light.shadow_enabled = false
+	_key_light.visible = false
+	_shot_camera.add_child(_key_light)
+	_key_light.position = Vector3(0.8, 0.6, 0)
 
 
 func setup(player: Player, seat: CarSeat, arsenal: Arsenal, game_camera: Camera3D) -> void:
@@ -98,6 +109,7 @@ func play(lines: Array, shot: Dictionary = {}) -> void:
 		_shot_camera.global_position = shot.from
 		_shot_camera.look_at(shot.at)
 		_shot_camera.make_current()
+		_key_light.visible = true
 	started.emit()
 	_layout_bars(0.0)
 	create_tween().tween_method(_layout_bars, 0.0, 1.0, BAR_SLIDE_S)
@@ -117,6 +129,8 @@ func _process(delta: float) -> void:
 			visible = _playing
 	if not _playing:
 		return
+	# Follows the night as it changes; a mission may set the clock in the same tick.
+	_key_light.light_energy = KEY_ENERGY * NightLights.level()
 	_line_s -= delta
 	if _line_s <= 0.0 or Input.is_action_just_pressed("use"):
 		_next_line()
@@ -143,6 +157,7 @@ func _end() -> void:
 	_text.text = ""
 	visible = _announce_s > 0.0
 	_lines = []
+	_key_light.visible = false
 	if _game_camera:
 		_game_camera.make_current()
 	_freeze(false)
