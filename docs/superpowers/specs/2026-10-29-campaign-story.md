@@ -96,6 +96,10 @@ built.
 
 ### Act II: "Kupóny" (1992, old town and industrial zone)
 
+*Built order:* Act II opens in Družba with Inventura (the Družba herna, which pays the Doctor
+since mission 2) and Kupónová knížka, then moves to the old town with Vekslák once that
+district exists. The numbers below are the original plan.
+
 5. **Vekslák**. Carry a suitcase of Deutschmarks from the station square to a "bank" in the
    old town, with a tail of Sobol's cars. **New:** a chase-escape objective and a timer.
 6. **Inventura** (Stocktaking). Burn the Eldorado's rival herna with a petrol can at night,

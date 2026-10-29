@@ -102,6 +102,7 @@ func _state() -> Dictionary:
 		met = _actors.try_meet,
 		arrived = _actors.has_arrived,
 		caught = _actors.is_caught,
+		lit = _actors.try_ignite,
 	}
 
 

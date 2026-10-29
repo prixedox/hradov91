@@ -55,3 +55,8 @@ func test_spawn_takes_a_gun_by_name() -> void:
 	assert_eq(MissionStep.validate(step), "")
 	step.weapon = &"bat"
 	assert_string_contains(MissionStep.validate(step), "not a gun")
+
+
+func test_ignite_needs_its_three_places() -> void:
+	assert_eq(MissionStep.validate({type = &"ignite", at = Vector3.ZERO, fire_at = Vector3.ONE, size = Vector3(4, 3, 1)}), "")
+	assert_string_contains(MissionStep.validate({type = &"ignite", at = Vector3.ZERO}), "fire_at")

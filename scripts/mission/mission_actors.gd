@@ -13,6 +13,8 @@ const STOPPED_SPEED := 1.0
 const MEET_REACH := 2.5
 ## Released story people walk off and are freed this long after, out of the way by then.
 const RELEASE_S := 40.0
+## A fire set in a mission burns on this long after it ends.
+const FIRE_S := 120.0
 
 var _player: Player
 var _seat: CarSeat
@@ -188,6 +190,19 @@ func distance_to_car(id: StringName) -> float:
 	var c: Car = _cars.get(id)
 	var from := _seat.car.global_position if _seat and _seat.car else _player.global_position
 	return c.global_position.distance_to(from) if c and is_instance_valid(c) else INF
+
+
+## True once the player, on foot at the ignite step's spot, presses E; the fire starts then.
+func try_ignite(step: Dictionary) -> bool:
+	if _player.is_driving() or not Input.is_action_just_pressed("use"):
+		return false
+	if _player.global_position.distance_to(step.at) > MEET_REACH:
+		return false
+	var fire := Fire.make(step.size)
+	_world.add_child(fire)
+	fire.global_position = step.fire_at
+	get_tree().create_timer(FIRE_S, false, true).timeout.connect(fire.queue_free)
+	return true
 
 
 ## The mission is over: people walk off and are freed later; cars stay where they are.

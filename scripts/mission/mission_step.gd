@@ -30,6 +30,7 @@ extends RefCounted
 ## - follow {id, far?}: keep within `far` metres of car `id` until it arrives; losing it
 ##   for FOLLOW_LOST_S fails the mission.
 ## - stop_car {id}: wreck car `id`, or bring it to a standstill with the player beside it.
+## - ignite {at, fire_at, size}: on foot at `at`, E sets a `size` fire burning at `fire_at`.
 ##
 ## Any waiting step may carry `limit` (seconds): run out of time and the mission fails.
 
@@ -37,7 +38,7 @@ const TYPES: Array[StringName] = [
 	&"go_to", &"enter_car", &"drive_to", &"lose_wanted", &"wait", &"talk",
 	&"spawn", &"spawn_car", &"defeat", &"board", &"leave", &"meet",
 	&"give", &"pay", &"wanted", &"exit_car", &"time", &"protect",
-	&"drive", &"flee", &"follow", &"stop_car",
+	&"drive", &"flee", &"follow", &"stop_car", &"ignite",
 ]
 ## Steps that happen at once and never wait for the player.
 const INSTANT: Array[StringName] = [&"spawn", &"spawn_car", &"give", &"pay", &"wanted", &"time", &"protect", &"drive", &"flee"]
@@ -57,6 +58,8 @@ static func validate(step: Dictionary) -> String:
 		return "mission step %s needs 'at' as a Vector3" % type
 	if type == &"wait" and not (step.get("seconds") is float or step.get("seconds") is int):
 		return "mission step wait needs 'seconds' as a number"
+	if type == &"ignite" and not (step.get("at") is Vector3 and step.get("fire_at") is Vector3 and step.get("size") is Vector3):
+		return "mission step ignite needs 'at', 'fire_at' and 'size' as Vector3s"
 	if type == &"drive" and not step.get("to") is Vector3:
 		return "mission step drive needs 'to' as a Vector3"
 	if type in [&"spawn", &"spawn_car"] and not step.get("at") is Vector3:
@@ -98,7 +101,8 @@ static func marker_at(step: Dictionary) -> Variant:
 ## Whether `step` is done in world `state`: {pos: Vector3, car_kind: StringName (&"" on
 ## foot), stars: int, step_s: seconds since the step began, talking: bool, standing:
 ## Callable(tag) -> int, boarded: Callable(id) -> bool, left: Callable(id) -> bool,
-## met: Callable(id) -> bool, arrived: Callable(id) -> bool, caught: Callable(id) -> bool}.
+## met: Callable(id) -> bool, arrived: Callable(id) -> bool, caught: Callable(id) -> bool,
+## lit: Callable(step) -> bool}.
 static func is_done(step: Dictionary, state: Dictionary) -> bool:
 	var radius: float = step.get("radius", DEFAULT_RADIUS)
 	match StringName(step.type):
@@ -120,6 +124,8 @@ static func is_done(step: Dictionary, state: Dictionary) -> bool:
 			return state.arrived.call(step.id)
 		&"stop_car":
 			return state.caught.call(step.id)
+		&"ignite":
+			return state.lit.call(step)
 		&"exit_car":
 			return state.car_kind == &""
 		&"meet":

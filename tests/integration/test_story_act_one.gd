@@ -193,3 +193,35 @@ func test_kettle_plays_through_and_its_gunmen_shoot_back() -> void:
 	await _finish_talk(main)
 	assert_false(main.missions.is_running())
 	assert_eq(main.campaign.progress, 4, "Act I done")
+
+
+func test_stocktaking_plays_through() -> void:
+	var main: Node = await _boot()
+	main.campaign.set_progress(4)
+	var m: Dictionary = main.campaign.next_mission()
+	assert_eq(m.id, &"stocktaking")
+	main.player.global_position = m.start + Vector3.UP * 0.2
+	await wait_physics_frames(3)
+	await _finish_talk(main)
+	main.player.global_position = main.missions.current_step().at + Vector3.UP * 0.2
+	await wait_physics_frames(3)
+	var spot: Vector3 = main.missions.current_step().at
+	main.player.global_position = spot + Vector3.UP * 0.2
+	await wait_physics_frames(2)
+	Input.action_press("use")
+	await wait_physics_frames(1)
+	Input.action_release("use")
+	await wait_physics_frames(3)
+	assert_not_null(main.find_child("Fire", true, false), "the herna burns")
+	await wait_seconds(2.0)
+	await _finish_talk(main)
+	assert_eq(main.missions.current_step().type, &"meet", "the cleaner must be got out")
+	assert_gt(main.hud.countdown_text().length(), 0, "against the clock")
+	await _meet(main, &"uklizecka")
+	await _finish_talk(main)
+	main.wanted.clear()
+	await wait_physics_frames(3)
+	await _meet(main, &"brko")
+	await _finish_talk(main)
+	assert_false(main.missions.is_running())
+	assert_eq(main.campaign.progress, 5)
