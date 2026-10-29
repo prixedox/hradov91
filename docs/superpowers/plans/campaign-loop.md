@@ -28,3 +28,10 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
 - 2026-10-29: Wrote the story bible: frame, characters, places and 14 missions across three
   acts plus an epilogue. Fiction grounded in research on early-1990s Czech crime and
   privatisation; no real people.
+- 2026-10-29: Mission framework done:
+  - `MissionStep` (go_to, enter_car, drive_to, lose_wanted, wait), `MissionRunner`, a beacon
+    marker, the HUD objective line and a radar diamond;
+  - `Campaign`, which places start beacons and saves progress as the `story` field;
+  - dying or arrest fails a mission, and saving is refused mid-mission.
+
+  Next: the dialogue and cutscene system, then story NPCs and mission 1.
