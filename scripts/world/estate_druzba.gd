@@ -68,6 +68,7 @@ static func build() -> EstateLayout:
 	_add_parked(l)
 	_add_lamps(l)
 	_add_trees(l)
+	_add_decals(l)
 	return l
 
 
@@ -119,3 +120,85 @@ static func _free_for_prop(l: EstateLayout, pos: Vector2, clearance: float) -> b
 		if p.pos.distance_to(pos) < clearance + 1.5:
 			return false
 	return true
+
+
+## Wear and dirt: oil under parked cars, cracks and patches in the roads, puddles in the
+## gutters, litter where people wait or smoke, and paths worn across lawns as shortcuts.
+static func _add_decals(l: EstateLayout) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1992
+	for car: Dictionary in l.parked:
+		_decal(l, &"oil", car.pos + Vector2(rng.randf_range(-0.3, 0.3), rng.randf_range(-0.3, 0.3)), car.rot, Vector2(1.6, 2.4))
+	for road: Dictionary in l.roads:
+		var dir: Vector2 = (road.to - road.from).normalized()
+		var side := dir.orthogonal()
+		var length: float = road.from.distance_to(road.to)
+		var half: float = road.width / 2.0
+		var d := rng.randf_range(2.0, 8.0)
+		while d < length:
+			var at: Vector2 = road.from + dir * d
+			var roll := rng.randf()
+			if roll < 0.45:
+				_decal(l, &"crack", at + side * rng.randf_range(-half + 1.0, half - 1.0), rng.randf() * TAU, Vector2.ONE * rng.randf_range(2.0, 3.5))
+			elif roll < 0.7:
+				_decal(l, &"patch", at + side * rng.randf_range(-half + 1.2, half - 1.2), dir.angle(), Vector2(rng.randf_range(1.2, 2.4), rng.randf_range(1.5, 3.5)))
+			elif roll < 0.82:
+				_decal(l, &"oil", at + side * rng.randf_range(-half * 0.5, half * 0.5), rng.randf() * TAU, Vector2.ONE * rng.randf_range(1.4, 2.4))
+			if rng.randf() < 0.3:
+				# Water stands in the gutter, against either kerb.
+				var kerb := half - 0.7 if rng.randf() < 0.5 else -half + 0.7
+				_decal(l, &"puddle", at + side * kerb, dir.angle() + PI / 2.0, Vector2(rng.randf_range(1.2, 2.0), rng.randf_range(2.0, 4.0)))
+			if rng.randf() < 0.35:
+				var walk := (half + GroundBuilder.PAVEMENT_WIDTH / 2.0) * (1.0 if rng.randf() < 0.5 else -1.0)
+				_decal(l, &"litter", at + side * walk, rng.randf() * TAU, Vector2.ONE * rng.randf_range(0.9, 1.4))
+			d += rng.randf_range(5.0, 11.0)
+	for lot: Rect2 in l.parking:
+		for i in 2:
+			var at := lot.position + Vector2(rng.randf(), rng.randf()) * lot.size
+			_decal(l, &"puddle", at, rng.randf() * TAU, Vector2(rng.randf_range(1.5, 3.0), rng.randf_range(2.0, 4.0)))
+	# Where people wait, sit or smoke.
+	var hangouts: Array[Vector2] = []
+	for p: Dictionary in l.props:
+		if p.kind in [&"bench", &"kiosk", &"tram_stop"]:
+			hangouts.append(p.pos)
+	for b: Dictionary in l.buildings:
+		if b.kind in [&"shop", &"pub", &"herna"]:
+			hangouts.append(Vector2(b.rect.get_center().x, b.rect.end.y + 2.0))
+	for b: Dictionary in l.blocks:
+		hangouts.append_array(entrance_fronts(b, 2.5))
+	for at in hangouts:
+		for i in 2:
+			_decal(l, &"litter", at + Vector2.from_angle(rng.randf() * TAU) * rng.randf_range(0.5, 2.5), rng.randf() * TAU, Vector2.ONE * rng.randf_range(0.8, 1.3))
+	for shortcut: Array in [
+		[Vector2(206, 170), Vector2(249, 156), 1.6],
+		[Vector2(345.5, 285), Vector2(372.5, 285), 1.1],
+		[Vector2(305, 75.5), Vector2(292, 94), 1.0],
+		[Vector2(150, 298.5), Vector2(150, 287), 1.2],
+		[Vector2(193, 286), Vector2(200, 372.5), 1.5],
+	]:
+		var from: Vector2 = shortcut[0]
+		var to: Vector2 = shortcut[1]
+		var along := to - from
+		# The worn strip runs along its local Z, so turn Z onto the shortcut.
+		_decal(l, &"dirt", (from + to) / 2.0, atan2(along.x, along.y), Vector2(shortcut[2], along.length()))
+
+
+## Ground points `out` metres in front of each of block `b`'s entrance doors,
+## matching where BuildingBuilder puts the doors.
+static func entrance_fronts(b: Dictionary, out: float) -> Array[Vector2]:
+	var rect: Rect2 = b.rect
+	var along_x := rect.size.x >= rect.size.y
+	var length := rect.size.x if along_x else rect.size.y
+	var centre := rect.get_center()
+	var fronts: Array[Vector2] = []
+	for i: int in b.entrances:
+		var offset: float = -length / 2.0 + length * (i + 0.5) / b.entrances
+		if along_x:
+			fronts.append(centre + Vector2(offset, rect.size.y / 2.0 + out))
+		else:
+			fronts.append(centre + Vector2(rect.size.x / 2.0 + out, offset))
+	return fronts
+
+
+static func _decal(l: EstateLayout, kind: StringName, pos: Vector2, rot: float, size: Vector2) -> void:
+	l.decals.append({kind = kind, pos = pos, rot = rot, size = size, seed = l.decals.size()})

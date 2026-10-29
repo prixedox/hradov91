@@ -32,6 +32,8 @@ static func build(n: int) -> EstateLayout:
 				l.props.append({kind = p.kind, pos = p.pos + off, rot = p.rot, seed = p.seed + seed_off})
 			for c: Dictionary in base.parked:
 				l.parked.append({kind = c.kind, pos = c.pos + off, rot = c.rot, seed = c.seed + seed_off})
+			for d: Dictionary in base.decals:
+				l.decals.append({kind = d.kind, pos = d.pos + off, rot = d.rot, size = d.size, seed = d.seed + seed_off})
 			for k: Dictionary in base.pickups:
 				l.pickups.append({kind = k.kind, pos = k.pos + off})
 	var mid := Vector2(centre, centre) * TILE

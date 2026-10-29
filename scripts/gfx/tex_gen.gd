@@ -405,21 +405,20 @@ static func _ground_decals(rng: RandomNumberGenerator) -> Image:
 		for x in 128:
 			var r := Vector2(x - 63.5, y - 63.5).length() / 60.0 + (edge[y * 128 + x] - 0.5) * 0.55
 			img.set_pixel(x, y, Color(puddle, clampf((1.0 - r) * 5.0, 0.0, 1.0)))
-			var o := Vector2(x - 63.5, (y - 63.5) * 1.3).length() / 50.0 + (edge[x * 128 + y] - 0.5) * 0.7
-			img.set_pixel(128 + x, y, Color(oil, clampf((1.0 - o) * 2.0, 0.0, 0.85)))
+			var o := Vector2(x - 63.5, (y - 63.5) * 1.3).length() / 56.0 + (edge[x * 128 + y] - 0.5) * 0.7
+			img.set_pixel(128 + x, y, Color(oil, clampf((1.0 - o) * 3.0, 0.0, 0.92)))
 	var crack := Color("16161a")
 	img.fill_rect(Rect2i(0, 128, 128, 128), Color(crack, 0.0))
-	for branch in 5:
-		var at := Vector2(64, 192) + Vector2(rng.randf_range(-20, 20), rng.randf_range(-20, 20))
+	for branch in 9:
+		var at := Vector2(64, 192) + Vector2(rng.randf_range(-24, 24), rng.randf_range(-24, 24))
 		var dir := Vector2.from_angle(rng.randf() * TAU)
-		for step in 120:
-			dir = dir.rotated(rng.randf_range(-0.5, 0.5)).normalized()
+		var width := 3 if branch < 3 else 2
+		for step in 150:
+			dir = dir.rotated(rng.randf_range(-0.45, 0.45)).normalized()
 			at += dir
-			if at.x < 2 or at.y < 130 or at.x > 125 or at.y > 253:
+			if at.x < 3 or at.y < 131 or at.x > 124 or at.y > 252:
 				break
-			img.set_pixelv(Vector2i(at), Color(crack, 0.9))
-			if rng.randf() < 0.4:
-				img.set_pixelv(Vector2i(at) + Vector2i(1, 0), Color(crack, 0.6))
+			img.fill_rect(Rect2i(Vector2i(at), Vector2i(width, width)), Color(crack, 0.95))
 	var patch := Color("2c2c2e")
 	var seam := Color("141416")
 	for y in 128:

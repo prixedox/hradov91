@@ -171,6 +171,7 @@ func test_cells_rebuild_the_whole_world() -> void:
 	autofree(whole)
 	var expected := _placed(whole.get_node("Buildings"))
 	expected.merge(_placed(whole.get_node("Props")))
+	expected.merge(_placed(whole.get_node("Detail")))
 	var index := WorldCells.index(layout)
 	var got := {}
 	for cell: Vector2i in index:

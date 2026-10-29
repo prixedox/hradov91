@@ -8,7 +8,7 @@ const BOUNDARY_THICKNESS := 2.0
 const PARKED_DROP := 0.3
 
 
-## The district as a node tree (Ground, Buildings, Props, Cars, Pickups, Boundary),
+## The district as a node tree (Ground, Buildings, Props, Detail, Cars, Pickups, Boundary),
 ## or null after a push_error when the layout does not validate.
 static func build(layout: EstateLayout) -> Node3D:
 	var world := _base(layout)
@@ -22,6 +22,11 @@ static func build(layout: EstateLayout) -> Node3D:
 	var props := _group(world, "Props")
 	for i in layout.props.size():
 		props.add_child(prop_node(layout, i))
+	var detail := _group(world, "Detail")
+	var index := WorldCells.index(layout)
+	for cell: Vector2i in index:
+		for chunk: Vector2i in index[cell].detail:
+			detail.add_child(detail_node(layout, chunk))
 	_add_dynamic(world, layout)
 	return world
 
@@ -43,7 +48,8 @@ static func build_streamed(layout: EstateLayout) -> Node3D:
 	return world
 
 
-## The blocks, buildings and props anchored in `cell`, named by their layout index.
+## The blocks, buildings and props anchored in `cell`, named by their layout index,
+## and the cell's ground detail chunks.
 ## `index` is WorldCells.index(layout).
 static func build_cell(layout: EstateLayout, cell: Vector2i, index: Dictionary) -> Node3D:
 	var node := Node3D.new()
@@ -56,6 +62,8 @@ static func build_cell(layout: EstateLayout, cell: Vector2i, index: Dictionary) 
 		node.add_child(building_node(layout, i))
 	for i: int in index[cell].props:
 		node.add_child(prop_node(layout, i))
+	for chunk: Vector2i in index[cell].detail:
+		node.add_child(detail_node(layout, chunk))
 	return node
 
 
@@ -82,6 +90,10 @@ static func prop_node(layout: EstateLayout, i: int) -> Node3D:
 	var p := PropBuilder.build(layout.props[i])
 	p.name = "%s%d" % [p.name, i]
 	return p
+
+
+static func detail_node(layout: EstateLayout, chunk: Vector2i) -> Node3D:
+	return GroundDetail.build(layout, chunk)
 
 
 static func _base(layout: EstateLayout) -> Node3D:

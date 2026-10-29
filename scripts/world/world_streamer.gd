@@ -17,7 +17,7 @@ var _parent: Node3D
 var _target: Node3D
 ## Cell -> its node under _parent, complete or still filling.
 var _cells: Dictionary = {}
-## Cell -> [kind: StringName, layout index: int] items still to build.
+## Cell -> [kind: StringName, layout index: int, or chunk: Vector2i for detail] items still to build.
 var _pending: Dictionary = {}
 
 
@@ -89,6 +89,8 @@ func _plan(xz: Vector2) -> void:
 				items.append([&"building", i])
 			for i: int in _index[cell].props:
 				items.append([&"prop", i])
+			for chunk: Vector2i in _index[cell].detail:
+				items.append([&"detail", chunk])
 		if items.is_empty():
 			cell_loaded.emit(cell)
 		else:
@@ -107,6 +109,7 @@ func _build_one(xz: Vector2) -> void:
 		&"block": node = WorldBuilder.block_node(_layout, item[1])
 		&"building": node = WorldBuilder.building_node(_layout, item[1])
 		&"prop": node = WorldBuilder.prop_node(_layout, item[1])
+		&"detail": node = WorldBuilder.detail_node(_layout, item[1])
 	_cells[cell].add_child(node)
 	if _pending[cell].is_empty():
 		_pending.erase(cell)
