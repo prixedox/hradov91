@@ -59,3 +59,12 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
 
   Next: M7, the old town and industrial-zone districts that Act II needs (station square, the
   Eldorado, Prosperita's office, police HQ, the bazaar, the rail yard), then Act II missions 5–10.
+- 2026-10-29: Title screen (aerial pass, Pokračovat / Nová hra / Konec), autosave after each
+  won mission, and an awning collider.
+- 2026-10-29: Mechanics for Act II and III:
+  - step time limits with a HUD countdown;
+  - protect;
+  - story drivers: drive, flee, follow and stop_car;
+  - shared `Car.steer_to` and `Car.pedals_for`.
+
+  Running in parallel: M7 districts (world agent) and Act II weapons (shotgun, Vosa).
