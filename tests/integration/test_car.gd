@@ -375,3 +375,16 @@ func test_seated_driver_sits_behind_the_wheel() -> void:
 	await wait_physics_frames(1)
 	assert_null(_car.seated(Car.LEFT))
 	assert_false(is_instance_valid(body))
+
+
+func test_a_hard_hit_reports_a_crash_but_driving_does_not() -> void:
+	var car: Car = await _spawn()
+	watch_signals(car)
+	car.set_controls(1.0, 0.0, 0.0, false)
+	await wait_physics_frames(60)
+	assert_signal_not_emitted(car, "crashed", "accelerating is not a crash")
+	car.linear_velocity = Vector3(0, 0, -20)
+	await wait_physics_frames(1)
+	car.linear_velocity = Vector3.ZERO
+	await wait_physics_frames(2)
+	assert_signal_emitted(car, "crashed")

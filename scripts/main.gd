@@ -11,6 +11,7 @@ const RESPAWN_DELAY := 3.0
 const DEATH_PENALTY := 100
 const GUN_SHAKE := 0.3
 const MELEE_SHAKE := 0.15
+const CRASH_FULL_SHAKE := 20.0
 
 var layout: EstateLayout
 ## Builds the layout at boot; the streaming bench swaps in a bigger world.
@@ -106,6 +107,8 @@ func _ready() -> void:
 	police.busted.connect(_on_busted)
 	arsenal.noise.connect(population.hear)
 	arsenal.fired.connect(_on_fired)
+	seat.entered.connect(func(car: Car) -> void: car.crashed.connect(_on_crashed))
+	seat.exited.connect(func(car: Car) -> void: car.crashed.disconnect(_on_crashed))
 	var ui := CanvasLayer.new()
 	add_child(ui)
 	hud = Hud.new()
@@ -138,6 +141,11 @@ func _on_fired(id: StringName, result: Dictionary) -> void:
 		camera.shake(GUN_SHAKE)
 	elif result.hit != null:
 		camera.shake(MELEE_SHAKE)
+
+
+## The harder the hit, the harder the jolt; a 20 m/s smash is a full one.
+func _on_crashed(delta_v: float) -> void:
+	camera.shake(clampf(delta_v / CRASH_FULL_SHAKE, 0.2, 1.0))
 
 
 ## Lights out for a moment, then home healed: poorer, unarmed, on foot, not wanted.

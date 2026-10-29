@@ -3,6 +3,9 @@ extends VehicleBody3D
 ## A drivable car. Controls come from set_controls(); an empty car holds its
 ## handbrake. Sudden speed changes beyond what the car could do itself damage it.
 
+## A hit hard enough to do damage, with the sudden change in speed in m/s.
+signal crashed(delta_v: float)
+
 const LEFT := -1
 const RIGHT := 1
 const BURNT := Color("2a2622")
@@ -175,7 +178,10 @@ func _show_lamps(on: bool, braking: bool, reversing: bool) -> void:
 
 func _track_damage(delta: float) -> void:
 	# Engine and brakes change speed by well under 1 m/s per tick; anything sharper is a hit.
-	damage.impact((linear_velocity - _prev_velocity).length())
+	var delta_v := (linear_velocity - _prev_velocity).length()
+	damage.impact(delta_v)
+	if delta_v > CarDamage.THRESHOLD:
+		crashed.emit(delta_v)
 	_prev_velocity = linear_velocity
 	if global_basis.y.y < TIPPED_UP_Y and linear_velocity.length() < 2.0:
 		_tipped_s += delta
