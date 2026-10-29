@@ -151,11 +151,11 @@ func test_prop_ranges_by_kind() -> void:
 
 
 func test_facade_material_cached() -> void:
-	var before := NightLights.count()
+	NightLights.clear()
 	var a := BuildingBuilder.facade_material(4242)
 	assert_same(BuildingBuilder.facade_material(4242), a)
 	assert_same(BuildingBuilder.gable_material(4242), BuildingBuilder.gable_material(4242))
-	assert_eq(NightLights.count(), before + 1)
+	assert_eq(NightLights.count(), 1, "a cached facade registers its night glow once")
 
 
 func _placed(parent: Node) -> Dictionary:

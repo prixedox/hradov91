@@ -31,5 +31,5 @@ func test_siren_blinks() -> void:
 func test_officer_has_cap() -> void:
 	var body := BodyMesh.build_officer(3)
 	add_child_autofree(body)
-	assert_true(body.has_node("Cap"))
+	assert_not_null(body.find_child("Cap", true, false), "the cap rides on the skeleton")
 	assert_eq(body.get_meta("outfit"), &"uniform")
