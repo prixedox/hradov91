@@ -15,6 +15,9 @@ const PLINTH_HEIGHT := 0.7
 const BALCONY_PAINTS: Array[Color] = [Color("c39a4e"), Color("a4553c"), Color("4f7f86"), Color("8a8f52"), Color("d6cdb5")]
 ## Shop awnings.
 const AWNINGS: Array[Color] = [Color("a8322a"), Color("2f5fa8"), Color("3f7a4a"), Color("c08a2a")]
+## Distinct textures per kind. Painting one costs ~100 ms in GDScript, so a
+## streamed-in block with a new seed would hitch; seeds wrap onto these instead.
+const TEXTURE_VARIANTS := 8
 ## Beyond this many metres from the camera a block is drawn by its impostor.
 const DETAIL_RANGE := 250.0
 
@@ -55,7 +58,8 @@ static func impostor(spec: Dictionary) -> MeshInstance3D:
 
 
 ## A block's long-wall material, shared by its detail and its impostor so both light up at night.
-static func facade_material(seed: int) -> StandardMaterial3D:
+static func facade_material(block_seed: int) -> StandardMaterial3D:
+	var seed := posmod(block_seed, TEXTURE_VARIANTS)
 	if not _facades.has(seed):
 		var facade := TexCache.material(&"panel_facade", seed)
 		# Lit windows: the same tile layout, glowing where the mask says.
@@ -68,7 +72,8 @@ static func facade_material(seed: int) -> StandardMaterial3D:
 	return _facades[seed]
 
 
-static func gable_material(seed: int) -> StandardMaterial3D:
+static func gable_material(block_seed: int) -> StandardMaterial3D:
+	var seed := posmod(block_seed, TEXTURE_VARIANTS)
 	if not _gables.has(seed):
 		_gables[seed] = TexCache.material(&"panel_side", seed)
 	return _gables[seed]
@@ -96,30 +101,31 @@ static func building(spec: Dictionary) -> StaticBody3D:
 	var rect: Rect2 = spec.rect
 	var size := Vector3(rect.size.x, spec.height, rect.size.y)
 	var body := _static_body(String(spec.kind).to_pascal_case(), rect, size)
+	var tex_seed := posmod(spec.seed, TEXTURE_VARIANTS)
 	match spec.kind:
 		&"shop", &"pub", &"herna":
 			var mesh := MeshKit.box(size, Vector2(0.25, 0.25))
-			_set_all(mesh, TexCache.material(&"concrete", spec.seed))
+			_set_all(mesh, TexCache.material(&"concrete", tex_seed))
 			MeshKit.add_mesh(body, "Body", mesh, Vector3.ZERO)
 			_add_flat_box(body, "WindowFrame", Vector3(size.x * 0.8 + 0.2, 1.8, 0.06), Vector3(0, 1.0, size.z / 2.0), Color("8a8478"))
 			_add_flat_box(body, "Windows", Vector3(size.x * 0.8, 1.6, 0.08), Vector3(0, 1.1, size.z / 2.0), GLASS_COLOR)
 			_add_flat_box(body, "Door", Vector3(1.4, 2.2, 0.1), Vector3(size.x * 0.3, 0, size.z / 2.0), DOOR_COLOR)
-			_add_sign(body, spec.seed, Vector3(0, size.y - 0.9, size.z / 2.0 + 0.05))
+			_add_sign(body, tex_seed, Vector3(0, size.y - 0.9, size.z / 2.0 + 0.05))
 			var awning := MeshKit.add_box(body, "Awning", Vector3(size.x * 0.85, 0.08, 1.3), Vector3(0, 2.9, size.z / 2.0 + 0.62), MeshKit.flat(AWNINGS[spec.seed % AWNINGS.size()]))
 			awning.rotation.x = 0.3
 			_add_cornice(body, size)
 		&"garage_row":
 			var mesh := MeshKit.box(size, Vector2(1.0 / GARAGE_WIDTH, 1.0 / size.y))
-			mesh.surface_set_material(MeshKit.Surface.Z_FACES, TexCache.material(&"garage_door", spec.seed))
-			mesh.surface_set_material(MeshKit.Surface.X_FACES, TexCache.material(&"concrete", spec.seed))
-			mesh.surface_set_material(MeshKit.Surface.Y_FACES, TexCache.material(&"concrete", spec.seed))
+			mesh.surface_set_material(MeshKit.Surface.Z_FACES, TexCache.material(&"garage_door", tex_seed))
+			mesh.surface_set_material(MeshKit.Surface.X_FACES, TexCache.material(&"concrete", tex_seed))
+			mesh.surface_set_material(MeshKit.Surface.Y_FACES, TexCache.material(&"concrete", tex_seed))
 			MeshKit.add_mesh(body, "Body", mesh, Vector3.ZERO)
 			# Roof slab overhanging the doors, as on every garage row.
 			MeshKit.add_box(body, "Roof", Vector3(size.x + 0.3, 0.2, size.z + 0.8), Vector3(0, size.y, 0.3), _concrete(3))
 			_add_garage_pillars(body, size)
 		&"boiler_house":
 			var mesh := MeshKit.box(size, Vector2(0.25, 0.25))
-			_set_all(mesh, TexCache.material(&"brick", spec.seed))
+			_set_all(mesh, TexCache.material(&"brick", tex_seed))
 			MeshKit.add_mesh(body, "Body", mesh, Vector3.ZERO)
 			_add_cornice(body, size)
 			_add_chimney(body, spec.chimney - rect.get_center())

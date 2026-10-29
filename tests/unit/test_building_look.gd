@@ -59,3 +59,19 @@ func test_garage_doors_are_split_by_pillars() -> void:
 	autofree(row)
 	var pillars := (row.get_node("Pillars") as MeshInstance3D).mesh.get_faces().size() / 36
 	assert_eq(pillars, 72 / int(BuildingBuilder.GARAGE_WIDTH) + 1, "one post per door seam")
+
+
+func test_blocks_share_a_few_texture_variants() -> void:
+	var a := BuildingBuilder.facade_material(3)
+	assert_eq(BuildingBuilder.facade_material(3 + BuildingBuilder.TEXTURE_VARIANTS * 125), a, "a far block reuses a facade instead of painting a new one")
+	assert_eq(BuildingBuilder.gable_material(4 + BuildingBuilder.TEXTURE_VARIANTS), BuildingBuilder.gable_material(4))
+
+
+func test_small_buildings_reuse_textures_across_districts() -> void:
+	var before := TexCache.generated_count()
+	for district in 3:
+		for kind: StringName in [&"shop", &"garage_row", &"boiler_house"]:
+			autofree(BuildingBuilder.building({kind = kind, rect = Rect2(100, 100, 20, 12), height = 4.0, seed = 2 + district * BuildingBuilder.TEXTURE_VARIANTS * 1000, chimney = Vector2(110, 106)}))
+		if district == 0:
+			before = TexCache.generated_count()
+	assert_eq(TexCache.generated_count(), before, "later districts paint nothing new")
