@@ -153,49 +153,68 @@ static func _add_plinth(body: Node3D, size: Vector3) -> void:
 	MeshKit.add_box(body, "Plinth", Vector3(size.x + 0.12, PLINTH_HEIGHT, size.z + 0.12), Vector3.ZERO, MeshKit.flat(Color("6f6b63")))
 
 
-## Balcony columns on both facades, from the first floor up. A column sits on
-## every bay the block's pattern picks, centred on the bay so it frames the
-## window the facade texture paints there.
+## One shared balcony mesh drawn as a MultiMesh on `balcony_transforms`:
+## building hundreds of boxes per block in GDScript hitched streaming.
 static func _add_balconies(body: Node3D, size: Vector3, along_x: bool, seed: int) -> void:
-	var slabs := SurfaceTool.new()
-	slabs.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var fronts := SurfaceTool.new()
-	fronts.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var transforms := balcony_transforms(size, along_x, seed)
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = _balcony(seed % BALCONY_PAINTS.size())
+	mm.instance_count = transforms.size()
+	for i in transforms.size():
+		mm.set_instance_transform(i, transforms[i])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = "Balconies"
+	mmi.multimesh = mm
+	body.add_child(mmi)
+
+
+## Where each balcony stands on a block of `size`: on the wall, facing out.
+## Columns run up both facades from the first floor, on every bay the block's
+## pattern picks, centred on the bay so each frames the window painted there.
+static func balcony_transforms(size: Vector3, along_x: bool, seed: int) -> Array[Transform3D]:
 	var length := size.x if along_x else size.z
 	var depth := size.z if along_x else size.x
 	var floors := roundi(size.y / FLOOR_HEIGHT)
-	var bays := floori(length / BAY_WIDTH)
-	var width := BAY_WIDTH - 0.3
 	var period := 3 + seed % 2
+	var out: Array[Transform3D] = []
 	# Each facade's texture starts at the left edge as seen from outside: +Z and -X
 	# faces count bays from low X or Z, the other two from high.
 	for side: float in [1.0, -1.0]:
-		for bay in bays:
+		var yaw := (0.0 if side > 0.0 else PI) if along_x else (PI / 2.0 if side > 0.0 else -PI / 2.0)
+		for bay in floori(length / BAY_WIDTH):
 			if bay % period != seed % period:
 				continue
 			var along := side * (-length / 2.0 + (bay + 0.5) * BAY_WIDTH)
 			if not along_x:
 				along = -along
-			var out := depth / 2.0 + BALCONY_DEPTH / 2.0
 			for f in range(1, floors):
-				var y := f * FLOOR_HEIGHT
-				var at := Vector3(along, y, side * out) if along_x else Vector3(side * out, y, along)
-				var front := at + (Vector3(0, 0, side) if along_x else Vector3(side, 0, 0)) * (BALCONY_DEPTH / 2.0 - 0.04)
-				MeshKit.box_into(slabs, _oriented(Vector3(width, 0.15, BALCONY_DEPTH), along_x), at)
-				MeshKit.box_into(fronts, _oriented(Vector3(width, 1.0, 0.08), along_x), front + Vector3(0, 0.15, 0))
-				for end: float in [-1.0, 1.0]:
-					var cheek := at + (Vector3(end * (width / 2.0 - 0.04), 0.15, 0) if along_x else Vector3(0, 0.15, end * (width / 2.0 - 0.04)))
-					MeshKit.box_into(fronts, _oriented(Vector3(0.08, 1.0, BALCONY_DEPTH), along_x), cheek)
-	var mesh := slabs.commit()
-	fronts.commit(mesh)
-	mesh.surface_set_material(0, _concrete(2))
-	mesh.surface_set_material(1, MeshKit.flat(BALCONY_PAINTS[seed % BALCONY_PAINTS.size()]))
-	MeshKit.add_mesh(body, "Balconies", mesh, Vector3.ZERO)
+				var at := Vector3(along, f * FLOOR_HEIGHT, side * depth / 2.0) if along_x else Vector3(side * depth / 2.0, f * FLOOR_HEIGHT, along)
+				out.append(Transform3D(Basis(Vector3.UP, yaw), at))
+	return out
 
 
-## `size` is given for a block along X; swaps X and Z for one along Z.
-static func _oriented(size: Vector3, along_x: bool) -> Vector3:
-	return size if along_x else Vector3(size.z, size.y, size.x)
+static var _balconies: Dictionary = {}
+
+
+## One balcony standing on its wall at the origin and facing +Z: slab, front and cheeks.
+static func _balcony(paint: int) -> ArrayMesh:
+	if not _balconies.has(paint):
+		var width := BAY_WIDTH - 0.3
+		var slab := SurfaceTool.new()
+		slab.begin(Mesh.PRIMITIVE_TRIANGLES)
+		MeshKit.box_into(slab, Vector3(width, 0.15, BALCONY_DEPTH), Vector3(0, 0, BALCONY_DEPTH / 2.0))
+		var front := SurfaceTool.new()
+		front.begin(Mesh.PRIMITIVE_TRIANGLES)
+		MeshKit.box_into(front, Vector3(width, 1.0, 0.08), Vector3(0, 0.15, BALCONY_DEPTH - 0.04))
+		for end: float in [-1.0, 1.0]:
+			MeshKit.box_into(front, Vector3(0.08, 1.0, BALCONY_DEPTH), Vector3(end * (width / 2.0 - 0.04), 0.15, BALCONY_DEPTH / 2.0))
+		var mesh := slab.commit()
+		front.commit(mesh)
+		mesh.surface_set_material(0, _concrete(2))
+		mesh.surface_set_material(1, MeshKit.flat(BALCONY_PAINTS[paint]))
+		_balconies[paint] = mesh
+	return _balconies[paint]
 
 
 static var _concrete_cache: Dictionary = {}

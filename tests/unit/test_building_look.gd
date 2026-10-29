@@ -10,30 +10,41 @@ func _block(spec: Dictionary) -> StaticBody3D:
 	return block
 
 
-func test_balconies_hang_off_the_facades_above_the_ground_floor() -> void:
+func _size(spec: Dictionary) -> Vector3:
+	return Vector3(spec.rect.size.x, spec.floors * BuildingBuilder.FLOOR_HEIGHT, spec.rect.size.y)
+
+
+func test_balconies_hang_off_both_facades_above_the_ground_floor() -> void:
 	for spec: Dictionary in [BLOCK, TOWER]:
-		var block := _block(spec)
-		var balconies: MeshInstance3D = block.get_node("Balconies")
-		var aabb := balconies.get_aabb()
-		var body := (block.get_node("Body") as MeshInstance3D).get_aabb()
-		assert_gte(aabb.position.y, BuildingBuilder.FLOOR_HEIGHT - 0.01, "none on the ground floor")
-		assert_lt(aabb.end.y, body.end.y, "none above the roof")
-		var along_x: bool = spec.rect.size.x >= spec.rect.size.y
-		var depth := aabb.size.z - body.size.z if along_x else aabb.size.x - body.size.x
-		assert_almost_eq(depth, 2.0 * BuildingBuilder.BALCONY_DEPTH, 0.01, "both facades carry balconies")
+		var size := _size(spec)
+		var faces := {}
+		for t in BuildingBuilder.balcony_transforms(size, true, spec.seed):
+			assert_between(t.origin.y, BuildingBuilder.FLOOR_HEIGHT - 0.01, size.y - BuildingBuilder.FLOOR_HEIGHT + 0.01, "between the first and top floor")
+			faces[signf(t.origin.z)] = true
+		assert_eq(faces.size(), 2, "both facades carry balconies")
+
+
+func test_balconies_are_one_multimesh() -> void:
+	var balconies: MultiMeshInstance3D = _block(BLOCK).get_node("Balconies")
+	assert_eq(balconies.multimesh.instance_count, BuildingBuilder.balcony_transforms(_size(BLOCK), true, BLOCK.seed).size())
+	assert_eq(balconies.multimesh.mesh.get_surface_count(), 2, "slab and painted front")
 
 
 func test_balcony_columns_line_up_with_the_window_bays() -> void:
-	var block := _block(BLOCK)
-	var faces := (block.get_node("Balconies") as MeshInstance3D).mesh.get_faces()
-	var front := 7.0 + BuildingBuilder.BALCONY_DEPTH
-	for v: Vector3 in faces:
-		if absf(v.z - front) < 0.01:
-			# Bays start at the facade's left edge, as the facade texture does.
-			var bay := fposmod(v.x + 60.0, BuildingBuilder.BAY_WIDTH)
-			assert_true(bay < 0.25 or bay > BuildingBuilder.BAY_WIDTH - 0.25 or absf(bay - BuildingBuilder.BAY_WIDTH / 2.0) > 1.3, "balcony edge at x %.2f sits between the window and the bay edge" % v.x)
-			return
-	fail_test("no balcony front found on the south facade")
+	var all := BuildingBuilder.balcony_transforms(_size(BLOCK), true, BLOCK.seed)
+	assert_gt(all.size(), 100)
+	for t in all:
+		# Bays start at each facade's left edge as seen from outside, as the texture does.
+		var from_left := 60.0 + t.origin.x if t.origin.z > 0.0 else 60.0 - t.origin.x
+		assert_almost_eq(fposmod(from_left, BuildingBuilder.BAY_WIDTH), BuildingBuilder.BAY_WIDTH / 2.0, 0.01, "centred on its window")
+		assert_almost_eq(absf(t.origin.z), 7.0, 0.01, "hangs on a facade")
+		assert_almost_eq(t.basis.z.dot(Vector3(0, 0, signf(t.origin.z))), 1.0, 0.001, "faces out")
+
+
+func test_balconies_on_a_block_along_z_face_out_too() -> void:
+	for t in BuildingBuilder.balcony_transforms(Vector3(14, 8 * BuildingBuilder.FLOOR_HEIGHT, 90), false, 3):
+		assert_almost_eq(absf(t.origin.x), 7.0, 0.01)
+		assert_almost_eq(t.basis.z.dot(Vector3(signf(t.origin.x), 0, 0)), 1.0, 0.001, "faces out")
 
 
 func test_roof_has_a_parapet_not_a_lid() -> void:
