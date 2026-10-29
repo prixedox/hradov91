@@ -55,31 +55,38 @@ func test_car_paint_kind() -> void:
 
 
 func _cell_lit(img: Image, cx: int, cy: int) -> bool:
-	var win: Rect2i = TexGen.FACADE_WINDOW_RECT
-	var centre := Vector2i(cx * TexGen.FACADE_CELL, cy * TexGen.FACADE_CELL) + win.position + win.size / 2
-	return img.get_pixelv(centre).get_luminance() > 0.3
+	var win := TexGen.lit_window(cx, cy)
+	return img.get_pixelv(win.position + win.size / 2).get_luminance() > 0.3
 
 
 func test_some_windows_lit() -> void:
 	var lit := 0
 	var total := 0
-	for seed in 40:
+	for seed in 8:
 		var img := TexGen.make(&"panel_facade_lit", seed)
 		img.clear_mipmaps()
-		for cy in 2:
-			for cx in 2:
-				total += 1
-				if _cell_lit(img, cx, cy):
-					lit += 1
-	assert_between(float(lit) / total, 0.25, 0.45)
+		var tile_lit := 0
+		for cy in TexGen.LIT_CELLS:
+			for cx in TexGen.LIT_CELLS:
+				tile_lit += int(_cell_lit(img, cx, cy))
+		var share := float(tile_lit) / (TexGen.LIT_CELLS * TexGen.LIT_CELLS)
+		assert_between(share, 0.2, 0.5, "seed %d: every mask lights about a third, not most windows" % seed)
+		lit += tile_lit
+		total += TexGen.LIT_CELLS * TexGen.LIT_CELLS
+	assert_between(float(lit) / total, 0.28, 0.42)
 
 
 func test_facade_lit_mask_matches_windows() -> void:
 	var img := TexGen.make(&"panel_facade_lit", 3)
 	img.clear_mipmaps()
-	# A slab pixel above the first window is never lit.
-	var win: Rect2i = TexGen.FACADE_WINDOW_RECT
-	assert_lt(img.get_pixel(win.position.x + 4, 6).get_luminance(), 0.01)
+	var cell := TexGen.FACADE_SIZE / TexGen.LIT_CELLS
+	for cy in TexGen.LIT_CELLS:
+		for cx in TexGen.LIT_CELLS:
+			var win := TexGen.lit_window(cx, cy)
+			# The lit window sits where the facade's window is, scaled to the mask's cell.
+			assert_eq(win.position, Vector2i(cx * cell, cy * cell) + TexGen.FACADE_WINDOW_RECT.position * cell / TexGen.FACADE_CELL)
+			# A slab pixel above each window is never lit.
+			assert_lt(img.get_pixel(win.position.x + 2, cy * cell + 1).get_luminance(), 0.01)
 
 
 func test_leaves_are_cutout_cards() -> void:

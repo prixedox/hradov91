@@ -12,7 +12,8 @@ const FADE_MARGIN := 20.0
 
 ## Box resting on y = 0, centred on X and Z. Surfaces follow `Surface` so callers
 ## can put a facade on the long walls and something else on the gables and roof.
-static func box(size: Vector3, uv_per_metre: Vector2, ao: bool = true) -> ArrayMesh:
+## UV2 tiles at `uv2_per_metre`, for a texture mapped at another scale than the albedo.
+static func box(size: Vector3, uv_per_metre: Vector2, ao: bool = true, uv2_per_metre := Vector2.ZERO) -> ArrayMesh:
 	var h := size / 2.0
 	var mid := Vector3(0, h.y, 0)
 	# Each face: centre, viewer's right, viewer's up; right x up = outward normal.
@@ -26,7 +27,7 @@ static func box(size: Vector3, uv_per_metre: Vector2, ao: bool = true) -> ArrayM
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		for f: Array in faces:
-			_quad(st, f[0], f[1], f[2], size, uv_per_metre, ao)
+			_quad(st, f[0], f[1], f[2], size, uv_per_metre, ao, uv2_per_metre)
 		st.commit(mesh)
 	return mesh
 
@@ -41,10 +42,10 @@ static func box_into(st: SurfaceTool, size: Vector3, pos: Vector3, uv_per_metre 
 		[mid + Vector3(h.x, 0, 0), Vector3.FORWARD, Vector3.UP], [mid - Vector3(h.x, 0, 0), Vector3.BACK, Vector3.UP],
 		[mid + Vector3(0, h.y, 0), Vector3.RIGHT, Vector3.FORWARD], [mid - Vector3(0, h.y, 0), Vector3.LEFT, Vector3.FORWARD],
 	]:
-		_quad(st, f[0], f[1], f[2], size, uv_per_metre, false)
+		_quad(st, f[0], f[1], f[2], size, uv_per_metre, false, Vector2.ZERO)
 
 
-static func _quad(st: SurfaceTool, centre: Vector3, right: Vector3, up: Vector3, size: Vector3, uvpm: Vector2, ao: bool) -> void:
+static func _quad(st: SurfaceTool, centre: Vector3, right: Vector3, up: Vector3, size: Vector3, uvpm: Vector2, ao: bool, uv2pm: Vector2) -> void:
 	var half_w := absf(right.dot(size)) / 2.0
 	var half_h := absf(up.dot(size)) / 2.0
 	var normal := right.cross(up)
@@ -61,6 +62,8 @@ static func _quad(st: SurfaceTool, centre: Vector3, right: Vector3, up: Vector3,
 		st.set_color(Color(shade, shade, shade))
 		st.set_normal(normal)
 		st.set_uv(v[1])
+		if uv2pm != Vector2.ZERO:
+			st.set_uv2(v[1] / uvpm * uv2pm)
 		st.add_vertex(p)
 
 

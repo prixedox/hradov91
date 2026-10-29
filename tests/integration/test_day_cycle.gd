@@ -36,6 +36,13 @@ func test_noon_bright_midnight_dark() -> void:
 	assert_almost_eq(_env.ambient_light_energy, DayCycle.NIGHT_AMBIENT, 0.01)
 
 
+func test_sun_is_off_below_the_horizon() -> void:
+	await _at(0)
+	assert_false(_sun.visible, "a dark sun parked on the horizon draws a black disc in the sky")
+	await _at(12 * 60)
+	assert_true(_sun.visible)
+
+
 func test_lamps_glow_at_night_only() -> void:
 	await _at(12 * 60)
 	assert_eq(PropBuilder.lamp_glow().emission_energy_multiplier, 0.0)
@@ -59,6 +66,13 @@ func test_facade_glows_only_through_window_mask() -> void:
 		if mat.emission_texture:
 			lit += 1
 			assert_eq(mat.emission_operator, BaseMaterial3D.EMISSION_OP_MULTIPLY, "an added emission colour lights the whole wall")
+			assert_true(mat.emission_on_uv2, "the lit mask spans more windows than the facade tile")
+			assert_ne(mesh.surface_get_format(s) & Mesh.ARRAY_FORMAT_TEX_UV2, 0, "the mask needs a second UV set")
+			# One facade tile (UV) is 2 x 2 windows, one mask (UV2) is LIT_CELLS x LIT_CELLS.
+			var arrays := mesh.surface_get_arrays(s)
+			var uv: Vector2 = arrays[Mesh.ARRAY_TEX_UV][2]
+			var uv2: Vector2 = arrays[Mesh.ARRAY_TEX_UV2][2]
+			assert_true(uv2.is_equal_approx(uv * 2.0 / TexGen.LIT_CELLS), "UV2 %s against UV %s" % [uv2, uv])
 	assert_eq(lit, 1, "only the facade carries lit windows")
 
 

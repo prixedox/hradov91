@@ -46,6 +46,8 @@ func _apply() -> void:
 	var elevation := clock.sun_elevation_deg()
 	_sun.rotation_degrees = Vector3(-maxf(elevation, 1.0), SUN_AZIMUTH_DEG, 0)
 	_sun.light_energy = clampf(elevation / SUN_FULL_AT_DEG, 0.0, 1.0)
+	# The sky draws the sun's disc in its light colour times energy: black at night.
+	_sun.visible = elevation > 0.0
 	_env.ambient_light_energy = lerpf(1.0, NIGHT_AMBIENT, night)
 	_env.fog_light_color = DAY_FOG.lerp(NIGHT_FOG, night)
 	var sky := _env.sky.sky_material as ProceduralSkyMaterial

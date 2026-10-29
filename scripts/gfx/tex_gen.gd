@@ -301,19 +301,27 @@ static func _police_paint(rng: RandomNumberGenerator) -> Image:
 	return img
 
 
-## Emission mask for a facade tile: about a third of the windows glow at night.
+## Emission mask for facades: LIT_CELLS x LIT_CELLS windows, about a third of them
+## glowing at night. It spans more windows than the 2 x 2 facade tile (the facade maps
+## it through UV2), so the lit pattern neither repeats every second bay nor lights most windows.
 const LIT_WINDOW_SHARE := 0.35
+const LIT_CELLS := 8
+
+
+## Window (cx, cy) of the lit mask, in pixels.
+static func lit_window(cx: int, cy: int) -> Rect2i:
+	var cell := FACADE_SIZE / LIT_CELLS
+	var origin := Vector2i(cx * cell, cy * cell)
+	return Rect2i(origin + FACADE_WINDOW_RECT.position * cell / FACADE_CELL, FACADE_WINDOW_RECT.size * cell / FACADE_CELL)
 
 
 static func _panel_facade_lit(rng: RandomNumberGenerator) -> Image:
 	var img := Image.create(FACADE_SIZE, FACADE_SIZE, false, Image.FORMAT_RGB8)
 	img.fill(Color.BLACK)
-	for cy in 2:
-		for cx in 2:
+	for cy in LIT_CELLS:
+		for cx in LIT_CELLS:
 			if rng.randf() < LIT_WINDOW_SHARE:
-				var origin := Vector2i(cx * FACADE_CELL, cy * FACADE_CELL)
-				var win := Rect2i(FACADE_WINDOW_RECT.position + origin, FACADE_WINDOW_RECT.size)
-				img.fill_rect(win, Color("ffd27a").darkened(rng.randf_range(0.0, 0.35)))
+				img.fill_rect(lit_window(cx, cy), Color("ffd27a").darkened(rng.randf_range(0.0, 0.35)))
 	return img
 
 

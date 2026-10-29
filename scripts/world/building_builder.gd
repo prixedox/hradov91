@@ -66,6 +66,7 @@ static func facade_material(block_seed: int) -> StandardMaterial3D:
 		facade.emission_texture = TexCache.texture(&"panel_facade_lit", seed)
 		facade.emission = Color.WHITE
 		facade.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+		facade.emission_on_uv2 = true
 		_facades[seed] = facade
 	# Registering again is harmless and re-registers after NightLights.clear().
 	NightLights.register(_facades[seed], 1.0)
@@ -83,7 +84,9 @@ static func _block_mesh(spec: Dictionary) -> ArrayMesh:
 	var rect: Rect2 = spec.rect
 	var size := Vector3(rect.size.x, spec.floors * FLOOR_HEIGHT, rect.size.y)
 	# One facade tile is 2 bays wide and 2 floors tall.
-	var mesh := MeshKit.box(size, Vector2(1.0 / (2.0 * BAY_WIDTH), 1.0 / (2.0 * FLOOR_HEIGHT)))
+	# One lit-window mask spans LIT_CELLS bays and floors, mapped through UV2.
+	var mesh := MeshKit.box(size, Vector2(1.0 / (2.0 * BAY_WIDTH), 1.0 / (2.0 * FLOOR_HEIGHT)), true,
+		Vector2(1.0 / (TexGen.LIT_CELLS * BAY_WIDTH), 1.0 / (TexGen.LIT_CELLS * FLOOR_HEIGHT)))
 	var along_x := rect.size.x >= rect.size.y
 	var facade := facade_material(spec.seed)
 	var gable := gable_material(spec.seed)
