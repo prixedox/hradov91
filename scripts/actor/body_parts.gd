@@ -568,11 +568,13 @@ static func skirt(kind: StringName) -> ArrayMesh:
 	rings.append([bottom - 0.004, rings[-1][1] - 0.015, rings[-1][2] - 0.015, rings[-1][3] - 0.015, 2.3])
 	var rows := SkinBuilder.loft(rings, TORSO_COLS, Transform3D())
 	var weights := func(r: int, _c: int, p: Vector3) -> Dictionary:
-		var t := clampf(float(r) / 6.0, 0.0, 1.0)
-		var thigh := Bone.L_THIGH if p.x < 0.0 else Bone.R_THIGH
-		# Centre front and back stay with the pelvis so the hem does not tear.
-		var follow := t * (0.8 if coat else 0.6) * clampf(absf(p.x) / 0.12, 0.0, 1.0)
-		return {Bone.PELVIS: 1.0 - follow, thigh: follow} if follow > 0.0 else {Bone.PELVIS: 1.0}
+		var follow := sqrt(clampf(float(r) / 6.0, 0.0, 1.0)) * (0.85 if coat else 0.95)
+		if follow <= 0.0:
+			return {Bone.PELVIS: 1.0}
+		# Each side follows its own thigh; the middle splits between the two, so the
+		# hem neither tears at the centre nor lets a striding knee through the front.
+		var left := 1.0 - smoothstep(-0.08, 0.08, p.x)
+		return {Bone.PELVIS: 1.0 - follow, Bone.L_THIGH: follow * left, Bone.R_THIGH: follow * (1.0 - left)}
 	var colors := func(r: int, _c: int, _p: Vector3) -> Color: return FOLD if r >= 6 else Color.WHITE
 	var b := SkinBuilder.new(1)
 	b.grid(0, rows, true, _torso_uv(), weights, colors)
