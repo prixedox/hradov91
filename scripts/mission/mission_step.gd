@@ -10,8 +10,9 @@ extends RefCounted
 ## - drive_to {at, radius, kind?}: arrive there driving (a car of `kind`).
 ## - lose_wanted {}: no stars.
 ## - wait {seconds}: time passes.
+## - talk {lines: [[speaker id, text], ...], shot?: {from, at}}: a cutscene plays out.
 
-const TYPES: Array[StringName] = [&"go_to", &"enter_car", &"drive_to", &"lose_wanted", &"wait"]
+const TYPES: Array[StringName] = [&"go_to", &"enter_car", &"drive_to", &"lose_wanted", &"wait", &"talk"]
 const DEFAULT_RADIUS := 4.0
 
 
@@ -24,6 +25,12 @@ static func validate(step: Dictionary) -> String:
 		return "mission step %s needs 'at' as a Vector3" % type
 	if type == &"wait" and not (step.get("seconds") is float or step.get("seconds") is int):
 		return "mission step wait needs 'seconds' as a number"
+	if type == &"talk":
+		if not step.get("lines") is Array or step.lines.is_empty():
+			return "mission step talk needs 'lines' as a non-empty array"
+		for line in step.lines:
+			if not line is Array or line.size() != 2 or not line[1] is String:
+				return "mission step talk line %s is not [speaker, text]" % [line]
 	return ""
 
 
@@ -33,7 +40,7 @@ static func marker_at(step: Dictionary) -> Variant:
 
 
 ## Whether `step` is done in world `state`: {pos: Vector3, car_kind: StringName (&"" on
-## foot), stars: int, step_s: seconds since the step began}.
+## foot), stars: int, step_s: seconds since the step began, talking: bool}.
 static func is_done(step: Dictionary, state: Dictionary) -> bool:
 	var radius: float = step.get("radius", DEFAULT_RADIUS)
 	match StringName(step.type):
@@ -47,6 +54,8 @@ static func is_done(step: Dictionary, state: Dictionary) -> bool:
 			return state.stars == 0
 		&"wait":
 			return state.step_s >= float(step.seconds)
+		&"talk":
+			return state.step_s > 0.0 and not state.talking
 	return false
 
 

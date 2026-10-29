@@ -1,0 +1,137 @@
+class_name Cutscene
+extends Control
+## Story scenes: black bars slide in, the player's controls freeze, an optional fixed
+## camera frames the shot, and lines play as subtitles with the speaker's name. Each
+## line holds for a reading time; E skips to the next.
+
+signal finished
+
+const BAR_FRACTION := 0.12
+const BAR_SLIDE_S := 0.4
+## Reading time: a base plus a little per character, so short lines do not linger.
+const LINE_BASE_S := 1.6
+const LINE_PER_CHAR_S := 0.055
+
+var _player: Player
+var _seat: CarSeat
+var _arsenal: Arsenal
+var _game_camera: Camera3D
+var _shot_camera := Camera3D.new()
+var _top := ColorRect.new()
+var _bottom := ColorRect.new()
+var _speaker := Label.new()
+var _text := Label.new()
+var _lines: Array = []
+var _line := -1
+var _line_s := 0.0
+var _playing := false
+
+
+func _init() -> void:
+	name = "Cutscene"
+	set_anchors_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	visible = false
+	for bar: ColorRect in [_top, _bottom]:
+		bar.color = Color.BLACK
+		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(bar)
+	for label: Label in [_speaker, _text]:
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		label.add_theme_color_override("font_outline_color", Color.BLACK)
+		label.add_theme_constant_override("outline_size", 6)
+		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(label)
+	_speaker.add_theme_font_size_override("font_size", 22)
+	_text.add_theme_font_size_override("font_size", 26)
+	_shot_camera.name = "ShotCamera"
+	add_child(_shot_camera)
+
+
+func setup(player: Player, seat: CarSeat, arsenal: Arsenal, game_camera: Camera3D) -> void:
+	_player = player
+	_seat = seat
+	_arsenal = arsenal
+	_game_camera = game_camera
+
+
+func is_playing() -> bool:
+	return _playing
+
+
+## Plays `lines` ([speaker id, text] pairs). `shot` is {from: Vector3, at: Vector3} for a
+## fixed camera, or empty to keep the game camera on the player.
+func play(lines: Array, shot: Dictionary = {}) -> void:
+	_lines = lines
+	_line = -1
+	_playing = true
+	visible = true
+	_freeze(true)
+	if shot.has("from"):
+		_shot_camera.global_position = shot.from
+		_shot_camera.look_at(shot.at)
+		_shot_camera.make_current()
+	_layout_bars(0.0)
+	create_tween().tween_method(_layout_bars, 0.0, 1.0, BAR_SLIDE_S)
+	_next_line()
+
+
+## The line on screen as [speaker id, text], or [] between scenes.
+func current_line() -> Array:
+	return _lines[_line] if _playing and _line >= 0 and _line < _lines.size() else []
+
+
+func _process(delta: float) -> void:
+	if not _playing:
+		return
+	_line_s -= delta
+	if _line_s <= 0.0 or Input.is_action_just_pressed("use"):
+		_next_line()
+
+
+func _next_line() -> void:
+	_line += 1
+	if _line >= _lines.size():
+		_end()
+		return
+	var speaker: StringName = _lines[_line][0]
+	var text: String = _lines[_line][1]
+	_speaker.text = Cast.speaker_name(speaker)
+	_speaker.add_theme_color_override("font_color", Cast.speaker_color(speaker))
+	_text.text = text
+	_line_s = LINE_BASE_S + LINE_PER_CHAR_S * text.length()
+
+
+func _end() -> void:
+	_playing = false
+	visible = false
+	_lines = []
+	if _game_camera:
+		_game_camera.make_current()
+	_freeze(false)
+	finished.emit()
+
+
+func _freeze(on: bool) -> void:
+	_player.set_input_enabled(not on)
+	if _arsenal:
+		_arsenal.set_enabled(not on)
+	if _seat:
+		# The seat reads the pedals every tick; stopped, the car would keep its last input.
+		if on and _seat.car:
+			_seat.car.set_controls(0, 0, 0, true)
+		_seat.set_physics_process(not on)
+
+
+func _layout_bars(t: float) -> void:
+	var view := get_viewport_rect().size
+	var h := view.y * BAR_FRACTION * t
+	_top.position = Vector2.ZERO
+	_top.size = Vector2(view.x, h)
+	_bottom.position = Vector2(0, view.y - h)
+	_bottom.size = Vector2(view.x, h)
+	_speaker.position = Vector2(view.x * 0.15, view.y - h - 92)
+	_speaker.size = Vector2(view.x * 0.7, 28)
+	_text.position = Vector2(view.x * 0.15, view.y - h - 64)
+	_text.size = Vector2(view.x * 0.7, 60)

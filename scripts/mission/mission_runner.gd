@@ -15,15 +15,18 @@ var _player: Player
 var _seat: CarSeat
 var _wanted: Wanted
 var _world: Node3D
+var _cutscene: Cutscene
 var _marker: MissionMarker
 var _step_s := 0.0
 
 
-func setup(player: Player, seat: CarSeat, wanted: Wanted, world: Node3D) -> void:
+## `seat`, `wanted` and `cutscene` may be null where a test has no use for them.
+func setup(player: Player, seat: CarSeat, wanted: Wanted, world: Node3D, cutscene: Cutscene = null) -> void:
 	_player = player
 	_seat = seat
 	_wanted = wanted
 	_world = world
+	_cutscene = cutscene
 	_player.died.connect(func() -> void: fail("Konvička je mrtvý."))
 
 
@@ -73,6 +76,7 @@ func _state() -> Dictionary:
 		car_kind = car.kind if car else &"",
 		stars = _wanted.stars if _wanted else 0,
 		step_s = _step_s,
+		talking = _cutscene != null and _cutscene.is_playing(),
 	}
 
 
@@ -87,6 +91,8 @@ func _advance() -> void:
 	var step := current_step()
 	objective_changed.emit(step.get("text", ""))
 	_place_marker(MissionStep.marker_at(step))
+	if step.type == &"talk" and _cutscene:
+		_cutscene.play(step.lines, step.get("shot", {}))
 
 
 func _place_marker(at: Variant) -> void:
