@@ -1,0 +1,110 @@
+class_name TitleScreen
+extends Node
+## The game's front door: the estate lives on behind a slow aerial pass at golden hour
+## while the title and the menu sit over it. Choosing a way in hands control back.
+
+const MAIN := preload("res://scenes/main.tscn")
+const ORBIT_CENTRE := Vector3(200, 0, 200)
+const ORBIT_RADIUS := 170.0
+const ORBIT_HEIGHT := 55.0
+## Radians per second: one lap takes a few minutes, slow enough to read as a film shot.
+const ORBIT_SPEED := 0.03
+const GOLDEN_HOUR := 19.0 * 60.0 + 25.0
+
+var main: Main
+var _camera := Camera3D.new()
+var _ui := CanvasLayer.new()
+var _continue := Button.new()
+var _angle := 0.4
+
+
+func _ready() -> void:
+	main = MAIN.instantiate()
+	main.resume_save = false
+	add_child(main)
+	main.clock.minutes = GOLDEN_HOUR
+	_camera.fov = 60.0
+	add_child(_camera)
+	_camera.make_current()
+	_freeze(true)
+	_build_menu()
+
+
+## Starts the story from the beginning, ignoring any save until the next one is written.
+func new_game() -> void:
+	main.clock.minutes = GameClock.new().minutes
+	_enter()
+
+
+## Picks up the saved game; false (and nothing happens) without one.
+func continue_game() -> bool:
+	if not main.continue_saved():
+		return false
+	_enter()
+	return true
+
+
+func _enter() -> void:
+	_ui.visible = false
+	set_process(false)
+	_freeze(false)
+	main.camera.camera.make_current()
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func _process(delta: float) -> void:
+	_angle += ORBIT_SPEED * delta
+	_camera.global_position = ORBIT_CENTRE + Vector3(cos(_angle) * ORBIT_RADIUS, ORBIT_HEIGHT, sin(_angle) * ORBIT_RADIUS)
+	_camera.look_at(ORBIT_CENTRE + Vector3(0, 10, 0))
+
+
+## Behind the title the player stands still, unarmed and unseen, and Esc does nothing.
+func _freeze(on: bool) -> void:
+	main.player.set_input_enabled(not on)
+	main.arsenal.set_enabled(not on)
+	main.hud.visible = not on
+	main.minimap.visible = not on
+	main.pause_menu.process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
+	if on:
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func _build_menu() -> void:
+	add_child(_ui)
+	var root := VBoxContainer.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT, Control.PRESET_MODE_MINSIZE, 90)
+	root.add_theme_constant_override("separation", 14)
+	_ui.add_child(root)
+	var title := Label.new()
+	title.text = "HRADOV '91"
+	_style(title, 88, Color("f2e6b8"))
+	root.add_child(title)
+	var tagline := Label.new()
+	tagline.text = "Kupóny — příběh jednoho řidiče z devadesátek"
+	_style(tagline, 24, Color("d8cfb0"))
+	root.add_child(tagline)
+	root.add_child(Control.new())
+	_continue.text = "Pokračovat"
+	_continue.disabled = not FileAccess.file_exists(main.save_path)
+	_continue.pressed.connect(continue_game)
+	var fresh := _button("Nová hra", new_game)
+	for b: Button in [_continue, fresh, _button("Konec", func() -> void: get_tree().quit())]:
+		b.custom_minimum_size = Vector2(320, 48)
+		b.add_theme_font_size_override("font_size", 26)
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		root.add_child(b)
+	(_continue if not _continue.disabled else fresh).grab_focus.call_deferred()
+
+
+func _button(text: String, action: Callable) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.pressed.connect(action)
+	return b
+
+
+func _style(label: Label, size: int, color: Color) -> void:
+	label.add_theme_font_size_override("font_size", size)
+	label.add_theme_color_override("font_color", color)
+	label.add_theme_color_override("font_outline_color", Color.BLACK)
+	label.add_theme_constant_override("outline_size", maxi(size / 8, 4))

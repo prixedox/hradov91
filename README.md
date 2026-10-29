@@ -8,7 +8,7 @@ Every texture and mesh is generated in code: there are no image, model or sound 
 ## Run
 
 ```bash
-godot --path .        # play
+godot --path .        # play: the title screen, then Nová hra or Pokračovat
 # frame-time bench: drives across n x n copies of the estate for 60 s
 godot --path . --resolution 1600x900 -s tools/bench_streaming.gd -- --tiles=3
 ```
@@ -53,6 +53,15 @@ killing someone or attacking the police gives two. A white-and-green police car 
 star; at one star the officers try to arrest you, at two they shoot. Stay out of their sight for
 30 s while they search and a star fades. Busted or dead, you wake at home 100 Kčs poorer, with
 only your fists, and no longer wanted. Traffic pulls over for a police siren.
+
+## Story
+
+The campaign *Kupóny* follows Pavel Konvička, a bus driver laid off in the summer of 1991,
+into the crime family of a former black-market money changer. Walk into the golden column of
+light to start the next mission; the radar's yellow diamond and the line at the bottom of the
+screen say what to do next, and E talks to people or skips a line in a scene. Story progress is
+saved at home with the rest. Act I (four missions in Družba) is playable. Everyone and
+everything in the story is fictional.
 
 ## Day, night and saving
 

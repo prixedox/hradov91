@@ -1,0 +1,47 @@
+extends GutTest
+
+const TITLE := preload("res://scenes/title.tscn")
+const PATH := "user://test_title_save.json"
+
+
+func before_each() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH))
+
+
+func after_each() -> void:
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(PATH))
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+func _boot() -> TitleScreen:
+	var t: TitleScreen = TITLE.instantiate()
+	add_child_autofree(t)
+	t.main.save_path = PATH
+	await wait_frames(5)
+	return t
+
+
+func test_title_holds_the_game_until_the_player_chooses() -> void:
+	var t := await _boot()
+	assert_false(t.main.player._input_enabled, "nobody walks about behind the title")
+	assert_false(t.main.hud.visible)
+	assert_ne(get_viewport().get_camera_3d(), t.main.camera.camera, "the aerial shot runs")
+	t.new_game()
+	assert_true(t.main.player._input_enabled)
+	assert_true(t.main.hud.visible)
+	assert_eq(get_viewport().get_camera_3d(), t.main.camera.camera)
+	assert_eq(t.main.campaign.progress, 0, "a new story")
+
+
+func test_continue_loads_the_save_and_without_one_does_nothing() -> void:
+	var t := await _boot()
+	assert_false(t.continue_game(), "no save yet")
+	assert_false(t.main.player._input_enabled)
+	var data := SaveGame.capture(t.main)
+	data.money = 4321
+	data.story = 2
+	SaveGame.write(PATH, data)
+	assert_true(t.continue_game())
+	assert_eq(t.main.wallet.money, 4321)
+	assert_eq(t.main.campaign.progress, 2, "the story picks up where it was saved")
+	assert_true(t.main.player._input_enabled)

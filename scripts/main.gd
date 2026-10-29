@@ -45,6 +45,9 @@ var minimap: Minimap
 var save_path := OS.get_environment("HRADOV91_SAVE_PATH") if OS.has_environment("HRADOV91_SAVE_PATH") else "user://save.json"
 var settings_path := OS.get_environment("HRADOV91_SETTINGS_PATH") if OS.has_environment("HRADOV91_SETTINGS_PATH") else "user://settings.cfg"
 var settings := Settings.new()
+## Picks up the saved game at boot. The title screen turns this off and loads the save
+## itself, only once the player chooses to continue.
+var resume_save := true
 var _going_home := false
 var _shots := 0
 
@@ -152,9 +155,8 @@ func _ready() -> void:
 	minimap.mission_target = func() -> Variant: return missions.marker_position() if missions.is_running() else campaign.start_position()
 	save_point = SavePoint.build(self, layout.spawn)
 	add_child(save_point)
-	var saved := SaveGame.read(save_path)
-	if not saved.is_empty():
-		SaveGame.apply(saved, self)
+	if resume_save:
+		continue_saved()
 	pause_menu = PauseMenu.new()
 	ui.add_child(pause_menu)
 	var settings_err := settings.load(settings_path)
@@ -163,6 +165,15 @@ func _ready() -> void:
 	camera.sensitivity = settings.mouse_sensitivity
 	pause_menu.setup(settings, settings_path, camera)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+## Loads the save game, if there is one; true when one was applied.
+func continue_saved() -> bool:
+	var saved := SaveGame.read(save_path)
+	if saved.is_empty():
+		return false
+	SaveGame.apply(saved, self)
+	return true
 
 
 ## Guns kick the view; a fist or bat only jolts it when it connects.
