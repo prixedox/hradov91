@@ -8,13 +8,30 @@ extends Node3D
 ## What a person does with their hands while standing about.
 enum Idle { PLAIN, ARMS_CROSSED, POCKETS, SMOKING, WATCH }
 
-const OUTFITS: Array[StringName] = [&"tracksuit", &"coat", &"jacket_jeans"]
-const HAIRS: Array[StringName] = [&"mullet", &"short", &"bald", &"perm"]
-const SKINS := TexGen.SKINS
-const HAIR_COLORS: Array[Color] = [Color("4a3423"), Color("1e1a18"), Color("b08850"), Color("8a8580")]
-const SHOES := Color("2a2a2a")
-const TROUSERS := Color("2e2e34")
-const LEATHER := Color("2b2420")
+const OUTFITS: Array[StringName] = [&"tracksuit", &"coat", &"jacket_jeans", &"skirt"]
+const HAIRS: Array[StringName] = [&"mullet", &"short", &"bald", &"perm", &"bob", &"long"]
+const MEN_OUTFITS: Array[StringName] = [&"tracksuit", &"coat", &"jacket_jeans"]
+const WOMEN_OUTFITS: Array[StringName] = [&"skirt", &"coat", &"tracksuit", &"skirt", &"jacket_jeans"]
+const MEN_HAIRS: Array[StringName] = [&"mullet", &"short", &"bald", &"perm", &"short"]
+const WOMEN_HAIRS: Array[StringName] = [&"perm", &"bob", &"long"]
+## Out of 100 townspeople.
+const WOMEN_PER_100 := 40
+const SKINS := PersonTex.SKINS
+## Paler tones are commoner on the estate; indices into SKINS.
+const TONE_ODDS: Array[int] = [0, 1, 1, 2, 2, 2, 3, 3, 4, 5]
+const HAIR_COLORS: Array[Color] = [
+	Color("4a3423"), Color("1e1a18"), Color("a8844e"), Color("8a8580"), Color("6a3a22"), Color("6e5638"),
+]
+const GREY := 3
+const TROUSERS := Color("34343a")
+const LEATHERS: Array[Color] = [Color("2b2420"), Color("3e2a1c"), Color("1c1c1e")]
+const KNITS: Array[Color] = [Color("7a2a3a"), Color("2f6a6a"), Color("b08a3a"), Color("8a7aa0"), Color("c8c0b0")]
+const TIGHTS: Array[Color] = [Color("6a5248"), Color("2a2426")]
+const SKIRTS: Array[Color] = [Color("2a3044"), Color("3a3a3c"), Color("4a3428"), Color("5a2430")]
+const TRAINERS := Color("e2e0da")
+const LEATHER_SHOES := Color("2a2420")
+const PUMPS: Array[Color] = [Color("4a1a20"), Color("1e1a1a"), Color("5a4030")]
+const CAP := Color("3c4436")
 const CIGARETTE := Color("e8e4d8")
 const EMBER := Color("ff6a1a")
 ## One stride is two steps; it lengthens as the gait turns into a run.
@@ -107,13 +124,41 @@ var _down_t := 0.0
 var _down_from: Array[Vector3] = []
 
 
-## Outfit and hair cycle independently so the first 12 seeds give every combination.
+## Each trait has its own hash so outfits, faces and builds do not repeat together.
+static func _roll(seed: int, what: String, sides: int) -> int:
+	return posmod(hash([what, seed]), sides)
+
+
+static func is_female(seed: int) -> bool:
+	return _roll(seed, "sex", 100) < WOMEN_PER_100
+
+
+static func build_for(seed: int) -> BodyParts.Build:
+	var builds: Array[BodyParts.Build] = [BodyParts.Build.THIN, BodyParts.Build.AVERAGE, BodyParts.Build.AVERAGE, BodyParts.Build.HEAVY]
+	return builds[_roll(seed, "build", builds.size())]
+
+
+## Scale of the whole body: men 0.95 to 1.05, women 0.92 to 0.98.
+static func height_for(seed: int) -> float:
+	var t := _roll(seed, "height", 101) / 100.0
+	return lerpf(0.92, 0.98, t) if is_female(seed) else lerpf(0.95, 1.05, t)
+
+
+## 0 young, 1 middle-aged, 2 old.
+static func age_for(seed: int) -> int:
+	return _roll(seed, "age", 3)
+
+
 static func outfit_for(seed: int) -> StringName:
-	return OUTFITS[posmod(seed, OUTFITS.size())]
+	if is_female(seed):
+		return WOMEN_OUTFITS[posmod(seed, WOMEN_OUTFITS.size())]
+	return MEN_OUTFITS[posmod(seed, MEN_OUTFITS.size())]
 
 
 static func hair_for(seed: int) -> StringName:
-	return HAIRS[posmod(seed / OUTFITS.size(), HAIRS.size())]
+	if is_female(seed):
+		return WOMEN_HAIRS[posmod(seed / 3, WOMEN_HAIRS.size())]
+	return MEN_HAIRS[posmod(seed / 3, MEN_HAIRS.size())]
 
 
 ## Hashed rather than cycled, so habits do not repeat with outfits.
@@ -122,51 +167,85 @@ static func idle_for(seed: int) -> Idle:
 
 
 static func build(seed: int) -> BodyMesh:
+	var female := is_female(seed)
 	var outfit := outfit_for(seed)
 	var top: Material
 	var legs: Material
+	var shoes: Material
 	match outfit:
 		&"tracksuit":
-			top = _cloth_material(&"tracksuit", seed)
+			top = _textured(&"tracksuit", seed, 0.7, 1.5)
 			legs = top
+			shoes = _cloth(TRAINERS, 0.6)
 		&"coat":
-			top = _cloth_material(&"coat", seed)
-			legs = MeshKit.flat(TROUSERS)
+			top = _textured(&"coat", seed, 0.95, 2.5)
+			legs = _cloth(TROUSERS, 0.85, PersonTex.cloth_normal(&"denim", 0, 1.0))
+			shoes = _cloth(LEATHER_SHOES, 0.4)
 		&"jacket_jeans":
-			top = MeshKit.flat(LEATHER)
-			legs = _cloth_material(&"denim", 0)
-	var body := _assemble(seed, top, legs)
-	body.set_meta("outfit", outfit)
+			top = _cloth(LEATHERS[_roll(seed, "leather", LEATHERS.size())], 0.45, PersonTex.cloth_normal(&"uniform", 0, 1.5), 4.0)
+			legs = _textured(&"denim", 0, 0.9, 2.5)
+			shoes = _cloth(LEATHER_SHOES, 0.4)
+		&"skirt":
+			top = _cloth(KNITS[_roll(seed, "knit", KNITS.size())], 0.9, PersonTex.cloth_normal(&"tracksuit", 0, 2.0))
+			legs = _cloth(TIGHTS[_roll(seed, "tights", TIGHTS.size())], 0.45)
+	if female:
+		shoes = _cloth(PUMPS[_roll(seed, "pumps", PUMPS.size())], 0.35)
 	var hair := hair_for(seed)
+	var age := age_for(seed)
+	var colour := _hair_colour(seed, age)
+	var moustache := not female and _roll(seed, "moustache", 10) < 3
+	var beards: Array[int] = [0, 1, 1, 2]
+	var beard := 0 if female else beards[_roll(seed, "beard", 4)] * mini(age, 1)
+	var body := _assemble(seed, female, build_for(seed), outfit, top, legs, shoes)
+	body._dress_face(seed, female, age, beard, colour)
+	body.set_meta("outfit", outfit)
 	body.set_meta("hair", hair)
-	if hair != &"bald":
-		body._add_skinned("Hair", BodyParts.hair(hair), _hair_material(HAIR_COLORS[posmod(seed / 2, HAIR_COLORS.size())]))
-	if outfit == &"coat":
-		body._add_skinned("CoatSkirt", BodyParts.coat_skirt(), top)
+	body._add_skinned("Hair", BodyParts.hair(hair, female, moustache), _hair_material(colour))
+	match outfit:
+		&"coat":
+			body._add_skinned("CoatSkirt", BodyParts.skirt(&"coat"), top)
+		&"skirt":
+			var wool := _cloth(SKIRTS[_roll(seed, "skirt", SKIRTS.size())], 0.9, PersonTex.cloth_normal(&"coat", 0, 1.5))
+			body._add_skinned("Skirt", BodyParts.skirt(&"skirt"), wool)
+	body.skeleton.scale = Vector3.ONE * height_for(seed)
 	return body
 
 
-## A police officer: grey-green uniform under a peaked cap.
+## A police officer: grey-green uniform under a peaked cap, often a moustache.
 static func build_officer(seed: int) -> BodyMesh:
-	var uniform := _cloth_material(&"uniform", 0)
-	var body := _assemble(seed * OUTFITS.size() * HAIRS.size() + 1, uniform, uniform)
+	var look := seed * 977 + 13
+	var uniform := _textured(&"uniform", 0, 0.85, 2.0)
+	var heavy := _roll(look, "build", 10) < 3
+	var body := _assemble(look, false, BodyParts.Build.HEAVY if heavy else BodyParts.Build.AVERAGE, &"uniform",
+		uniform, uniform, _cloth(Color("141414"), 0.3))
+	var age := mini(age_for(look), 1)
+	var colour := _hair_colour(look, age)
+	body._dress_face(look, false, age, _roll(look, "beard", 2), colour)
 	body.set_meta("outfit", &"uniform")
-	body._add_skinned("Cap", BodyParts.cap(), MeshKit.flat(Color("3c4436")))
+	body._add_skinned("Hair", BodyParts.hair(&"short", false, _roll(look, "moustache", 2) == 0), _hair_material(colour))
+	body._add_skinned("Cap", BodyParts.cap(), _cloth(CAP, 0.8, PersonTex.cloth_normal(&"uniform", 0, 2.0)))
+	body.skeleton.scale = Vector3.ONE * lerpf(0.98, 1.05, _roll(look, "height", 101) / 100.0)
 	return body
 
 
-static func _assemble(seed: int, top: Material, legs: Material) -> BodyMesh:
+static func _hair_colour(seed: int, age: int) -> Color:
+	if age == 2 and _roll(seed, "grey", 3) > 0:
+		return HAIR_COLORS[GREY]
+	var i := _roll(seed, "hair colour", HAIR_COLORS.size() - 1)
+	return HAIR_COLORS[i if i < GREY else i + 1]
+
+
+static func _assemble(seed: int, female: bool, build: BodyParts.Build, outfit: StringName, top: Material, legs: Material, shoes: Material) -> BodyMesh:
 	var body := BodyMesh.new()
 	body.name = "BodyMesh"
 	body.skeleton = BodyParts.skeleton()
 	body.add_child(body.skeleton)
-	var skin := posmod(seed, SKINS.size())
-	var mi := body._add_skinned("Body", BodyParts.body(), null)
+	var mi := body._add_skinned("Body", BodyParts.body(female, build, outfit), null)
 	mi.set_surface_override_material(BodyParts.Surface.TOP, top)
 	mi.set_surface_override_material(BodyParts.Surface.LEGS, legs)
-	mi.set_surface_override_material(BodyParts.Surface.SKIN, MeshKit.flat(SKINS[skin]))
-	mi.set_surface_override_material(BodyParts.Surface.FACE, _cloth_material(&"face", skin + SKINS.size() * posmod(seed / 5, 2)))
-	mi.set_surface_override_material(BodyParts.Surface.SHOES, MeshKit.flat(SHOES))
+	mi.set_surface_override_material(BodyParts.Surface.SHOES, shoes)
+	body.set_meta("female", female)
+	body.set_meta("build", build)
 	body._hand = BoneAttachment3D.new()
 	body._hand.name = "RightHand"
 	body._hand.bone_name = BodyParts.BONE_NAMES[B.R_HAND]
@@ -179,18 +258,60 @@ static func _assemble(seed: int, top: Material, legs: Material) -> BodyMesh:
 	return body
 
 
+## Skin tone on the hands, neck and ears, and the painted face to match.
+func _dress_face(seed: int, female: bool, age: int, beard: int, hair_colour: Color) -> void:
+	var tone := TONE_ODDS[_roll(seed, "tone", TONE_ODDS.size())]
+	var lipstick := female and _roll(seed, "lipstick", 2) == 0
+	var face := PersonTex.face(tone, female, age, beard, hair_colour, _roll(seed, "iris", PersonTex.IRISES.size()), lipstick)
+	var mi: MeshInstance3D = skeleton.get_node("Body")
+	mi.set_surface_override_material(BodyParts.Surface.SKIN, _cloth(SKINS[tone], 0.55))
+	mi.set_surface_override_material(BodyParts.Surface.FACE, _face_material(face))
+
+
 static var _hair_materials: Dictionary = {}
-static var _cloth: Dictionary = {}
+static var _materials: Dictionary = {}
 static var _ember: StandardMaterial3D
 
 
-## Shared per (kind, seed): a material only one body holds is freed with it while the
-## renderer still lists it.
-static func _cloth_material(kind: StringName, seed: int) -> StandardMaterial3D:
-	var key := "%s:%d" % [kind, seed]
-	if not _cloth.has(key):
-		_cloth[key] = TexCache.material(kind, seed)
-	return _cloth[key]
+## Shared per look: a material only one body holds is freed with it while the
+## renderer still lists it. Vertex colours carry the baked folds and bands.
+## `grain` repeats the normal map that many times round the body.
+static func _cloth(color: Color, roughness: float, normal: Texture2D = null, grain := 1.0) -> StandardMaterial3D:
+	var key := "flat:%s:%.2f:%s:%.1f" % [color.to_html(), roughness, normal.get_rid() if normal else 0, grain]
+	if not _materials.has(key):
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = color
+		mat.roughness = roughness
+		mat.vertex_color_use_as_albedo = true
+		mat.uv1_scale = Vector3(grain, grain, 1.0)
+		if normal:
+			mat.normal_enabled = true
+			mat.normal_texture = normal
+		_materials[key] = mat
+	return _materials[key]
+
+
+static func _textured(kind: StringName, seed: int, roughness: float, bumps: float) -> StandardMaterial3D:
+	var key := "tex:%s:%d" % [kind, seed]
+	if not _materials.has(key):
+		var mat := TexCache.material(kind, seed)
+		mat.roughness = roughness
+		mat.normal_enabled = true
+		mat.normal_texture = PersonTex.cloth_normal(kind, seed, bumps)
+		_materials[key] = mat
+	return _materials[key]
+
+
+static func _face_material(face: Texture2D) -> StandardMaterial3D:
+	var key := "face:%s" % face.get_rid()
+	if not _materials.has(key):
+		var mat := StandardMaterial3D.new()
+		mat.albedo_texture = face
+		mat.roughness = 0.55
+		mat.vertex_color_use_as_albedo = true
+		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+		_materials[key] = mat
+	return _materials[key]
 
 
 ## Hair is an open shell, so its inside must render when seen from below.
@@ -198,7 +319,11 @@ static func _hair_material(color: Color) -> StandardMaterial3D:
 	if not _hair_materials.has(color):
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = color
-		mat.roughness = 0.8
+		mat.albedo_texture = PersonTex.hair()
+		mat.normal_enabled = true
+		mat.normal_texture = PersonTex.hair_normal()
+		mat.roughness = 0.6
+		mat.vertex_color_use_as_albedo = true
 		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 		_hair_materials[color] = mat
 	return _hair_materials[color]
@@ -636,7 +761,8 @@ func _place_tipped(pitch: float) -> void:
 		lowest = minf(lowest, p.y - c[2])
 	var knees := (skeleton.get_bone_global_pose(B.L_SHIN).origin + skeleton.get_bone_global_pose(B.R_SHIN).origin) / 2.0
 	var slide := knees.z - (tip * knees).z
-	position = Basis(Vector3.UP, rotation.y) * Vector3(0, -lowest, slide)
+	# Bone poses are in the skeleton's units; a tall or short body scales them.
+	position = Basis(Vector3.UP, rotation.y) * Vector3(0, -lowest, slide) * skeleton.scale.y
 
 
 ## Drops (or lifts) the pelvis so the lowest heel or toe sits on y = 0; `w` below 1
