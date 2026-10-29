@@ -17,13 +17,17 @@ var _wanted: Wanted
 var _world: Node3D
 var _cutscene: Cutscene
 var _actors: MissionActors
+var _arsenal: Arsenal
+var _wallet: Wallet
 var _marker: MissionMarker
 var _step_s := 0.0
 
 
-## `seat`, `wanted`, `cutscene` and `walk` may be null where a test has no use for them;
-## story characters need `walk`.
-func setup(player: Player, seat: CarSeat, wanted: Wanted, world: Node3D, cutscene: Cutscene = null, walk: WalkGraph = null) -> void:
+## `seat`, `wanted`, `cutscene`, `walk`, `arsenal` and `wallet` may be null where a test has
+## no use for them; story characters need `walk`, give steps `arsenal`, pay steps `wallet`.
+func setup(player: Player, seat: CarSeat, wanted: Wanted, world: Node3D, cutscene: Cutscene = null, walk: WalkGraph = null, arsenal: Arsenal = null, wallet: Wallet = null) -> void:
+	_arsenal = arsenal
+	_wallet = wallet
 	_player = player
 	_seat = seat
 	_wanted = wanted
@@ -86,6 +90,7 @@ func _state() -> Dictionary:
 		standing = _actors.standing,
 		boarded = _actors.try_board,
 		left = _actors.try_leave,
+		met = _actors.try_meet,
 	}
 
 
@@ -115,8 +120,18 @@ func _advance() -> void:
 			_actors.spawn_car(step.id, step.kind, step.get("paint", 0), step.at, step.get("yaw", 0.0))
 		&"defeat":
 			_actors.turn_on_player(step.tag)
-	# Instant steps (spawns) chain straight on, so a mission can set its stage in one tick.
-	if MissionStep.is_done(step, _state()) and step.type in [&"spawn", &"spawn_car"]:
+		&"give":
+			_arsenal.give(step.weapon, step.get("ammo", 0))
+			_arsenal.select(step.weapon)
+		&"pay":
+			if step.amount >= 0:
+				_wallet.earn(step.amount)
+			else:
+				_wallet.penalise(-step.amount)
+		&"wanted":
+			_wanted.report(step.crime)
+	# Instant steps chain straight on, so a mission can set its stage in one tick.
+	if step.type in MissionStep.INSTANT:
 		_advance()
 
 

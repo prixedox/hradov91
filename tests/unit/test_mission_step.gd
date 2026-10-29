@@ -38,3 +38,13 @@ func test_validate_names_the_problem() -> void:
 	assert_string_contains(MissionStep.validate({type = &"fly"}), "fly")
 	assert_string_contains(MissionStep.validate({type = &"drive_to"}), "'at'")
 	assert_string_contains(MissionStep.validate({type = &"wait"}), "seconds")
+
+
+func test_instant_steps_and_their_checks() -> void:
+	for step: Dictionary in [{type = &"give", weapon = &"bat"}, {type = &"pay", amount = 100}, {type = &"wanted", crime = Wanted.Crime.ASSAULT}]:
+		assert_eq(MissionStep.validate(step), "", str(step))
+		assert_true(step.type in MissionStep.INSTANT)
+	assert_ne(MissionStep.validate({type = &"give", weapon = &"bazooka"}), "")
+	assert_ne(MissionStep.validate({type = &"pay", amount = 1.5}), "")
+	assert_ne(MissionStep.validate({type = &"wanted", crime = 99}), "")
+	assert_ne(MissionStep.validate({type = &"meet"}), "", "meet needs an id")

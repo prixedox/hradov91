@@ -5,5 +5,5 @@ extends RefCounted
 
 
 static func missions(layout: EstateLayout) -> Array[Dictionary]:
-	var out: Array[Dictionary] = [ActOne.last_shift(layout)]
+	var out: Array[Dictionary] = [ActOne.last_shift(layout), ActOne.collector(layout)]
 	return out

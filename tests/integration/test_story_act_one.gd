@@ -73,3 +73,46 @@ func test_last_shift_plays_through() -> void:
 	await _finish_talk(main)
 	assert_false(main.missions.is_running())
 	assert_eq(main.campaign.progress, 1, "mission 1 done")
+
+
+## Walks up to `id` and presses E.
+func _meet(main: Node, id: StringName) -> void:
+	var p: Pedestrian = main.missions.actors().person(id)
+	main.player.global_position = p.global_position + Vector3(0, 0.2, 1.2)
+	await wait_physics_frames(2)
+	Input.action_press("use")
+	await wait_physics_frames(1)
+	Input.action_release("use")
+	await wait_physics_frames(2)
+
+
+func test_collector_plays_through() -> void:
+	var main: Node = await _boot()
+	main.campaign.set_progress(1)
+	var m: Dictionary = main.campaign.next_mission()
+	assert_eq(m.id, &"collector")
+	var money: int = main.wallet.money
+	main.player.global_position = m.start + Vector3.UP * 0.2
+	await wait_physics_frames(3)
+	await _finish_talk(main)
+	assert_true(main.arsenal.owned().has(&"bat"), "Brko hands over the bat")
+	await _meet(main, &"trafikant")
+	await _finish_talk(main)
+	await _meet(main, &"vedouci")
+	await _finish_talk(main)
+	main.player.global_position = main.missions.current_step().at + Vector3.UP * 0.2
+	await wait_physics_frames(3)
+	await _finish_talk(main)
+	assert_eq(main.missions.current_step().type, &"defeat")
+	for id: StringName in [&"hernik", &"vyhazovac"]:
+		main.missions.actors().person(id).take_damage(60.0, main.player)
+	await wait_physics_frames(3)
+	await _finish_talk(main)
+	assert_eq(main.wanted.stars, 1, "someone called the police")
+	main.wanted.clear()
+	await wait_physics_frames(3)
+	await _meet(main, &"brko")
+	await _finish_talk(main)
+	assert_false(main.missions.is_running())
+	assert_eq(main.campaign.progress, 2)
+	assert_eq(main.wallet.money, money + 2000, "Pavel's share")

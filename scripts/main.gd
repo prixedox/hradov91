@@ -134,7 +134,7 @@ func _ready() -> void:
 		minimap.visible = true)
 	missions = MissionRunner.new()
 	add_child(missions)
-	missions.setup(player, seat, wanted, world, cutscene, walk_graph)
+	missions.setup(player, seat, wanted, world, cutscene, walk_graph, arsenal, wallet)
 	police.busted.connect(func() -> void: missions.fail("Zatčen."))
 	missions.objective_changed.connect(hud.set_objective)
 	campaign = Campaign.new()

@@ -9,6 +9,8 @@ const BEATEN_SHARE := 0.5
 ## An ally gets in once the player's car stops this close.
 const BOARD_REACH := 8.0
 const STOPPED_SPEED := 1.0
+## Close enough to talk to someone.
+const MEET_REACH := 2.5
 ## Released story people walk off and are freed this long after, out of the way by then.
 const RELEASE_S := 40.0
 
@@ -133,6 +135,14 @@ func try_leave(id: StringName) -> bool:
 		p.global_position = c.door_point(Car.RIGHT) + Vector3.UP * 0.1
 	_aboard.erase(id)
 	return true
+
+
+## True on the tick the player, on foot and within MEET_REACH of `id`, presses E.
+func try_meet(id: StringName) -> bool:
+	var p: Pedestrian = _people.get(id)
+	if p == null or _player.is_driving() or not Input.is_action_just_pressed("use"):
+		return false
+	return _player.global_position.distance_to(p.global_position) <= MEET_REACH
 
 
 ## The mission is over: people walk off and are freed later; cars stay where they are.

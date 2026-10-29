@@ -15,14 +15,25 @@ static func building(layout: EstateLayout, kind: StringName) -> Rect2:
 	return Rect2()
 
 
+## The pavement in front of a shop, pub or herna: their doors face +Z, off centre by 30 %.
+static func front_door(layout: EstateLayout, kind: StringName) -> Vector3:
+	var r := building(layout, kind)
+	return Vector3(r.get_center().x + r.size.x * 0.3, 0, r.end.y + 1.6)
+
+
+## On the ring road in front of the shops, where a car can pull up.
+static func kerb_in_front(layout: EstateLayout, kind: StringName) -> Vector3:
+	var r := building(layout, kind)
+	return Vector3(r.get_center().x, 0, layout.size.y - EstateDruzba.RING_INSET - 2.0)
+
+
 ## Mission 1: laid off, Pavel drives home and finds Brko, out on the amnesty, being
 ## beaten at the garages; he fights the men off and drives Brko to the pub.
 static func last_shift(layout: EstateLayout) -> Dictionary:
 	var garages := building(layout, &"garage_row")
-	var pub := building(layout, &"pub")
 	# The garage doors face +Z: the scene plays on the strip in front of them.
 	var scene := Vector3(garages.get_center().x, 0, garages.end.y + 4.0)
-	var pub_door := Vector3(pub.get_center().x, 0, pub.position.y - 6.0)
+	var pub_stop := kerb_in_front(layout, &"pub")
 	var home := layout.spawn
 	var car_spot := Vector3(62, 0, 95)
 	return {
@@ -55,7 +66,7 @@ static func last_shift(layout: EstateLayout) -> Dictionary:
 			]},
 			{type = &"enter_car", text = "Nasedni zpátky do auta."},
 			{type = &"board", id = &"brko", text = "Zastav u Brka, ať může nastoupit."},
-			{type = &"drive_to", at = pub_door, radius = 8.0, text = "Odvez Brka do hospody U Kotle."},
+			{type = &"drive_to", at = pub_stop, radius = 7.0, text = "Odvez Brka do hospody U Kotle."},
 			{type = &"leave", id = &"brko", text = "Zastav, ať Brko vystoupí."},
 			{type = &"talk", lines = [
 				[&"brko", "Zítra se zastav. Seznámím tě s jedním pánem. Říkají mu Starý."],
@@ -64,5 +75,78 @@ static func last_shift(layout: EstateLayout) -> Dictionary:
 				[&"jana", "A vy jste šel."],
 				[&"pavel", "Já jsem šel."],
 			]},
+		],
+	}
+
+
+## Where the layout's first prop of `kind` stands, or push_error and the origin.
+static func prop_at(layout: EstateLayout, kind: StringName) -> Vector3:
+	for p: Dictionary in layout.props:
+		if p.kind == kind:
+			return Vector3(p.pos.x, 0, p.pos.y)
+	push_error("ActOne.prop_at: the layout has no '%s'" % kind)
+	return Vector3.ZERO
+
+
+## Mission 2: Pavel collects Starý's "insurance" from the kiosk, the večerka and the
+## herna; the herna pays someone called the Doctor now, and has to be persuaded.
+static func collector(layout: EstateLayout) -> Dictionary:
+	var pub := front_door(layout, &"pub")
+	var shop := front_door(layout, &"shop")
+	var herna := front_door(layout, &"herna")
+	# The kiosk's hatch faces +Z, onto the tram stop.
+	var kiosk := prop_at(layout, &"kiosk") + Vector3(0, 0, 2.2)
+	return {
+		id = &"collector",
+		title = "VÝBĚRČÍ",
+		start = pub + Vector3(0, 0, 3.0),
+		steps = [
+			{type = &"spawn", id = &"brko", who = &"brko", at = pub + Vector3(1.2, 0, 0.6), facing = PI},
+			{type = &"spawn", id = &"trafikant", who = &"trafikant", at = kiosk, facing = PI},
+			{type = &"spawn", id = &"vedouci", who = &"vedouci", at = shop + Vector3(0, 0, 0.4), facing = PI},
+			{type = &"spawn", id = &"hernik", who = &"hernik", at = herna + Vector3(-0.8, 0, 0.6), facing = PI, tag = &"herna"},
+			{type = &"spawn", id = &"vyhazovac", who = &"vyhazovac", at = herna + Vector3(0.9, 0, 0.8), facing = PI, tag = &"herna"},
+			{type = &"talk", shot = {from = pub + Vector3(-2.2, 1.7, 4.2), at = pub + Vector3(1.0, 1.4, 0.6)}, lines = [
+				[&"brko", "Konvice! Starej tě bere. Zatím na zkoušku."],
+				[&"pavel", "Co mám dělat?"],
+				[&"brko", "Pojištění. Trafika, večerka a herna. Každej měsíc platěj Starýmu, aby se jim nic nestalo."],
+				[&"pavel", "A co by se jim stalo?"],
+				[&"brko", "No přece nic. Proto platěj."],
+				[&"brko", "Tady máš pálku. Kdyby někdo zapomněl."],
+			]},
+			{type = &"give", weapon = &"bat"},
+			{type = &"meet", id = &"trafikant", text = "Vyber peníze v trafice u tramvajové zastávky (E)."},
+			{type = &"talk", shot = {from = kiosk + Vector3(2.4, 1.7, 2.6), at = kiosk + Vector3(0, 1.4, 0)}, lines = [
+				[&"trafikant", "Zase vy? Vždyť jsem platil minulej měsíc."],
+				[&"pavel", "Je novej měsíc, pane."],
+				[&"trafikant", "Tady. Dva tisíce. A vyřiďte Starýmu, že tohle už není socialismus. Tohle je horší."],
+			]},
+			{type = &"meet", id = &"vedouci", text = "Vyber peníze ve večerce (E)."},
+			{type = &"talk", shot = {from = shop + Vector3(-2.0, 1.6, 3.0), at = shop + Vector3(0, 1.4, 0.4)}, lines = [
+				[&"vedouci", "Pan Bureš je takovej gentleman. Vyřiďte mu, že ho moc pozdravuju."],
+				[&"vedouci", "A že si u nás nikdo nedovolí ani okno rozbít. Díkybohu."],
+			]},
+			{type = &"go_to", at = herna + Vector3(0, 0, 2.6), radius = 3.0, text = "Vyber peníze v herně."},
+			{type = &"talk", shot = {from = herna + Vector3(2.6, 1.7, 3.6), at = herna + Vector3(0, 1.4, 0.7)}, lines = [
+				[&"hernik", "Bureš? Bureš ať si vybírá na nádraží. Tady se platí Doktorovi."],
+				[&"pavel", "Doktorovi? Kdo je Doktor?"],
+				[&"hernik", "Ten, kdo tě rozbije, když se budeš moc ptát. Lojzo!"],
+				[&"vyhazovac", "Padej, kluku."],
+			]},
+			{type = &"defeat", tag = &"herna", text = "Vysvětli herníkovi, kdo tu vybírá."},
+			{type = &"talk", lines = [
+				[&"hernik", "Dobře, dobře! Tady, všechno. Ale Doktor se to dozví."],
+			]},
+			{type = &"wanted", crime = Wanted.Crime.ASSAULT},
+			{type = &"lose_wanted", text = "Někdo zavolal fízly. Setřes je."},
+			{type = &"meet", id = &"brko", text = "Odnes peníze Brkovi do hospody U Kotle (E)."},
+			{type = &"talk", shot = {from = pub + Vector3(-2.2, 1.7, 4.2), at = pub + Vector3(1.0, 1.4, 0.6)}, lines = [
+				[&"brko", "Tři obálky. Jedna od herny, ze který nikdo nic nečekal."],
+				[&"brko", "Doktor, říkáš? To se Starýmu nebude líbit."],
+				[&"brko", "Tady. Tvůj podíl. Víc, než ti dali v depu za měsíc."],
+				[&"jana", "Kdo byl Doktor?"],
+				[&"pavel", "To jsem se dozvěděl pozdějc. Moc pozdě."],
+			]},
+			{type = &"pay", amount = 2000},
 		],
 	}

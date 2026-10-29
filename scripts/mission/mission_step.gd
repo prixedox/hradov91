@@ -16,11 +16,18 @@ extends RefCounted
 ## - defeat {tag}: everyone with `tag` turns on the player; done when none stand.
 ## - board {id}: `id` gets into the player's car when it stops by them.
 ## - leave {id}: `id` gets out when the car stops.
+## - meet {id}: walk up to `id` and press E.
+## - give {weapon, ammo?}: the player is handed a weapon (instant).
+## - pay {amount}: the player is paid `amount` Kčs; a negative amount takes it (instant).
+## - wanted {crime: Wanted.Crime}: the police saw it (instant).
 
 const TYPES: Array[StringName] = [
 	&"go_to", &"enter_car", &"drive_to", &"lose_wanted", &"wait", &"talk",
-	&"spawn", &"spawn_car", &"defeat", &"board", &"leave",
+	&"spawn", &"spawn_car", &"defeat", &"board", &"leave", &"meet",
+	&"give", &"pay", &"wanted",
 ]
+## Steps that happen at once and never wait for the player.
+const INSTANT: Array[StringName] = [&"spawn", &"spawn_car", &"give", &"pay", &"wanted"]
 const DEFAULT_RADIUS := 4.0
 
 
@@ -35,12 +42,18 @@ static func validate(step: Dictionary) -> String:
 		return "mission step wait needs 'seconds' as a number"
 	if type in [&"spawn", &"spawn_car"] and not step.get("at") is Vector3:
 		return "mission step %s needs 'at' as a Vector3" % type
-	if type in [&"spawn", &"spawn_car", &"board", &"leave"] and not step.has("id"):
+	if type in [&"spawn", &"spawn_car", &"board", &"leave", &"meet"] and not step.has("id"):
 		return "mission step %s needs an 'id'" % type
 	if type == &"spawn" and not (Cast.PEOPLE.has(step.get("who", &"")) and Cast.PEOPLE[step.who].has("seed")):
 		return "mission step spawn: '%s' is not a cast member with a look" % step.get("who")
 	if type == &"spawn_car" and not step.get("kind", &"") in CarSpecs.KINDS:
 		return "mission step spawn_car: kind '%s' is not one of %s" % [step.get("kind"), CarSpecs.KINDS]
+	if type == &"give" and not step.get("weapon", &"") in WeaponSpecs.ORDER:
+		return "mission step give: weapon '%s' is not one of %s" % [step.get("weapon"), WeaponSpecs.ORDER]
+	if type == &"pay" and not step.get("amount") is int:
+		return "mission step pay needs a whole 'amount'"
+	if type == &"wanted" and not step.get("crime") in Wanted.Crime.values():
+		return "mission step wanted needs a Wanted.Crime as 'crime'"
 	if type == &"defeat" and not step.has("tag"):
 		return "mission step defeat needs a 'tag'"
 	if type == &"talk":
@@ -59,7 +72,8 @@ static func marker_at(step: Dictionary) -> Variant:
 
 ## Whether `step` is done in world `state`: {pos: Vector3, car_kind: StringName (&"" on
 ## foot), stars: int, step_s: seconds since the step began, talking: bool, standing:
-## Callable(tag) -> int, boarded: Callable(id) -> bool, left: Callable(id) -> bool}.
+## Callable(tag) -> int, boarded: Callable(id) -> bool, left: Callable(id) -> bool,
+## met: Callable(id) -> bool}.
 static func is_done(step: Dictionary, state: Dictionary) -> bool:
 	var radius: float = step.get("radius", DEFAULT_RADIUS)
 	match StringName(step.type):
@@ -75,8 +89,10 @@ static func is_done(step: Dictionary, state: Dictionary) -> bool:
 			return state.step_s >= float(step.seconds)
 		&"talk":
 			return state.step_s > 0.0 and not state.talking
-		&"spawn", &"spawn_car":
+		&"spawn", &"spawn_car", &"give", &"pay", &"wanted":
 			return true
+		&"meet":
+			return state.met.call(step.id)
 		&"defeat":
 			return state.standing.call(step.tag) == 0
 		&"board":
