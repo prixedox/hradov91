@@ -35,3 +35,11 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
   - dying or arrest fails a mission, and saving is refused mid-mission.
 
   Next: the dialogue and cutscene system, then story NPCs and mission 1.
+- 2026-10-29: Cutscenes added: letterbox, coloured speaker names, fixed shots, skip with E, no
+  HUD, and a centred title card. Merged the realistic people pass.
+- 2026-10-29: Story characters added (`MissionActors`: spawn, spawn_car, defeat, board, leave)
+  and mission 1, **Poslední směna**, is playable with a playthrough test and render-checked.
+
+  Next: mission 2 (Výběrčí: collect protection money; talk/intimidate prompts, the bat, a
+  wanted level), then 3 (Zahraniční objednávka: steal three cars) and 4 (Kotel: defend the pub
+  with the pistol).
