@@ -58,3 +58,20 @@ func test_steer_limit_falls_with_speed() -> void:
 func test_steer_rate_limited() -> void:
 	assert_almost_eq(_cmd(0.0, 0.0, 1.0, false, 0.0).steering, 0.05, 0.0001)
 	assert_almost_eq(_cmd(0.0, 0.0, -1.0, false, 0.0, 0.3).steering, 0.25, 0.0001)
+
+
+func test_brake_lamps_on_the_foot_brake() -> void:
+	assert_true(_cmd(0.0, 1.0, 0.0, false, 10.0).brake_lamps)
+	assert_false(_cmd(1.0, 0.0, 0.0, false, 10.0).brake_lamps)
+
+
+func test_brake_lamps_while_held_on_the_handbrake_at_a_standstill() -> void:
+	assert_true(_cmd(0.0, 0.0, 0.0, true, 0.0).brake_lamps)
+	assert_false(_cmd(0.0, 0.0, 0.0, true, 10.0).brake_lamps, "a handbrake turn is not braking")
+
+
+func test_reverse_lamps_whenever_the_pedal_means_reverse() -> void:
+	assert_true(_cmd(0.0, 1.0, 0.0, false, 0.0).reverse_lamps)
+	assert_true(_cmd(0.0, 1.0, 0.0, false, -spec.reverse_speed).reverse_lamps, "still lit at the reverse speed cap")
+	assert_false(_cmd(0.0, 1.0, 0.0, false, 10.0).reverse_lamps, "braking while rolling forward")
+	assert_false(_cmd(1.0, 0.0, 0.0, false, 0.0).reverse_lamps)

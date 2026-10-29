@@ -58,11 +58,15 @@ func _pedestrians() -> Array:
 func test_carjack_stopped_traffic() -> void:
 	var car := await _stopped_traffic()
 	assert_lt(car.linear_velocity.length(), 0.5, "traffic stopped for the crate")
+	var traffic_driver := car.seated(Car.LEFT)
+	assert_not_null(traffic_driver, "a driver sits at the wheel")
 	_player.global_position = car.door_point(Car.LEFT) + Vector3.UP * 0.1
 	await wait_physics_frames(3)
 	_seat.use()
 	assert_same(_seat.car, car, "player took the car")
 	await wait_physics_frames(2)
+	assert_false(is_instance_valid(traffic_driver), "the driver's seated body is gone")
+	assert_not_null(car.seated(Car.LEFT), "the player sits in their place")
 	assert_null(car.get_node_or_null("TrafficDriver"), "the AI driver is gone")
 	assert_false(car.has_meta("traffic"))
 	var peds := _pedestrians()

@@ -6,6 +6,7 @@ extends RefCounted
 const KINDS: Array[StringName] = [
 	&"panel_facade", &"panel_side", &"asphalt", &"pavement", &"concrete", &"grass",
 	&"brick", &"garage_door", &"tracksuit", &"bark", &"leaves", &"shop_sign", &"car_paint", &"coat", &"denim", &"police_paint", &"uniform", &"panel_facade_lit", &"face",
+	&"number_plate",
 ]
 const SIGN_TEXTS: Array[String] = ["VEČERKA", "TRAFIKA", "NONSTOP", "HERNA"]
 
@@ -70,6 +71,7 @@ static func make(kind: StringName, seed: int) -> Image:
 		&"panel_facade_lit": img = _panel_facade_lit(rng)
 		&"uniform": img = _speckle(rng, 64, Color("5c6650"), 0.03, 0.03)
 		&"face": img = _face(rng, SKINS[seed % SKINS.size()], seed / SKINS.size() % 2 == 1)
+		&"number_plate": img = _number_plate(rng)
 	img.generate_mipmaps()
 	return img
 
@@ -361,3 +363,41 @@ static func _face(rng: RandomNumberGenerator, skin: Color, stubble: bool) -> Ima
 ## 1 at `centre`, falling linearly to 0 at `centre` +- `width`.
 static func _bump(x: float, centre: float, width: float) -> float:
 	return maxf(0.0, 1.0 - absf(x - centre) / width)
+
+
+## 5x7 digits and the dash for number plates, in the GLYPHS format.
+const PLATE_GLYPHS := {
+	"0": [14, 17, 19, 21, 25, 17, 14], "1": [4, 12, 4, 4, 4, 4, 14], "2": [14, 17, 1, 2, 4, 8, 31],
+	"3": [31, 2, 4, 2, 1, 17, 14], "4": [2, 6, 10, 18, 31, 2, 2], "5": [31, 16, 30, 1, 1, 17, 14],
+	"6": [6, 8, 16, 30, 17, 17, 14], "7": [31, 1, 2, 4, 8, 8, 8], "8": [14, 17, 17, 14, 17, 17, 14],
+	"9": [14, 17, 17, 15, 1, 2, 12], "-": [0, 0, 0, 31, 0, 0, 0],
+}
+const PLATE_SIZE := Vector2i(128, 32)
+
+
+## A period plate, 4:1: white "ABC 12-34" on black inside a thin white border.
+static func _number_plate(rng: RandomNumberGenerator) -> Image:
+	var ink := Color("e8e6dc")
+	var img := Image.create(PLATE_SIZE.x, PLATE_SIZE.y, false, Image.FORMAT_RGB8)
+	img.fill(ink)
+	img.fill_rect(Rect2i(2, 2, PLATE_SIZE.x - 4, PLATE_SIZE.y - 4), Color("181818"))
+	var letters: Array = GLYPHS.keys()
+	var text := ""
+	for i in 3:
+		text += letters[rng.randi() % letters.size()]
+	text += " %02d-%02d" % [rng.randi_range(10, 99), rng.randi_range(0, 99)]
+	var scale := 2
+	var advance := 6 * scale
+	var x := (PLATE_SIZE.x - text.length() * advance + scale) / 2
+	var y := (PLATE_SIZE.y - 7 * scale) / 2
+	for ch in text:
+		if ch == " ":
+			x += advance
+			continue
+		var rows: Array = GLYPHS[ch] if GLYPHS.has(ch) else PLATE_GLYPHS[ch]
+		for r in 7:
+			for c in 5:
+				if rows[r] & (16 >> c):
+					img.fill_rect(Rect2i(x + c * scale, y + r * scale, scale, scale), ink)
+		x += advance
+	return img

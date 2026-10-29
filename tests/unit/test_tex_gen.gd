@@ -103,3 +103,13 @@ func test_leaves_are_cutout_cards() -> void:
 	assert_gt(clear, area / 5, "gaps between the leaves")
 	assert_gt(solid, area / 3, "enough leaves to read as foliage")
 	assert_gt(img.get_pixel(img.get_width() / 2, img.get_height() / 2).a, 0.9, "dense in the middle")
+
+
+func test_number_plate_is_light_text_on_black() -> void:
+	var img := TexGen.make(&"number_plate", 3)
+	assert_eq(img.get_data(), TexGen.make(&"number_plate", 3).get_data(), "deterministic")
+	img.clear_mipmaps()
+	assert_eq(Vector2i(img.get_width(), img.get_height()), TexGen.PLATE_SIZE)
+	var inside := _mean_luminance(img, Rect2i(4, 4, TexGen.PLATE_SIZE.x - 8, TexGen.PLATE_SIZE.y - 8))
+	assert_between(inside, 0.1, 0.5, "black plate with white characters")
+	assert_gt(_mean_luminance(img, Rect2i(0, 0, TexGen.PLATE_SIZE.x, 1)), 0.8, "white border")

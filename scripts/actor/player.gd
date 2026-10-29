@@ -10,6 +10,8 @@ const RADIUS := 0.35
 ## under floor_max_angle); anything taller up to this needs an explicit lift.
 const STEP_HEIGHT := 0.35
 const TURN_RATE := 12.0
+## The player's look; a car seats a body built from it while the player drives.
+const BODY_SEED := 0
 
 @export var camera_yaw_source: Node3D
 var health := Health.new()
@@ -35,7 +37,7 @@ func _init() -> void:
 	shape.shape = capsule
 	shape.position.y = HEIGHT / 2.0
 	add_child(shape)
-	_body = BodyMesh.build(0)
+	_body = BodyMesh.build(BODY_SEED)
 	add_child(_body)
 
 

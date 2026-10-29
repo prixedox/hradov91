@@ -21,6 +21,11 @@ var smoke: CPUParticles3D
 ## Police light bar boxes (empty on ordinary cars) and whether they flash.
 var lights: Array[MeshInstance3D] = []
 var siren := false
+## Set by CarBuilder: the front doors (left, right), each hinged at its front edge, the lamp
+## lenses (a surface per CarParts.Lamp) and the headlight pool on the road ahead.
+var doors: Array[MeshInstance3D] = []
+var lamps: MeshInstance3D
+var pool: MeshInstance3D
 
 var _throttle := 0.0
 var _brake := 0.0
@@ -29,6 +34,10 @@ var _handbrake := false
 var _prev_velocity := Vector3.ZERO
 var _tipped_s := 0.0
 var _shown_state := CarDamage.State.OK
+var _lamp_state := -1
+var _door_tweens: Dictionary = {}
+## side -> the BodyMesh sitting in that front seat.
+var _seated: Dictionary = {}
 
 
 func set_controls(throttle: float, brake_input: float, steer_input: float, handbrake: bool) -> void:
@@ -58,6 +67,54 @@ func forward_speed() -> float:
 
 func is_wrecked() -> bool:
 	return damage.state() == CarDamage.State.WRECKED
+
+
+## The throttle the driver is holding, 0 when nobody drives.
+func throttle_input() -> float:
+	return _throttle if occupied and not is_wrecked() else 0.0
+
+
+## Swings the front door on `side` open and shut again, as someone gets in or out. Visual only.
+func swing_door(side: int) -> void:
+	var door := doors[0 if side == LEFT else 1]
+	if _door_tweens.has(side):
+		(_door_tweens[side] as Tween).kill()
+	var tween := create_tween()
+	tween.tween_property(door, "rotation:y", side * CarBuilder.DOOR_OPEN, 0.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	tween.tween_interval(0.4)
+	tween.tween_property(door, "rotation:y", 0.0, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_door_tweens[side] = tween
+
+
+## Sits `body` in the front seat on `side`, replacing whoever sat there: the driver's hands
+## on the wheel, a passenger's in their lap. Its walk cycle stops; the pose is fixed.
+func seat(body: BodyMesh, side: int) -> void:
+	unseat(side)
+	add_child(body)
+	# After add_child: entering the tree switches _process back on.
+	body.set_process(false)
+	if side == LEFT:
+		CarPose.sit_driver(body)
+	else:
+		CarPose.sit_passenger(body)
+	var sk := body.skeleton
+	var hips: float = sk.get_bone_rest(sk.find_bone("Pelvis")).origin.y
+	body.position = CarParts.seat_point(kind, side) - Vector3(0, hips, 0)
+	_seated[side] = body
+
+
+## Frees whoever sits in the front seat on `side`, if anyone.
+func unseat(side: int) -> void:
+	var body: Variant = _seated.get(side)
+	_seated.erase(side)
+	if is_instance_valid(body):
+		(body as BodyMesh).queue_free()
+
+
+## The BodyMesh in the front seat on `side`, or null.
+func seated(side: int) -> BodyMesh:
+	var body: Variant = _seated.get(side)
+	return body as BodyMesh if is_instance_valid(body) else null
 
 
 ## Where a person stands to get in on `side` (LEFT or RIGHT), in world space.
@@ -95,7 +152,25 @@ func _physics_process(delta: float) -> void:
 	steering = cmd.steering
 	for w in wheels:
 		w.brake = cmd.front_brake if w.use_as_steering else cmd.rear_brake
+	_show_lamps(driving, driving and cmd.brake_lamps, driving and cmd.reverse_lamps)
 	_show_state()
+
+
+## Lamps burn while someone drives: head and tail lamps (and the pool on the road) after
+## dark, brake and reversing lamps whenever they are on.
+func _show_lamps(on: bool, braking: bool, reversing: bool) -> void:
+	var night := NightLights.level() > 0.0
+	var state := int(on) | int(braking) << 1 | int(reversing) << 2 | int(night) << 3
+	if state == _lamp_state:
+		return
+	_lamp_state = state
+	var dark := CarParts.Look.DARK
+	var lit := CarParts.Look.LIT
+	lamps.set_surface_override_material(CarParts.Lamp.HEAD, CarParts.lens(CarParts.Lamp.HEAD, lit if on else dark))
+	var tail := CarParts.Look.BRAKE if braking else (lit if on else dark)
+	lamps.set_surface_override_material(CarParts.Lamp.TAIL, CarParts.lens(CarParts.Lamp.TAIL, tail))
+	lamps.set_surface_override_material(CarParts.Lamp.REVERSE, CarParts.lens(CarParts.Lamp.REVERSE, lit if reversing else dark))
+	pool.visible = on and night
 
 
 func _track_damage(delta: float) -> void:
@@ -119,3 +194,5 @@ func _show_state() -> void:
 	if state == CarDamage.State.WRECKED:
 		smoke.color = Color("1e1e1e")
 		body_mesh.material_override = MeshKit.flat(BURNT)
+		for door in doors:
+			door.set_surface_override_material(CarParts.DoorSurface.PAINT, MeshKit.flat(BURNT))

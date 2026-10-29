@@ -12,6 +12,10 @@ const MAX_ENTER_SPEED := 2.0
 const CHASE_HEIGHT := 1.4
 const CHASE_ARM := 6.5
 const EXIT_END_GAP := 0.8
+## The one real headlight in the game, on the player's car after dark (others fake a pool).
+const BEAM_ENERGY := 14.0
+const BEAM_RANGE := 30.0
+const BEAM_ANGLE := 30.0
 
 ## The car being driven, or null on foot.
 var car: Car
@@ -21,6 +25,7 @@ var _camera: FollowCamera
 var _cars: Node3D
 var _walk: WalkGraph
 var _crime_log: CrimeLog
+var _beam: SpotLight3D
 
 
 ## `walk_graph` lets carjacked drivers walk off; without it they simply vanish.
@@ -57,11 +62,14 @@ func _physics_process(_delta: float) -> void:
 		Input.get_action_strength("move_left") - Input.get_action_strength("move_right"),
 		Input.is_action_pressed("handbrake"))
 	_player.global_position = car.global_position
+	_beam.light_energy = BEAM_ENERGY * NightLights.level()
+	_beam.visible = _beam.light_energy > 0.0 and not car.is_wrecked()
 
 
 func _try_enter() -> void:
 	var best: Car = null
 	var best_d := ENTER_REACH
+	var best_side := Car.LEFT
 	for c: Car in _cars.get_children():
 		if c.is_wrecked() or c.linear_velocity.length() > MAX_ENTER_SPEED:
 			continue
@@ -70,6 +78,7 @@ func _try_enter() -> void:
 			if d <= best_d:
 				best = c
 				best_d = d
+				best_side = side
 	if best == null:
 		return
 	car = best
@@ -78,11 +87,28 @@ func _try_enter() -> void:
 		_carjack(car)
 	if car.has_meta("police") and not car.has_meta("stolen"):
 		_steal_police_car(car)
+	car.swing_door(best_side)
+	car.seat(BodyMesh.build(Player.BODY_SEED), Car.LEFT)
+	_add_beam(car)
 	car.occupied = true
 	_camera.follow(car)
 	_camera.set_profile(CHASE_HEIGHT, CHASE_ARM)
 	_camera.auto_align = true
 	entered.emit(car)
+
+
+func _add_beam(to: Car) -> void:
+	_beam = SpotLight3D.new()
+	_beam.name = "Headlights"
+	_beam.shadow_enabled = false
+	_beam.spot_range = BEAM_RANGE
+	_beam.spot_angle = BEAM_ANGLE
+	_beam.light_color = CarParts.HEAD_LENS
+	_beam.visible = false
+	to.add_child(_beam)
+	_beam.position = Vector3(0, CarBuilder.CLEARANCE + 0.4, -to.spec.body.z / 2.0)
+	# Aimed a little down so the brightest light lands on the road ahead.
+	_beam.rotation.x = deg_to_rad(-10.0)
 
 
 ## The police car is the player's now: no more driver, no siren, and a serious crime.
@@ -92,6 +118,7 @@ func _steal_police_car(taken: Car) -> void:
 		driver.queue_free()
 	taken.siren = false
 	taken.set_meta("stolen", true)
+	taken.unseat(Car.RIGHT)
 	if _crime_log:
 		_crime_log.report(Wanted.Crime.POLICE_CAR, taken.global_position)
 
@@ -119,9 +146,13 @@ func _carjack(taken: Car) -> void:
 func _try_exit() -> void:
 	if car.linear_velocity.length() > MAX_ENTER_SPEED:
 		return
-	for spot in _exit_spots(car):
-		if _is_free(car, spot):
-			_leave(spot)
+	var spots := _exit_spots(car)
+	for i in spots.size():
+		if _is_free(car, spots[i]):
+			# The first two spots are the doors; the others are climbed out to.
+			if i < 2:
+				car.swing_door(Car.LEFT if i == 0 else Car.RIGHT)
+			_leave(spots[i])
 			return
 
 
@@ -135,6 +166,9 @@ func force_exit(to: Vector3) -> void:
 func _leave(spot: Vector3) -> void:
 	var left := car
 	car.set_controls(0, 0, 0, false)
+	car.unseat(Car.LEFT)
+	if is_instance_valid(_beam):
+		_beam.queue_free()
 	car.occupied = false
 	car = null
 	_player.set_driving(false)

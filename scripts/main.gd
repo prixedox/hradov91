@@ -67,6 +67,7 @@ func _ready() -> void:
 	add_child(rain)
 	rain.setup(weather)
 	add_child(world)
+	world.add_child(SkidMarks.new())
 	camera = FollowCamera.new()
 	add_child(camera)
 	streamer = WorldStreamer.new()

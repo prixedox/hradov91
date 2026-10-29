@@ -4,6 +4,7 @@ extends RefCounted
 ## scales their emission with the night factor; builders register them.
 
 static var _entries: Array[Dictionary] = []
+static var _night := 0.0
 
 
 ## Registers `mat` to glow at `energy` at full night. Registering twice is harmless.
@@ -17,12 +18,19 @@ static func register(mat: StandardMaterial3D, energy: float) -> void:
 
 
 static func apply(night: float) -> void:
+	_night = night
 	for e in _entries:
 		e.mat.emission_energy_multiplier = e.energy * night
 
 
 static func clear() -> void:
 	_entries.clear()
+	_night = 0.0
+
+
+## The night factor last applied: 0 in daylight, 1 at full night.
+static func level() -> float:
+	return _night
 
 
 static func count() -> int:

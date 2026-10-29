@@ -283,3 +283,95 @@ func test_car_stuck_on_its_side_wrecks() -> void:
 	_car.launch(Vector3.ZERO)
 	await wait_seconds(4.5)
 	assert_true(_car.is_wrecked(), "a car left on its side is wrecked")
+
+
+func _look(lamp: CarParts.Lamp) -> Material:
+	return _car.lamps.get_surface_override_material(lamp)
+
+
+func test_rear_lamps_follow_the_pedals() -> void:
+	await _spawn()
+	_car.set_controls(1, 0, 0, false)
+	await wait_seconds(2.0)
+	assert_same(_look(CarParts.Lamp.TAIL), CarParts.lens(CarParts.Lamp.TAIL, CarParts.Look.LIT), "tail lamps (dark by day), not brake lamps, on the throttle")
+	_car.set_controls(0, 1, 0, false)
+	await wait_physics_frames(2)
+	assert_same(_look(CarParts.Lamp.TAIL), CarParts.lens(CarParts.Lamp.TAIL, CarParts.Look.BRAKE), "braking")
+	assert_same(_look(CarParts.Lamp.REVERSE), CarParts.lens(CarParts.Lamp.REVERSE, CarParts.Look.DARK))
+	await wait_seconds(3.0)
+	assert_lt(_car.forward_speed(), -1.0, "now reversing")
+	assert_same(_look(CarParts.Lamp.REVERSE), CarParts.lens(CarParts.Lamp.REVERSE, CarParts.Look.LIT), "reversing lamps")
+	_car.occupied = false
+	await wait_physics_frames(2)
+	assert_same(_look(CarParts.Lamp.REVERSE), CarParts.lens(CarParts.Lamp.REVERSE, CarParts.Look.DARK), "dark once left")
+
+
+func test_headlights_and_pool_after_dark() -> void:
+	NightLights.apply(1.0)
+	await _spawn()
+	assert_same(_look(CarParts.Lamp.HEAD), CarParts.lens(CarParts.Lamp.HEAD, CarParts.Look.LIT))
+	assert_true(_car.pool.visible, "a driven car lights the road at night")
+	NightLights.apply(0.0)
+	await wait_physics_frames(2)
+	assert_false(_car.pool.visible, "and not by day")
+
+
+func test_wheels_spin_and_the_front_ones_steer() -> void:
+	await _spawn()
+	var start: Array[Basis] = []
+	for w in _car.wheels:
+		start.append(w.transform.basis)
+	_car.set_controls(0.5, 0, 1, false)
+	await wait_seconds(1.0)
+	for i in _car.wheels.size():
+		var w := _car.wheels[i]
+		var turned := start[i].z.angle_to(w.transform.basis.z)
+		assert_gt(turned, 0.1, "%s has turned" % w.name)
+		# Steering yaws the wheel about the car's up axis; spinning alone keeps its axle along X.
+		var yaw := absf(w.transform.basis.x.angle_to(Vector3.RIGHT))
+		if w.use_as_steering:
+			assert_gt(yaw, 0.1, "%s steers" % w.name)
+		else:
+			assert_lt(yaw, 0.02, "%s keeps straight" % w.name)
+
+
+func test_hard_handbrake_turn_smokes_and_marks_the_road() -> void:
+	var marks := SkidMarks.new()
+	add_child_autofree(marks)
+	await _spawn(Vector3(200, 0.3, 230))
+	_car.launch(-_car.global_basis.z * 15.0)
+	_car.set_controls(0.6, 0, 1, true)
+	var fx: CarFx = _car.get_node("Fx")
+	var smoked := false
+	for i in 60:
+		await wait_physics_frames(1)
+		smoked = smoked or fx.tyre_smoke.emitting
+	assert_true(smoked, "tyre smoke")
+	assert_gt(marks.count(), 3, "skid marks")
+	assert_true(fx.exhaust.emitting, "a running engine puffs exhaust")
+
+
+func test_door_swings_open_and_shut() -> void:
+	await _spawn()
+	var door := _car.doors[0]
+	_car.swing_door(Car.LEFT)
+	await wait_seconds(0.4)
+	assert_lt(door.rotation.y, -0.8, "the driver's door swings out to the left")
+	await wait_seconds(1.0)
+	assert_almost_eq(door.rotation.y, 0.0, 0.001, "and shuts again")
+
+
+func test_seated_driver_sits_behind_the_wheel() -> void:
+	await _spawn()
+	var body := BodyMesh.build(3)
+	_car.seat(body, Car.LEFT)
+	assert_same(_car.seated(Car.LEFT), body)
+	assert_false(body.is_processing(), "the walk cycle is off")
+	var head := body.skeleton.global_transform * body.skeleton.get_bone_global_pose(body.skeleton.find_bone("Head")).origin
+	var local := _car.global_transform.affine_inverse() * head
+	assert_lt(local.x, 0.0, "on the left")
+	assert_between(local.y, CarBuilder.CLEARANCE + _car.spec.body.y, CarBuilder.CLEARANCE + _car.spec.body.y + _car.spec.cabin.y, "head in the greenhouse")
+	_car.unseat(Car.LEFT)
+	await wait_physics_frames(1)
+	assert_null(_car.seated(Car.LEFT))
+	assert_false(is_instance_valid(body))
