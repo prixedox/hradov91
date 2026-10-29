@@ -68,3 +68,12 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
   - shared `Car.steer_to` and `Car.pedals_for`.
 
   Running in parallel: M7 districts (world agent) and Act II weapons (shotgun, Vosa).
+- 2026-10-29: Merged the Act II weapons (sawn-off shotgun, Vosa). Added missions 5 and 6:
+  - **Inventura**: fire, an ignite step, and saving the cleaner against the clock;
+  - **Kupónová knížka**: escorting and protecting Šustr, and the mother signs.
+
+  Fixes: E talks before it takes a car, and the E that skips a scene's last line no longer
+  reaches the car seat.
+
+  Next, when M7 lands: Vekslák (station square), Pan kapitán (follow the witness out of
+  town), Lázeňská brigáda (chase the Doctor), Svatba.
