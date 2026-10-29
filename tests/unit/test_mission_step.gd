@@ -1,0 +1,40 @@
+extends GutTest
+
+
+func _state(pos := Vector3.ZERO, car := &"", stars := 0, step_s := 0.0) -> Dictionary:
+	return {pos = pos, car_kind = car, stars = stars, step_s = step_s}
+
+
+func test_go_to_needs_to_be_within_radius() -> void:
+	var step := {type = &"go_to", at = Vector3(10, 0, 0), radius = 3.0}
+	assert_false(MissionStep.is_done(step, _state(Vector3.ZERO)))
+	assert_true(MissionStep.is_done(step, _state(Vector3(8, 5, 0))), "height does not matter")
+
+
+func test_enter_car_any_or_a_kind() -> void:
+	assert_false(MissionStep.is_done({type = &"enter_car"}, _state()))
+	assert_true(MissionStep.is_done({type = &"enter_car"}, _state(Vector3.ZERO, &"lidovka")))
+	var kind := {type = &"enter_car", kind = &"hranatka"}
+	assert_false(MissionStep.is_done(kind, _state(Vector3.ZERO, &"lidovka")))
+	assert_true(MissionStep.is_done(kind, _state(Vector3.ZERO, &"hranatka")))
+
+
+func test_drive_to_needs_the_car_there() -> void:
+	var step := {type = &"drive_to", at = Vector3(0, 0, 50), kind = &"lidovka"}
+	assert_false(MissionStep.is_done(step, _state(Vector3(0, 0, 50))), "on foot does not count")
+	assert_false(MissionStep.is_done(step, _state(Vector3(0, 0, 50), &"hranatka")), "wrong car")
+	assert_true(MissionStep.is_done(step, _state(Vector3(0, 0, 49), &"lidovka")))
+
+
+func test_lose_wanted_and_wait() -> void:
+	assert_false(MissionStep.is_done({type = &"lose_wanted"}, _state(Vector3.ZERO, &"", 1)))
+	assert_true(MissionStep.is_done({type = &"lose_wanted"}, _state()))
+	assert_false(MissionStep.is_done({type = &"wait", seconds = 2.0}, _state(Vector3.ZERO, &"", 0, 1.9)))
+	assert_true(MissionStep.is_done({type = &"wait", seconds = 2.0}, _state(Vector3.ZERO, &"", 0, 2.0)))
+
+
+func test_validate_names_the_problem() -> void:
+	assert_eq(MissionStep.validate({type = &"go_to", at = Vector3.ZERO}), "")
+	assert_string_contains(MissionStep.validate({type = &"fly"}), "fly")
+	assert_string_contains(MissionStep.validate({type = &"drive_to"}), "'at'")
+	assert_string_contains(MissionStep.validate({type = &"wait"}), "seconds")

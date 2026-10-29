@@ -20,6 +20,7 @@ var _clock: GameClock
 var _top := Label.new()
 var _weapon := Label.new()
 var _message := Label.new()
+var _objective := Label.new()
 var _health := ProgressBar.new()
 var _armour := ProgressBar.new()
 var _stars := Control.new()
@@ -49,6 +50,13 @@ func _init() -> void:
 	_weapon.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_weapon.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	add_child(_weapon)
+	_style_label(_objective, 24)
+	_objective.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 70)
+	_objective.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_objective.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_objective.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_objective.add_theme_color_override("font_color", Color("f2e6b8"))
+	add_child(_objective)
 	_style_label(_message, 26)
 	_message.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 80)
 	_message.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -90,6 +98,15 @@ func armour_bar_value() -> float:
 func flash_message(text: String, seconds := 2.0) -> void:
 	_message.text = text
 	_message_s = seconds
+
+
+## The mission objective under the action; "" hides it.
+func set_objective(text: String) -> void:
+	_objective.text = text
+
+
+func objective_text() -> String:
+	return _objective.text
 
 
 func message_text() -> String:

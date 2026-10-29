@@ -1,0 +1,73 @@
+extends GutTest
+
+var _world: Node3D
+var _player: Player
+var _runner: MissionRunner
+
+
+func before_each() -> void:
+	_world = WorldBuilder.build(EstateDruzba.build())
+	add_child_autofree(_world)
+	_player = Player.new()
+	add_child_autofree(_player)
+	_player.global_position = Vector3(70, 0.2, 100)
+	_runner = MissionRunner.new()
+	add_child_autofree(_runner)
+	_runner.setup(_player, null, null, _world)
+
+
+func _walk_mission() -> Dictionary:
+	return {id = &"test", title = "Test", start = Vector3.ZERO, steps = [
+		{type = &"go_to", at = Vector3(80, 0, 100), text = "Jdi k domu."},
+		{type = &"wait", seconds = 0.5, text = ""},
+	]}
+
+
+func test_steps_advance_and_complete() -> void:
+	watch_signals(_runner)
+	assert_true(_runner.start(_walk_mission()))
+	assert_eq(_runner.step_index, 0)
+	assert_not_null(_runner.marker_position(), "the objective has a beacon")
+	_player.global_position = Vector3(80, 0.2, 100)
+	await wait_physics_frames(3)
+	assert_eq(_runner.step_index, 1)
+	assert_null(_runner.marker_position(), "a wait has nowhere to go")
+	await wait_seconds(0.7)
+	assert_signal_emitted_with_parameters(_runner, "completed", [&"test"])
+	assert_false(_runner.is_running())
+
+
+func test_dying_fails_the_mission() -> void:
+	watch_signals(_runner)
+	_runner.start(_walk_mission())
+	_player.take_damage(500.0, null)
+	assert_signal_emitted(_runner, "failed")
+	assert_false(_runner.is_running())
+	assert_null(_runner.marker_position())
+
+
+func test_a_malformed_mission_does_not_start() -> void:
+	var bad := {id = &"bad", title = "Bad", start = Vector3.ZERO, steps = [{type = &"teleport"}]}
+	assert_false(_runner.start(bad))
+	assert_push_error("teleport")
+	assert_false(_runner.is_running())
+
+
+func test_campaign_starts_missions_in_order_at_their_markers() -> void:
+	var campaign := Campaign.new()
+	add_child_autofree(campaign)
+	var second := _walk_mission()
+	second.id = &"second"
+	second.start = Vector3(60, 0, 100)
+	var first := _walk_mission()
+	first.start = Vector3(75, 0, 100)
+	campaign.setup(_runner, _player, _world, [first, second] as Array[Dictionary])
+	assert_eq(campaign.start_position(), first.start)
+	_player.global_position = Vector3(75, 0.2, 100)
+	await wait_physics_frames(2)
+	assert_true(_runner.is_running(), "walking into the start marker starts the mission")
+	assert_null(campaign.start_position())
+	_player.global_position = Vector3(80, 0.2, 100)
+	await wait_seconds(0.8)
+	assert_eq(campaign.progress, 1)
+	assert_eq(campaign.start_position(), second.start, "the next mission's marker appears")

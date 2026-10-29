@@ -52,7 +52,7 @@ func test_validate_catches_bad_fields() -> void:
 	assert_eq(SaveGame.validate(good), "")
 	for broken: Dictionary in [
 		{money = "lots"}, {health = 500}, {armour = -1}, {clock_minutes = 3000},
-		{weapons = {bazooka = {mag = 1, reserve = 1}}}, {current = "bazooka"},
+		{weapons = {bazooka = {mag = 1, reserve = 1}}}, {current = "bazooka"}, {story = -1}, {story = "half"},
 	]:
 		var data := good.duplicate(true)
 		data.merge(broken, true)
@@ -102,3 +102,11 @@ func test_save_at_home_then_boot_restores() -> void:
 	var second: Node = await _boot()
 	assert_eq(second.wallet.money, 900)
 	assert_true(&"bat" in second.arsenal.owned())
+
+
+func test_cannot_save_mid_mission() -> void:
+	var main: Node = await _boot()
+	main.missions.start({id = &"t", title = "T", start = Vector3.ZERO, steps = [{type = &"wait", seconds = 99.0}]})
+	assert_false(main.save_point.try_save())
+	assert_string_contains(main.hud.message_text(), "misi")
+	assert_false(FileAccess.file_exists(PATH))

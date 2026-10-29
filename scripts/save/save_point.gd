@@ -39,7 +39,7 @@ func _physics_process(_delta: float) -> void:
 		try_save()
 
 
-## Saves unless the player is wanted, dead or in a car; says why on the HUD.
+## Saves unless the player is wanted, dead, in a car or mid-mission; says why on the HUD.
 func try_save() -> bool:
 	var refusal := ""
 	if _main.wanted.stars > 0:
@@ -48,6 +48,8 @@ func try_save() -> bool:
 		refusal = "Nelze uložit"
 	elif _main.player.is_driving():
 		refusal = "Nejdřív vystup z auta"
+	elif _main.missions.is_running():
+		refusal = "Nejdřív dokonči misi"
 	if refusal != "":
 		_main.hud.flash_message(refusal)
 		return false

@@ -30,6 +30,8 @@ var wallet := Wallet.new()
 var arsenal: Arsenal
 var hud: Hud
 var fate_screen: FateScreen
+var missions: MissionRunner
+var campaign: Campaign
 var crime_log := CrimeLog.new()
 var wanted := Wanted.new()
 var police: PoliceDispatch
@@ -120,6 +122,16 @@ func _ready() -> void:
 	minimap = Minimap.new()
 	ui.add_child(minimap)
 	minimap.setup(layout, player, camera, police, world.get_node("Pickups"), wanted)
+	missions = MissionRunner.new()
+	add_child(missions)
+	missions.setup(player, seat, wanted, world)
+	police.busted.connect(func() -> void: missions.fail("Zatčen."))
+	missions.objective_changed.connect(hud.set_objective)
+	campaign = Campaign.new()
+	add_child(campaign)
+	campaign.setup(missions, player, world, Story.missions(layout))
+	campaign.announced.connect(func(text: String) -> void: hud.flash_message(text, 4.0))
+	minimap.mission_target = func() -> Variant: return missions.marker_position() if missions.is_running() else campaign.start_position()
 	save_point = SavePoint.build(self, layout.spawn)
 	add_child(save_point)
 	var saved := SaveGame.read(save_path)

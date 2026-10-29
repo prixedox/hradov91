@@ -18,6 +18,7 @@ static func capture(main: Main) -> Dictionary:
 		weapons = weapons,
 		current = String(main.arsenal.current),
 		clock_minutes = main.clock.minutes,
+		story = main.campaign.progress,
 	}
 
 
@@ -44,6 +45,9 @@ static func validate(data: Dictionary) -> String:
 		var w = data.weapons[id]
 		if not w is Dictionary or not (w.get("mag") is int or w.get("mag") is float) or not (w.get("reserve") is int or w.get("reserve") is float):
 			return "save weapon '%s' needs numeric mag and reserve" % id
+	# Saves from before the campaign have no story field: they start at the beginning.
+	if data.has("story") and not ((data.story is int or data.story is float) and data.story >= 0):
+		return "save story progress %s is not a whole number of missions" % data.get("story")
 	var current: String = str(data.get("current", ""))
 	if current != "fists" and not data.weapons.has(current):
 		return "save current weapon '%s' is not owned" % current
@@ -66,6 +70,7 @@ static func apply(data: Dictionary, main: Main) -> void:
 			state.reserve = maxi(int(w.reserve), 0)
 	main.arsenal.select(StringName(data.current))
 	main.clock.minutes = float(data.clock_minutes)
+	main.campaign.set_progress(int(data.get("story", 0)))
 
 
 static func write(path: String, data: Dictionary) -> Error:

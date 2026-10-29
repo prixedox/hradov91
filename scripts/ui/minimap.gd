@@ -16,6 +16,7 @@ const PICKUP := Color("f2c94c")
 const POLICE := Color("4a7bff")
 const HOME := Color("4caf50")
 const BLINK_S := 0.3
+const MISSION := Color(1.0, 0.82, 0.25)
 const RADIUS := 100.0
 const RIM := Color("101010")
 const NORTH := Color("f0f0f0")
@@ -28,6 +29,8 @@ var _camera: FollowCamera
 var _police: PoliceDispatch
 var _pickups: Node3D
 var _wanted: Wanted
+## Returns the mission objective's world position, or null; set by main.
+var mission_target: Callable
 var _blink := 0.0
 
 
@@ -115,9 +118,22 @@ func _draw() -> void:
 	var flashing := _wanted != null and _wanted.stars > 0 and _blink < BLINK_S
 	for at in police_blips():
 		draw_circle(at, 4.5, Color.WHITE if flashing else POLICE)
+	_draw_mission(centre)
 	_draw_player_arrow()
 	draw_arc(centre, RADIUS, 0.0, TAU, CIRCLE_SIDES, RIM, 4.0, true)
 	_draw_north(centre)
+
+
+## The objective as a yellow diamond, held on the rim when it is out of range.
+func _draw_mission(centre: Vector2) -> void:
+	if not mission_target.is_valid():
+		return
+	var at: Variant = mission_target.call()
+	if at == null:
+		return
+	var p := clamp_to_rim(_to_map(Vector2(at.x, at.z)), centre, RADIUS - 7.0)
+	draw_colored_polygon(PackedVector2Array([p + Vector2(0, -7), p + Vector2(7, 0), p + Vector2(0, 7), p + Vector2(-7, 0)]), MISSION)
+	draw_polyline(PackedVector2Array([p + Vector2(0, -7), p + Vector2(7, 0), p + Vector2(0, 7), p + Vector2(-7, 0), p + Vector2(0, -7)]), Color.BLACK, 1.5)
 
 
 ## An "N" on the rim, where world north (-Z) lies on the turned map.
