@@ -1,0 +1,249 @@
+class_name BodyClips
+extends RefCounted
+## Hand-keyed poses for BodyMesh: one-shot moves and held stances as local bone
+## rotations (radians, Euler YXZ). A bone missing from a key is at rest.
+## Arm and leg sign conventions: +X swings a limb forward (a knee bends with -X),
+## +Z swings the right arm or leg outward and the left one inward, +Y turns a bone
+## to the body's left.
+##
+## Overlay clips (`bones`, `keys` of [time, pose], `length`, `fade_in`, `fade_out`)
+## blend over the gait; body clips (`keys` of [time, pitch, pose, curve]) move the
+## whole body, pitching it forward by `pitch` (negative leans forward).
+
+const B := BodyParts.Bone
+
+const ARM_BONES: Array[int] = [B.L_UPPER_ARM, B.L_FOREARM, B.L_HAND, B.R_UPPER_ARM, B.R_FOREARM, B.R_HAND]
+const GUN_ARM_BONES: Array[int] = [B.R_UPPER_ARM, B.R_FOREARM, B.R_HAND]
+const UPPER_BONES: Array[int] = [
+	B.PELVIS, B.SPINE, B.CHEST, B.NECK, B.HEAD,
+	B.L_UPPER_ARM, B.L_FOREARM, B.L_HAND, B.R_UPPER_ARM, B.R_FOREARM, B.R_HAND,
+]
+
+## Seconds from the start of a fall until the body lies still, and of a get-up until it stands.
+const FALL_S := 0.95
+const GET_UP_S := 1.25
+
+## Fists up by the chin, left side leading.
+const GUARD := {
+	B.SPINE: Vector3(-0.06, -0.08, 0), B.CHEST: Vector3(0, -0.12, 0), B.NECK: Vector3(-0.08, 0.1, 0), B.HEAD: Vector3(0, 0.1, 0),
+	B.L_UPPER_ARM: Vector3(0.35, -0.35, -0.3), B.L_FOREARM: Vector3(2.2, 0, 0),
+	B.R_UPPER_ARM: Vector3(0.2, 0.4, 0.3), B.R_FOREARM: Vector3(2.35, 0, 0),
+}
+
+const JAB_COCK := {
+	B.SPINE: Vector3(-0.06, -0.05, 0), B.CHEST: Vector3(0, 0.0, 0), B.NECK: Vector3(-0.08, 0.05, 0),
+	B.L_UPPER_ARM: Vector3(0.2, -0.3, -0.35), B.L_FOREARM: Vector3(2.4, 0, 0),
+	B.R_UPPER_ARM: Vector3(0.2, 0.4, 0.3), B.R_FOREARM: Vector3(2.35, 0, 0),
+}
+
+const JAB_OUT := {
+	B.SPINE: Vector3(-0.1, -0.15, 0), B.CHEST: Vector3(0, -0.3, 0), B.NECK: Vector3(-0.08, 0.2, 0), B.HEAD: Vector3(0, 0.25, 0),
+	B.L_UPPER_ARM: Vector3(1.5, -0.1, 0), B.L_FOREARM: Vector3(0.1, 0, 0),
+	B.R_UPPER_ARM: Vector3(0.2, 0.45, 0.3), B.R_FOREARM: Vector3(2.4, 0, 0),
+}
+
+const CROSS_COCK := {
+	B.PELVIS: Vector3(0, -0.1, 0), B.SPINE: Vector3(-0.06, -0.15, 0), B.CHEST: Vector3(0, -0.25, 0), B.NECK: Vector3(-0.08, 0.2, 0), B.HEAD: Vector3(0, 0.2, 0),
+	B.L_UPPER_ARM: Vector3(0.35, -0.35, -0.3), B.L_FOREARM: Vector3(2.2, 0, 0),
+	B.R_UPPER_ARM: Vector3(0.0, 0.35, 0.35), B.R_FOREARM: Vector3(2.5, 0, 0),
+}
+
+const CROSS_OUT := {
+	B.PELVIS: Vector3(0, 0.15, 0), B.SPINE: Vector3(-0.14, 0.2, 0), B.CHEST: Vector3(0, 0.4, 0), B.NECK: Vector3(-0.05, -0.3, 0), B.HEAD: Vector3(0, -0.4, 0),
+	B.L_UPPER_ARM: Vector3(0.3, -0.5, -0.25), B.L_FOREARM: Vector3(2.3, 0, 0),
+	B.R_UPPER_ARM: Vector3(1.5, 0.05, 0), B.R_FOREARM: Vector3(0.1, 0, 0),
+}
+
+## A left jab: a short cock back, a fast straight arm, back to the guard.
+const JAB := {
+	bones = UPPER_BONES, length = 0.45, fade_in = 0.05, fade_out = 0.14,
+	keys = [[0.0, GUARD], [0.04, JAB_COCK], [0.11, JAB_OUT], [0.17, JAB_OUT], [0.34, GUARD]],
+}
+
+## A right cross: the hips and shoulders turn through to put weight behind the fist.
+const CROSS := {
+	bones = UPPER_BONES, length = 0.45, fade_in = 0.05, fade_out = 0.14,
+	keys = [[0.0, GUARD], [0.05, CROSS_COCK], [0.13, CROSS_OUT], [0.19, CROSS_OUT], [0.38, GUARD]],
+}
+
+const BAT_WIND := {
+	B.PELVIS: Vector3(0, -0.15, 0), B.SPINE: Vector3(-0.05, -0.3, 0), B.CHEST: Vector3(0, -0.5, 0), B.NECK: Vector3(0, 0.35, 0), B.HEAD: Vector3(0, 0.35, 0),
+	B.R_UPPER_ARM: Vector3(0.7, -0.2, 0.75), B.R_FOREARM: Vector3(2.0, 0, 0), B.R_HAND: Vector3(1.1, 0, 0),
+	B.L_UPPER_ARM: Vector3(1.2, -1.15, 0), B.L_FOREARM: Vector3(1.5, 0, 0),
+}
+
+const BAT_HIT := {
+	B.PELVIS: Vector3(0, 0.15, 0), B.SPINE: Vector3(-0.1, 0.15, 0), B.CHEST: Vector3(0, 0.2, 0), B.NECK: Vector3(0, -0.2, 0), B.HEAD: Vector3(0, -0.15, 0),
+	B.R_UPPER_ARM: Vector3(1.35, 0.35, 0), B.R_FOREARM: Vector3(0.25, 0, 0), B.R_HAND: Vector3(0.15, 0, 0),
+	B.L_UPPER_ARM: Vector3(1.3, -0.25, 0), B.L_FOREARM: Vector3(0.55, 0, 0), B.L_HAND: Vector3(0.1, 0, 0),
+}
+
+const BAT_FOLLOW := {
+	B.PELVIS: Vector3(0, 0.3, 0), B.SPINE: Vector3(-0.08, 0.35, 0), B.CHEST: Vector3(0, 0.6, 0), B.NECK: Vector3(0, -0.45, 0), B.HEAD: Vector3(0, -0.4, 0),
+	B.R_UPPER_ARM: Vector3(1.2, 1.0, 0), B.R_FOREARM: Vector3(0.6, 0, 0), B.R_HAND: Vector3(0, 0, -1.3),
+	B.L_UPPER_ARM: Vector3(1.15, 0.75, 0), B.L_FOREARM: Vector3(0.9, 0, 0),
+}
+
+## A two-handed bat swing from over the right shoulder, across, round to the left.
+const BAT_SWING := {
+	bones = UPPER_BONES, length = 0.72, fade_in = 0.06, fade_out = 0.24,
+	keys = [[0.0, BAT_WIND], [0.09, BAT_WIND], [0.17, BAT_HIT], [0.32, BAT_FOLLOW], [0.44, BAT_FOLLOW]],
+}
+
+## Pistol in both hands at shoulder height; the aim pitch is added on top.
+const AIM_PISTOL := {
+	B.L_UPPER_ARM: Vector3(PI / 2.0 - 0.05, -0.55, 0), B.L_FOREARM: Vector3(0.3, 0, 0),
+	B.R_UPPER_ARM: Vector3(PI / 2.0, 0.15, 0),
+}
+
+## Bat cocked over the right shoulder, both hands on the handle.
+const AIM_BAT := BAT_WIND
+
+## Lying face down after a fall, limbs loose.
+const LIE := {
+	B.NECK: Vector3(0, 0.4, 0), B.HEAD: Vector3(0.1, 0.9, 0),
+	B.L_UPPER_ARM: Vector3(0.15, 0, -2.3), B.L_FOREARM: Vector3(0.25, 0, 0),
+	B.R_UPPER_ARM: Vector3(0.1, 0, 0.35), B.R_FOREARM: Vector3(0.15, 0, 0),
+	B.L_THIGH: Vector3(0, 0, -0.12), B.L_FOOT: Vector3(-1.3, 0, 0),
+	B.R_THIGH: Vector3(0.05, 0, 0.5), B.R_SHIN: Vector3(0, 0, -0.9), B.R_FOOT: Vector3(-1.2, 0, 0),
+}
+
+const BUCKLE := {
+	B.PELVIS: Vector3(0.1, 0, 0), B.SPINE: Vector3(-0.3, 0, 0.05), B.CHEST: Vector3(-0.25, 0, 0), B.NECK: Vector3(-0.3, 0, 0), B.HEAD: Vector3(-0.15, 0.2, 0),
+	B.L_UPPER_ARM: Vector3(0.15, 0, -0.2), B.L_FOREARM: Vector3(0.5, 0, 0),
+	B.R_UPPER_ARM: Vector3(0.25, 0, 0.15), B.R_FOREARM: Vector3(0.4, 0, 0),
+	B.L_THIGH: Vector3(0.85, 0, 0), B.L_SHIN: Vector3(-1.45, 0, 0), B.L_FOOT: Vector3(0.6, 0, 0),
+	B.R_THIGH: Vector3(0.65, 0, 0), B.R_SHIN: Vector3(-1.25, 0, 0), B.R_FOOT: Vector3(0.6, 0, 0),
+}
+
+const TOPPLE := {
+	B.SPINE: Vector3(-0.1, 0, 0), B.NECK: Vector3(0.35, 0, 0), B.HEAD: Vector3(0.1, 0.3, 0),
+	B.L_UPPER_ARM: Vector3(1.6, 0, -0.5), B.L_FOREARM: Vector3(0.3, 0, 0),
+	B.R_UPPER_ARM: Vector3(1.4, 0, 0.5), B.R_FOREARM: Vector3(0.3, 0, 0),
+	B.L_THIGH: Vector3(0.5, 0, -0.05), B.L_SHIN: Vector3(-0.9, 0, 0), B.L_FOOT: Vector3(-0.5, 0, 0),
+	B.R_THIGH: Vector3(0.35, 0, 0.2), B.R_SHIN: Vector3(-0.7, 0, 0), B.R_FOOT: Vector3(-0.5, 0, 0),
+}
+
+## Knees buckle, the body tips forward over them, faster and faster, and lands face down.
+const FALL := {
+	keys = [
+		[0.0, 0.0, {}, -2.0],
+		[0.24, 0.0, BUCKLE, -2.0],
+		[0.6, -1.25, TOPPLE, 2.0],
+		[0.66, -PI / 2.0, LIE, 1.0],
+		[FALL_S, -PI / 2.0, LIE, -2.0],
+	],
+}
+
+const PUSH_PREP := {
+	B.NECK: Vector3(0.5, 0, 0), B.HEAD: Vector3(0.1, 0, 0),
+	B.L_UPPER_ARM: Vector3(1.3, 0, -0.3), B.L_FOREARM: Vector3(1.3, 0, 0),
+	B.R_UPPER_ARM: Vector3(1.3, 0, 0.3), B.R_FOREARM: Vector3(1.3, 0, 0),
+	B.L_FOOT: Vector3(-1.2, 0, 0), B.R_FOOT: Vector3(-1.2, 0, 0),
+}
+
+const PUSH_UP := {
+	B.SPINE: Vector3(-0.2, 0, 0), B.NECK: Vector3(0.4, 0, 0),
+	B.L_UPPER_ARM: Vector3(1.35, 0, -0.15), B.L_FOREARM: Vector3(0.15, 0, 0),
+	B.R_UPPER_ARM: Vector3(1.35, 0, 0.15), B.R_FOREARM: Vector3(0.15, 0, 0),
+	B.L_THIGH: Vector3(1.3, 0, 0), B.L_SHIN: Vector3(-1.9, 0, 0), B.L_FOOT: Vector3(-0.3, 0, 0),
+	B.R_THIGH: Vector3(0.9, 0, 0), B.R_SHIN: Vector3(-1.6, 0, 0), B.R_FOOT: Vector3(-1.0, 0, 0),
+}
+
+const KNEEL := {
+	B.SPINE: Vector3(-0.15, 0, 0), B.NECK: Vector3(0.25, 0, 0),
+	B.L_UPPER_ARM: Vector3(0.8, 0, -0.1), B.L_FOREARM: Vector3(0.5, 0, 0),
+	B.R_UPPER_ARM: Vector3(0.9, 0.2, 0.1), B.R_FOREARM: Vector3(0.6, 0, 0),
+	B.L_THIGH: Vector3(1.85, 0, 0), B.L_SHIN: Vector3(-1.9, 0, 0), B.L_FOOT: Vector3(0.45, 0, 0),
+	B.R_THIGH: Vector3(0.4, 0, 0), B.R_SHIN: Vector3(-1.57, 0, 0), B.R_FOOT: Vector3(-0.5, 0, 0),
+}
+
+const STAND := {
+	B.L_UPPER_ARM: Vector3(0, 0, -0.09), B.L_FOREARM: Vector3(0.18, 0, 0),
+	B.R_UPPER_ARM: Vector3(0, 0, 0.09), B.R_FOREARM: Vector3(0.18, 0, 0),
+}
+
+## From face down: hands under the shoulders, push up, one knee forward, stand.
+const GET_UP := {
+	keys = [
+		[0.0, -PI / 2.0, {}, -2.0],
+		[0.3, -PI / 2.0 + 0.05, PUSH_PREP, -2.0],
+		[0.6, -1.0, PUSH_UP, -2.0],
+		[0.9, -0.45, KNEEL, -2.0],
+		[GET_UP_S, 0.0, STAND, -2.0],
+	],
+}
+
+
+## Idle habits, worn while standing still.
+const HABIT_CROSSED := {
+	B.L_UPPER_ARM: Vector3(0.3, -1.25, -0.25), B.L_FOREARM: Vector3(1.45, 0, 0), B.L_HAND: Vector3(0, 0, 0),
+	B.R_UPPER_ARM: Vector3(0.3, 1.25, 0.25), B.R_FOREARM: Vector3(1.3, 0, 0),
+}
+const HABIT_POCKETS := {
+	B.L_UPPER_ARM: Vector3(0.0, -0.55, -0.15), B.L_FOREARM: Vector3(0.75, 0, 0), B.L_HAND: Vector3(0.4, 0, 0),
+	B.R_UPPER_ARM: Vector3(0.0, 0.55, 0.15), B.R_FOREARM: Vector3(0.75, 0, 0), B.R_HAND: Vector3(0.4, 0, 0),
+}
+const HABIT_SMOKE := {
+	B.L_UPPER_ARM: Vector3(0.15, -0.6, -0.1), B.L_FOREARM: Vector3(1.5, 0, 0),
+	B.R_UPPER_ARM: Vector3(0.1, 0.2, 0.15), B.R_FOREARM: Vector3(1.55, 0, 0),
+}
+const HABIT_PUFF := {
+	B.L_UPPER_ARM: Vector3(0.15, -0.6, -0.1), B.L_FOREARM: Vector3(1.5, 0, 0),
+	B.R_UPPER_ARM: Vector3(0.45, 0.6, 0.35), B.R_FOREARM: Vector3(2.55, 0, 0), B.R_HAND: Vector3(0.2, 0, 0),
+}
+const HABIT_WATCH := {
+	B.L_UPPER_ARM: Vector3(0.35, -0.5, -0.2), B.L_FOREARM: Vector3(1.85, 0, 0), B.L_HAND: Vector3(0, 0.9, 0),
+	B.R_UPPER_ARM: Vector3(0, 0, 0.09), B.R_FOREARM: Vector3(0.18, 0, 0),
+}
+
+## Airborne: rising (one knee up) and dropping (legs reaching down).
+const AIR_RISE := {
+	B.SPINE: Vector3(-0.12, 0, 0), B.NECK: Vector3(0.1, 0, 0),
+	B.L_THIGH: Vector3(1.15, 0, 0), B.L_SHIN: Vector3(-1.5, 0, 0), B.L_FOOT: Vector3(0.2, 0, 0),
+	B.R_THIGH: Vector3(-0.15, 0, 0), B.R_SHIN: Vector3(-0.95, 0, 0), B.R_FOOT: Vector3(-0.35, 0, 0),
+	B.L_UPPER_ARM: Vector3(-0.45, 0, -0.35), B.L_FOREARM: Vector3(0.7, 0, 0),
+	B.R_UPPER_ARM: Vector3(0.7, 0, 0.3), B.R_FOREARM: Vector3(1.1, 0, 0),
+}
+const AIR_DROP := {
+	B.SPINE: Vector3(-0.05, 0, 0), B.NECK: Vector3(0.05, 0, 0),
+	B.L_THIGH: Vector3(0.35, 0, -0.05), B.L_SHIN: Vector3(-0.45, 0, 0), B.L_FOOT: Vector3(-0.15, 0, 0),
+	B.R_THIGH: Vector3(0.1, 0, 0.05), B.R_SHIN: Vector3(-0.3, 0, 0), B.R_FOOT: Vector3(-0.2, 0, 0),
+	B.L_UPPER_ARM: Vector3(0.3, 0, -0.75), B.L_FOREARM: Vector3(0.5, 0, 0),
+	B.R_UPPER_ARM: Vector3(0.3, 0, 0.75), B.R_FOREARM: Vector3(0.5, 0, 0),
+}
+
+## Blends `clip` at `t` seconds over `rot`, fading in and out at its ends.
+static func blend_overlay(clip: Dictionary, t: float, rot: Array[Vector3]) -> void:
+	var w := smoothstep(0.0, clip.fade_in, t) * (1.0 - smoothstep(clip.length - clip.fade_out, clip.length, t))
+	if w <= 0.0:
+		return
+	var keys: Array = clip.keys
+	var k := 0
+	while k < keys.size() - 1 and keys[k + 1][0] <= t:
+		k += 1
+	var a: Dictionary = keys[k][1]
+	var b: Dictionary = a
+	var u := 0.0
+	if k < keys.size() - 1:
+		b = keys[k + 1][1]
+		u = smoothstep(keys[k][0], keys[k + 1][0], t)
+	for bone: int in clip.bones:
+		var pose: Vector3 = a.get(bone, Vector3.ZERO).lerp(b.get(bone, Vector3.ZERO), u)
+		rot[bone] = rot[bone].lerp(pose, w)
+
+
+## Writes the pose of body `clip` at `t` into `rot` and returns the body's pitch.
+## The first key's pose is `from`, the pose the body was in when the clip began.
+static func sample_body(clip: Dictionary, t: float, from: Array[Vector3], rot: Array[Vector3]) -> float:
+	var keys: Array = clip.keys
+	var k := 0
+	while k < keys.size() - 2 and keys[k + 1][0] <= t:
+		k += 1
+	var u := ease(clampf(inverse_lerp(keys[k][0], keys[k + 1][0], t), 0.0, 1.0), keys[k + 1][3])
+	var a: Dictionary = keys[k][2]
+	var b: Dictionary = keys[k + 1][2]
+	for bone in rot.size():
+		var start: Vector3 = from[bone] if k == 0 else a.get(bone, Vector3.ZERO)
+		rot[bone] = start.lerp(b.get(bone, Vector3.ZERO), u)
+	return lerpf(keys[k][1], keys[k + 1][1], u)
