@@ -9,6 +9,9 @@ const DAWN_START := 5.5 * 60.0
 const DAWN_END := 6.5 * 60.0
 ## Sun elevation keypoints: [minute of day, degrees], linear in between.
 const SUN := [[0.0, -10.0], [360.0, 0.0], [780.0, 55.0], [1200.0, 0.0], [1440.0, -10.0]]
+## Sunset and sunrise colour peak with the sun this many degrees up and fade within DUSK_WIDTH_DEG of it.
+const DUSK_PEAK_DEG := 3.0
+const DUSK_WIDTH_DEG := 10.0
 
 var minutes: float
 
@@ -41,3 +44,8 @@ func sun_elevation_deg() -> float:
 			var t: float = (minutes - SUN[k - 1][0]) / (SUN[k][0] - SUN[k - 1][0])
 			return lerpf(SUN[k - 1][1], SUN[k][1], t)
 	return SUN[-1][1]
+
+
+## 0 by day and deep night, 1 when the sun sits just above the horizon: how orange the light is.
+func dusk_factor() -> float:
+	return clampf(1.0 - absf(sun_elevation_deg() - DUSK_PEAK_DEG) / DUSK_WIDTH_DEG, 0.0, 1.0)

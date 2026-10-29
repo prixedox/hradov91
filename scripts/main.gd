@@ -56,6 +56,10 @@ func _ready() -> void:
 	day_cycle = DayCycle.new()
 	add_child(day_cycle)
 	day_cycle.setup(clock, env.environment, sun)
+	var sky_layers := SkyLayers.new()
+	sky_layers.name = "SkyLayers"
+	add_child(sky_layers)
+	sky_layers.setup(clock, sun)
 	add_child(world)
 	camera = FollowCamera.new()
 	add_child(camera)
@@ -164,7 +168,18 @@ func _environment() -> WorldEnvironment:
 	# 256 px, refreshing it after each day-cycle step costs integrated GPUs ~8 ms a frame.
 	env.sky.radiance_size = Sky.RADIANCE_SIZE_64
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_white = 6.0
+	# Lit windows, lamps and car lights bloom after dark; daylight stays under the threshold.
+	env.glow_enabled = true
+	env.glow_hdr_threshold = 1.0
+	env.glow_intensity = 0.9
+	env.glow_bloom = 0.02
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
+	# A touch more colour and punch than neutral, for the warm early-90s look.
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.15
+	env.adjustment_contrast = 1.06
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
 	env.fog_density = 0.004

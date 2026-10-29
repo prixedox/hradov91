@@ -32,15 +32,17 @@ func test_noon_bright_midnight_dark() -> void:
 	await _at(0)
 	assert_gt(noon_sun, 0.8)
 	assert_almost_eq(noon_ambient, 1.0, 0.01)
-	assert_eq(_sun.light_energy, 0.0)
+	assert_lt(_sun.light_energy, 0.3, "only moonlight at midnight")
 	assert_almost_eq(_env.ambient_light_energy, DayCycle.NIGHT_AMBIENT, 0.01)
 
 
-func test_sun_is_off_below_the_horizon() -> void:
+func test_moon_replaces_the_sun_after_dark() -> void:
 	await _at(0)
-	assert_false(_sun.visible, "a dark sun parked on the horizon draws a black disc in the sky")
+	assert_gt(-_sun.rotation_degrees.x, 20.0, "a dim light parked on the horizon draws a dark disc in the sky")
+	assert_gt(_sun.light_color.b, _sun.light_color.r, "moonlight is cold")
+	assert_gt(_sun.light_energy, 0.0, "the night is blue, not black")
 	await _at(12 * 60)
-	assert_true(_sun.visible)
+	assert_gt(_sun.light_color.r, _sun.light_color.b, "sunlight is warm")
 
 
 func test_lamps_glow_at_night_only() -> void:

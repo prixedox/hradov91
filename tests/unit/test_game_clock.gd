@@ -31,3 +31,12 @@ func test_sun_elevation_keypoints() -> void:
 	assert_almost_eq(GameClock.new(6 * 60).sun_elevation_deg(), 0.0, 0.001)
 	assert_almost_eq(GameClock.new(13 * 60).sun_elevation_deg(), 55.0, 0.001)
 	assert_almost_eq(GameClock.new(20 * 60).sun_elevation_deg(), 0.0, 0.001)
+
+
+func test_dusk_peaks_with_the_sun_low_and_vanishes_by_day_and_night() -> void:
+	var at := func(hours: float) -> float: return GameClock.new(hours * 60.0).dusk_factor()
+	assert_eq(at.call(12.0), 0.0, "noon")
+	assert_eq(at.call(23.0), 0.0, "deep night")
+	assert_gt(at.call(19.75), 0.8, "sunset glows")
+	assert_gt(at.call(6.25), 0.5, "sunrise glows")
+	assert_between(at.call(18.0), 0.0, at.call(19.75), "the glow builds as the sun sinks")
