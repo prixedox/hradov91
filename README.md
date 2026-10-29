@@ -15,7 +15,8 @@ godot --path . --resolution 1600x900 -s tools/bench_streaming.gd -- --tiles=3
 
 The world is cut into 256 m cells. Cells within 300 m of the camera are built a few items per
 frame and freed again beyond 360 m. Past 250 m each panel block is drawn as a single box that
-keeps its lit windows, and street furniture fades out from 120 m.
+keeps its lit windows, and street furniture fades out from 120 m. Grass tufts, litter and
+other ground detail stream in 32 m chunks and fade out within 75 m.
 
 ## Test
 
@@ -43,6 +44,7 @@ Any time: Esc pause (with a mouse sensitivity slider) · F12 screenshot (saved t
 24 townspeople walk the pavements and footpaths and cross at zebra crossings. Six cars drive
 right-hand lanes, take turns at junctions, and stop for anyone in the road. Press E beside a
 traffic car that has stopped to pull its driver out and take it.
+Pigeons peck round benches, stops and bins and scatter when anyone comes close.
 
 ## Police
 
