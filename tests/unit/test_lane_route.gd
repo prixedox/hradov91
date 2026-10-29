@@ -64,3 +64,15 @@ func test_best_start_faces_the_target() -> void:
 	# On the service road west of the T, with the target further west: drive west.
 	var start := LaneRoute.best_start(graph, Vector2(139, 200), Vector2(30, 250), 4.0)
 	assert_lt((graph.lanes[start].dir as Vector2).x, 0.0, "the westbound lane")
+
+
+func test_start_never_heads_away_on_the_goals_own_road() -> void:
+	# On the west ring road, south of the target: the southbound lane is on the goal's
+	# road piece too, but would drive away from it.
+	var near := Vector2(20, 318)
+	var to := Vector2(62, 250)
+	var lane := LaneRoute.best_start(graph, near, to, 4.0)
+	var dir: Vector2 = graph.lanes[lane].dir
+	assert_lt(dir.y, -0.5, "sets off north, towards the target")
+	var route := LaneRoute.find(graph, lane, to)
+	assert_lt(LaneRoute.length_to(graph, route, near, to), 100.0, "a short drive, not round the estate")
