@@ -8,7 +8,7 @@ const ROAD_CLEARANCE := 1.0
 const MIN_FLOORS := 4
 const MAX_FLOORS := 13
 const PARKED_MIN_GAP := 5.0
-const PICKUP_KINDS: Array[StringName] = [&"bat", &"pistol", &"ammo", &"armour"]
+const PICKUP_KINDS: Array[StringName] = [&"bat", &"pistol", &"shotgun", &"vosa", &"ammo", &"armour"]
 ## Flat marks lying on the ground: they never collide, so they may lie on roads.
 const DECAL_KINDS: Array[StringName] = [&"litter", &"puddle", &"oil", &"crack", &"patch", &"dirt"]
 
