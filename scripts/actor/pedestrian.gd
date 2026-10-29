@@ -21,12 +21,16 @@ const PUNCH_REACH := 1.0
 const PUNCH_DAMAGE := 8.0
 const PUNCH_EVERY := 0.9
 const CORPSE_TIME := 30.0
+## Closer than this, people turn their head to watch `onlooked`.
+const LOOK_RANGE := 7.0
 
 var brain: PedBrain
 var health := Health.new()
 var tough := false
 ## Told when the player hurts or kills this person; null means nobody is told.
 var crime_log: CrimeLog
+## Someone passers-by glance at when near (the player); null for nobody.
+var onlooked: Node3D
 
 var _foe: Node3D
 var _fight_s := 0.0
@@ -43,6 +47,7 @@ static func spawn(graph: WalkGraph, node: int, seed: int) -> Pedestrian:
 	p.brain = PedBrain.new(graph, node, seed)
 	p.tough = tough_for(seed)
 	p._body = BodyMesh.build(seed)
+	p._body.set_idle(BodyMesh.idle_for(seed))
 	p.add_child(p._body)
 	var at := graph.points[node]
 	p.position = Vector3(at.x, GroundBuilder.KERB_HEIGHT + 0.05, at.y)
@@ -83,7 +88,9 @@ func take_damage(amount: float, from: Node3D) -> void:
 		crime_log.report(Wanted.Crime.MURDER if health.is_dead() else Wanted.Crime.ASSAULT, global_position)
 	if health.is_dead():
 		_die()
-	elif tough and from and from.has_method("take_damage"):
+		return
+	_body.flinch(from.global_position if from else global_position - _body.global_basis.z)
+	if tough and from and from.has_method("take_damage"):
 		_foe = from
 		_fight_s = 0.0
 	else:
@@ -144,6 +151,8 @@ func _physics_process(delta: float) -> void:
 	brain.tick(delta)
 	if is_down():
 		_down_s -= delta
+		if _down_s <= BodyMesh.GET_UP_S:
+			_body.get_up()
 		if _down_s <= 0.0:
 			_down_s = 0.0
 			_stand_up()
@@ -153,6 +162,9 @@ func _physics_process(delta: float) -> void:
 	if _hit_by_car():
 		knock_down()
 		return
+	_body.aim_pose = is_fighting()
+	_body.panic = brain.is_fleeing()
+	_body.looking = _watch_onlooked()
 	if is_fighting():
 		_fight(delta)
 		return
@@ -197,7 +209,18 @@ func _fight(delta: float) -> void:
 	_body.rotation.y = atan2(-to.x, -to.z)
 	if to.length() <= PUNCH_REACH + 0.3 and _punch_s <= 0.0:
 		_punch_s = PUNCH_EVERY
+		_body.strike(&"fists")
 		_foe.take_damage(PUNCH_DAMAGE, self)
+
+
+## Points the head at `onlooked` while they are near; false when nobody is.
+func _watch_onlooked() -> bool:
+	if not is_instance_valid(onlooked) or brain.is_fleeing():
+		return false
+	if global_position.distance_to(onlooked.global_position) > LOOK_RANGE:
+		return false
+	_body.look_at_point = onlooked.global_position + Vector3.UP * BodyMesh.EYE_HEIGHT
+	return true
 
 
 func _wish_dir() -> Vector3:

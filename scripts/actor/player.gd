@@ -39,7 +39,7 @@ func _init() -> void:
 	add_child(_body)
 
 
-func take_damage(amount: float, _from: Node3D) -> void:
+func take_damage(amount: float, from: Node3D) -> void:
 	if health.is_dead():
 		return
 	health.damage(amount)
@@ -47,6 +47,8 @@ func take_damage(amount: float, _from: Node3D) -> void:
 		set_input_enabled(false)
 		_body.fall()
 		died.emit()
+	else:
+		_body.flinch(from.global_position if from else _body.global_position - _body.global_basis.z)
 
 
 ## Back on their feet at `pos`, healed, with no armour and nothing in motion.
@@ -82,6 +84,26 @@ func is_driving() -> bool:
 func set_aiming(on: bool) -> void:
 	_aiming = on
 	_body.aim_pose = on
+
+
+## What the right hand holds, for the stance when aiming.
+func set_held(weapon: StringName) -> void:
+	_body.held = weapon
+
+
+## How far up (radians) the arms point while aiming.
+func set_aim_pitch(radians: float) -> void:
+	_body.aim_pitch = radians
+
+
+## Plays the swing or punch for a melee `weapon`.
+func strike(weapon: StringName) -> void:
+	_body.strike(weapon)
+
+
+## Plays the kick of a gunshot.
+func shot() -> void:
+	_body.shot()
 
 
 ## The way the body faces, flat.
@@ -130,6 +152,8 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	var flat := Vector3(velocity.x, 0, velocity.z)
 	_body.set_speed(flat.length() if is_on_floor() else 0.0)
+	_body.airborne = not is_on_floor()
+	_body.vertical_speed = velocity.y
 	if _aiming and camera_yaw_source:
 		_body.rotation.y = camera_yaw_source.global_rotation.y
 	elif wish != Vector3.ZERO:

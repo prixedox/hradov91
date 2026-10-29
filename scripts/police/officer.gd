@@ -35,6 +35,7 @@ var _player: Player
 var _crime_log: CrimeLog
 var _wanted: Wanted
 var _body: BodyMesh
+var _gun: Node3D
 var _shape: CollisionShape3D
 var _rng := RandomNumberGenerator.new()
 var _arrest_s := 0.0
@@ -49,7 +50,14 @@ static func spawn(seed: int, crime_log: CrimeLog, wanted: Wanted) -> Officer:
 	o._wanted = wanted
 	o._rng.seed = seed
 	o._body = BodyMesh.build_officer(seed)
+	o._body.held = &"pistol"
 	o.add_child(o._body)
+	# Holstered (hidden) until drawn to shoot; same grip as the player's.
+	o._gun = WeaponMeshes.held(&"pistol")
+	o._gun.position = Vector3(0, -0.07, 0)
+	o._gun.rotation.x = -PI / 2.0
+	o._gun.visible = false
+	o._body.right_hand().add_child(o._gun)
 	return o
 
 
@@ -138,6 +146,8 @@ func take_damage(amount: float, from: Node3D) -> void:
 		_crime_log.report(Wanted.Crime.ASSAULT_OFFICER, global_position)
 	if health.is_dead():
 		_die()
+	else:
+		_body.flinch(from.global_position if from else global_position - _body.global_basis.z)
 
 
 func _ride() -> void:
@@ -158,6 +168,7 @@ func _die() -> void:
 
 func _physics_process(delta: float) -> void:
 	_shot_s = maxf(_shot_s - delta, 0.0)
+	_draw(false)
 	match state:
 		State.CHASE:
 			_chase(delta)
@@ -180,6 +191,7 @@ func _chase(delta: float) -> void:
 	face(_player.global_position)
 	if _wanted.stars >= 2:
 		var can_shoot := dist <= SHOOT_RANGE and sees(_player)
+		_draw(can_shoot)
 		_move(to.normalized() if dist > SHOOT_KEEP or not can_shoot else Vector3.ZERO, delta)
 		if can_shoot and _shot_s <= 0.0:
 			_shoot(dist)
@@ -208,9 +220,19 @@ func _follow_path(delta: float) -> void:
 	_move((next - global_position).normalized() * Vector3(1, 0, 1), delta)
 
 
+## Gun out and aimed at the player's chest, or put away.
+func _draw(on: bool) -> void:
+	_body.aim_pose = on
+	_gun.visible = on
+	if on:
+		var to := _player.chest() - (global_position + EYE)
+		_body.aim_pitch = atan2(to.y, Vector2(to.x, to.z).length())
+
+
 func _shoot(dist: float) -> void:
 	_shot_s = SHOT_EVERY
 	shots_fired += 1
+	_body.shot()
 	var muzzle := global_position + _body.global_basis * Player.MUZZLE_OFFSET
 	var aim := _player.chest()
 	if _rng.randf() < HIT_CHANCE - dist / 100.0:
