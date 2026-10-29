@@ -32,23 +32,20 @@ static func face(tone: int, female: bool, age: int, beard: int, hair: Color, iri
 	return tex
 
 
-## The face as an image, painted fresh; `face` caches the texture made from it.
+## The face as an image: skin, then shared layers (shading, eyes, brows, lips, beard,
+## lines) cached per the few traits each depends on, so a new face is mostly blends.
 static func face_image(tone: int, female: bool, age: int, beard: int, hair: Color, iris: int, lipstick: bool) -> Image:
-	var skin := SKINS[tone]
 	var img := Image.create(SIZE, SIZE, false, Image.FORMAT_RGBA8)
-	img.fill(skin)
+	img.fill(SKINS[tone])
 	img.blend_rect(_speckle_image(), Rect2i(0, 0, SIZE, SIZE), Vector2i.ZERO)
-	var t := _table(female)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash([tone, female, age, beard, hair, iris, lipstick])
-	_shade(img, t, skin, female)
-	_eyes(img, t, IRISES[iris], female, age)
-	_brows(img, t, hair, female, rng)
-	_lips(img, t, skin, female, lipstick)
-	if beard > 0:
-		_beard(img, t, hair, beard, rng)
+	_blend(img, _layer("shade:%s" % female, func() -> Dictionary: return _shade(female)))
 	if age > 0:
-		_wrinkles(img, t, skin, age)
+		_blend(img, _layer("lines:%s:%d" % [female, age], func() -> Dictionary: return _wrinkles(female, age)))
+	if beard > 0:
+		_tint(img, _layer("beard:%d" % beard, func() -> Dictionary: return _beard(beard)), hair.darkened(0.35))
+	_tint(img, _layer("brows:%s" % female, func() -> Dictionary: return _brows(female)), hair.darkened(0.25))
+	_blend(img, _layer("eyes:%s:%d:%d" % [female, iris, age], func() -> Dictionary: return _eyes(female, IRISES[iris], age)))
+	_blend(img, _layer("lips:%s:%d:%s" % [female, tone, lipstick], func() -> Dictionary: return _lips(female, SKINS[tone], lipstick)))
 	return img
 
 
@@ -82,49 +79,78 @@ static func cloth_normal(kind: StringName, seed: int, strength: float) -> ImageT
 	return _normals[key]
 
 
-## Face metres for every texel: x per (column, row), y per row.
+static var _layers: Dictionary = {}
+
+
+static func _layer(key: String, make: Callable) -> Dictionary:
+	if not _layers.has(key):
+		_layers[key] = make.call()
+	return _layers[key]
+
+
+static func _blend(img: Image, layer: Dictionary) -> void:
+	var src: Image = layer.img
+	img.blend_rect(src, Rect2i(Vector2i.ZERO, src.get_size()), layer.at)
+
+
+## Blends `colour` through the layer's alpha.
+static func _tint(img: Image, layer: Dictionary, colour: Color) -> void:
+	var mask: Image = layer.img
+	var solid := Image.create(mask.get_width(), mask.get_height(), false, Image.FORMAT_RGBA8)
+	solid.fill(colour)
+	img.blend_rect_mask(solid, mask, Rect2i(Vector2i.ZERO, mask.get_size()), layer.at)
+
+
+## Face metres for the front texels: x per (row, column - SIZE / 4), y per row.
 static func _table(female: bool) -> Dictionary:
 	if _tables.has(female):
 		return _tables[female]
+	var cols := SIZE / 2
 	var xs := PackedFloat32Array()
-	xs.resize(SIZE * SIZE)
+	xs.resize(SIZE * cols)
 	var ys := PackedFloat32Array()
 	ys.resize(SIZE)
 	for row in SIZE:
 		var lat := HeadShape.latitude((row + 0.5) / SIZE)
-		for col in SIZE:
-			var p := HeadShape.base_at(HeadShape.azimuth((col + 0.5) / SIZE), lat, female)
-			xs[row * SIZE + col] = p.x if p.z < 0.0 else 9.0
+		for k in cols:
+			var p := HeadShape.base_at(HeadShape.azimuth((k + SIZE / 4 + 0.5) / SIZE), lat, female)
+			xs[row * cols + k] = p.x
 			ys[row] = p.y
 	_tables[female] = {x = xs, y = ys}
 	return _tables[female]
 
 
-## Calls `paint(x, y)` -> Color (alpha = coverage) for each texel whose face metres fall
-## inside the box, and blends the result in.
-static func _paint(img: Image, t: Dictionary, box: Rect2, paint: Callable) -> void:
+## A layer: `paint(x, y)` -> Color (alpha = coverage) for each front texel whose face
+## metres fall inside `box`, in an image just big enough, and where it goes.
+static func _paint(female: bool, box: Rect2, paint: Callable) -> Dictionary:
+	var t := _table(female)
 	var xs: PackedFloat32Array = t.x
 	var ys: PackedFloat32Array = t.y
+	var cols := SIZE / 2
+	var lo := Vector2i(SIZE, SIZE)
+	var hi := Vector2i(-1, -1)
 	for row in SIZE:
-		var y := ys[row]
-		if y > box.end.y or y < box.position.y:
+		if ys[row] > box.end.y or ys[row] < box.position.y:
 			continue
-		for col in range(SIZE / 4, SIZE * 3 / 4):
-			var x := xs[row * SIZE + col]
-			if x < box.position.x or x > box.end.x:
-				continue
-			var c: Color = paint.call(x, y)
+		for k in cols:
+			var x := xs[row * cols + k]
+			if x >= box.position.x and x <= box.end.x:
+				lo = Vector2i(mini(lo.x, k), mini(lo.y, row))
+				hi = Vector2i(maxi(hi.x, k), maxi(hi.y, row))
+	var img := Image.create(maxi(hi.x - lo.x + 1, 1), maxi(hi.y - lo.y + 1, 1), false, Image.FORMAT_RGBA8)
+	for row in range(lo.y, hi.y + 1):
+		for k in range(lo.x, hi.x + 1):
+			var c: Color = paint.call(xs[row * cols + k], ys[row])
 			if c.a > 0.0:
-				var at := Vector2i(col, row)
-				img.set_pixelv(at, img.get_pixelv(at).lerp(Color(c, 1.0), c.a))
+				img.set_pixel(k - lo.x, row - lo.y, c)
+	return {img = img, at = Vector2i(lo.x + SIZE / 4, lo.y)}
 
 
 ## Shadows in the eye sockets, beside and under the nose, under the lip and jaw, and
-## warmth in the cheeks.
-static func _shade(img: Image, t: Dictionary, skin: Color, female: bool) -> void:
-	var dark := skin.darkened(0.45)
+## warmth in the cheeks; black so it darkens any skin tone alike.
+static func _shade(female: bool) -> Dictionary:
 	var warm := Color("c0605a")
-	_paint(img, t, Rect2(-0.09, -0.13, 0.18, 0.2), func(x: float, y: float) -> Color:
+	return _paint(female, Rect2(-0.09, -0.13, 0.18, 0.2), func(x: float, y: float) -> Color:
 		var ax := absf(x)
 		var a := 0.3 * _g(ax - HeadShape.EYE_X, 0.016) * _g(y - HeadShape.EYE_Y, 0.012)
 		a += 0.22 * _g(ax - 0.013, 0.004) * _g(y + 0.015, 0.018)
@@ -132,71 +158,70 @@ static func _shade(img: Image, t: Dictionary, skin: Color, female: bool) -> void
 		a += 0.3 * _g(x, 0.016) * _g(y - (HeadShape.MOUTH_Y - 0.016), 0.004)
 		a += 0.35 * smoothstep(-0.105, -0.125, y)
 		var blush := (0.2 if female else 0.12) * _g(ax - 0.046, 0.018) * _g(y + 0.025, 0.016)
-		if blush > a:
+		if blush > a * 0.45:
 			return Color(warm, blush)
-		return Color(dark, minf(a, 0.6)))
+		return Color(0, 0, 0, minf(a, 0.6) * 0.45))
 
 
-static func _eyes(img: Image, t: Dictionary, iris: Color, female: bool, age: int) -> void:
+static func _eyes(female: bool, iris: Color, age: int) -> Dictionary:
 	var white := Color("ece6dc")
 	var lid := Color("3a2620")
-	for side: float in [-1.0, 1.0]:
-		var cx := side * HeadShape.EYE_X
-		var cy := HeadShape.EYE_Y
-		_paint(img, t, Rect2(cx - 0.018, cy - 0.012, 0.036, 0.026), func(x: float, y: float) -> Color:
-			var dx := x - cx
-			# The inner corner, toward the nose, sits a little lower.
-			var dy := y - cy + 0.0012 * (dx * side) / 0.0125
-			var a := 0.0125
-			var k := 1.0 - (dx / a) * (dx / a)
-			if k <= 0.0:
-				return Color(0, 0, 0, 0)
-			var top := 0.0052 * pow(k, 0.75)
-			var bottom := -0.0036 * pow(k, 0.9)
-			var crease := 0.0052 * pow(k, 0.6) + (0.0035 if age < 2 else 0.0025)
-			if dy > top + 0.0011:
-				# Lid crease above the eye, and eye shadow for some women.
-				var shadow := 0.35 * _g(dy - crease, 0.0012)
-				if female:
-					shadow = maxf(shadow, 0.25 * smoothstep(crease + 0.004, crease - 0.002, dy))
-				return Color(lid, shadow)
-			if dy > top - 0.0004:
-				return Color(lid, 0.95)
-			if dy < bottom:
-				return Color(lid, 0.25 * _g(dy - bottom, 0.0009))
-			var r := Vector2(dx, dy + 0.0008).length()
-			if r < 0.0022:
-				return Color("100c0a")
-			if r < 0.0052:
-				var rim := smoothstep(0.0035, 0.0052, r)
-				return iris.darkened(0.15 + 0.35 * rim)
-			var corner := smoothstep(0.6, 1.0, absf(dx) / a)
-			return white.darkened(0.12 * corner + 0.15 * smoothstep(top - 0.0025, top, dy)))
+	var cy := HeadShape.EYE_Y
+	return _paint(female, Rect2(-HeadShape.EYE_X - 0.018, cy - 0.012, 2.0 * HeadShape.EYE_X + 0.036, 0.026), func(x: float, y: float) -> Color:
+		var side := signf(x)
+		var dx := x - side * HeadShape.EYE_X
+		# The inner corner, toward the nose, sits a little lower.
+		var dy := y - cy + 0.0012 * (dx * side) / 0.0125
+		var a := 0.0125
+		var k := 1.0 - (dx / a) * (dx / a)
+		if k <= 0.0:
+			return Color(0, 0, 0, 0)
+		var top := 0.0052 * pow(k, 0.75)
+		var bottom := -0.0036 * pow(k, 0.9)
+		var crease := 0.0052 * pow(k, 0.6) + (0.0035 if age < 2 else 0.0025)
+		if dy > top + 0.0011:
+			# Lid crease above the eye, and eye shadow for women.
+			var shadow := 0.35 * _g(dy - crease, 0.0012)
+			if female:
+				shadow = maxf(shadow, 0.25 * smoothstep(crease + 0.004, crease - 0.002, dy))
+			return Color(lid, shadow)
+		if dy > top - 0.0004:
+			return Color(lid, 0.95)
+		if dy < bottom:
+			return Color(lid, 0.25 * _g(dy - bottom, 0.0009))
+		var r := Vector2(dx, dy + 0.0008).length()
+		if r < 0.0022:
+			return Color("100c0a")
+		if r < 0.0052:
+			return iris.darkened(0.15 + 0.35 * smoothstep(0.0035, 0.0052, r))
+		var corner := smoothstep(0.6, 1.0, absf(dx) / a)
+		return white.darkened(0.12 * corner + 0.15 * smoothstep(top - 0.0025, top, dy)))
 
 
-static func _brows(img: Image, t: Dictionary, hair: Color, female: bool, rng: RandomNumberGenerator) -> void:
-	var colour := hair.darkened(0.25)
+## Coverage only; `_tint` gives brows the colour of the hair.
+static func _brows(female: bool) -> Dictionary:
 	var arch := 0.006 if female else 0.0035
 	var thick := 0.0032 if female else 0.0048
-	for side: float in [-1.0, 1.0]:
-		_paint(img, t, Rect2(side * 0.034 - 0.026, HeadShape.EYE_Y + 0.008, 0.052, 0.024), func(x: float, y: float) -> Color:
-			var s := (absf(x) - 0.013) / 0.043
-			if s < 0.0 or s > 1.0:
-				return Color(0, 0, 0, 0)
-			var mid := HeadShape.EYE_Y + 0.0155 + arch * sin(PI * minf(s * 1.25, 1.0)) + 0.001 * s
-			var half := thick * lerpf(1.0, 0.45, s) * 0.5
-			var a := smoothstep(half + 0.0012, half - 0.0004, absf(y - mid))
-			return Color(colour, a * rng.randf_range(0.6, 0.95)))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	return _paint(female, Rect2(-0.06, HeadShape.EYE_Y + 0.008, 0.12, 0.024), func(x: float, y: float) -> Color:
+		var s := (absf(x) - 0.013) / 0.043
+		if s < 0.0 or s > 1.0:
+			return Color(0, 0, 0, 0)
+		var mid := HeadShape.EYE_Y + 0.0155 + arch * sin(PI * minf(s * 1.25, 1.0)) + 0.001 * s
+		var half := thick * lerpf(1.0, 0.45, s) * 0.5
+		var a := smoothstep(half + 0.0012, half - 0.0004, absf(y - mid))
+		return Color(1, 1, 1, a * rng.randf_range(0.6, 0.95)))
 
 
-static func _lips(img: Image, t: Dictionary, skin: Color, female: bool, lipstick: bool) -> void:
+static func _lips(female: bool, skin: Color, lipstick: bool) -> Dictionary:
 	var natural := skin.lerp(Color("b86a62"), 0.4)
-	var upper := (LIPSTICK if lipstick else natural.darkened(0.08))
-	var lower := (LIPSTICK.lightened(0.1) if lipstick else natural)
+	var upper := LIPSTICK if lipstick else natural.darkened(0.08)
+	var lower := LIPSTICK.lightened(0.1) if lipstick else natural
 	var half := 0.021 if female else 0.022
 	var full := 1.25 if female else 1.0
 	var m := HeadShape.MOUTH_Y
-	_paint(img, t, Rect2(-0.03, m - 0.014, 0.06, 0.024), func(x: float, y: float) -> Color:
+	return _paint(female, Rect2(-0.03, m - 0.014, 0.06, 0.024), func(x: float, y: float) -> Color:
 		var k := 1.0 - (x / half) * (x / half)
 		if k <= 0.0:
 			return Color(0, 0, 0, 0)
@@ -214,11 +239,13 @@ static func _lips(img: Image, t: Dictionary, skin: Color, female: bool, lipstick
 		return Color(0, 0, 0, 0))
 
 
-static func _beard(img: Image, t: Dictionary, hair: Color, beard: int, rng: RandomNumberGenerator) -> void:
-	var colour := hair.darkened(0.35)
+## Coverage only: stubble (1) or a short beard (2) round the jaw and upper lip.
+static func _beard(beard: int) -> Dictionary:
 	var density := 0.35 if beard == 1 else 0.8
+	var rng := RandomNumberGenerator.new()
+	rng.seed = beard
 	var m := HeadShape.MOUTH_Y
-	_paint(img, t, Rect2(-0.1, -0.135, 0.2, 0.1), func(x: float, y: float) -> Color:
+	return _paint(false, Rect2(-0.1, -0.135, 0.2, 0.1), func(x: float, y: float) -> Color:
 		var ax := absf(x)
 		var on := smoothstep(-0.043, -0.05, y)
 		# Not on the lips, nor high on the cheeks.
@@ -227,13 +254,13 @@ static func _beard(img: Image, t: Dictionary, hair: Color, beard: int, rng: Rand
 		on *= smoothstep(0.095, 0.08, ax)
 		if on <= 0.0 or rng.randf() > density:
 			return Color(0, 0, 0, 0)
-		return Color(colour, on * rng.randf_range(0.35, 0.7) * (1.0 if beard == 2 else 0.6)))
+		return Color(1, 1, 1, on * rng.randf_range(0.35, 0.7) * (1.0 if beard == 2 else 0.6)))
 
 
-static func _wrinkles(img: Image, t: Dictionary, skin: Color, age: int) -> void:
-	var line := skin.darkened(0.35)
-	var depth := 0.22 if age == 1 else 0.4
-	_paint(img, t, Rect2(-0.08, -0.09, 0.16, 0.17), func(x: float, y: float) -> Color:
+## Lines in black, so they darken any skin alike.
+static func _wrinkles(female: bool, age: int) -> Dictionary:
+	var depth := (0.22 if age == 1 else 0.4) * 0.35
+	return _paint(female, Rect2(-0.08, -0.09, 0.16, 0.17), func(x: float, y: float) -> Color:
 		var ax := absf(x)
 		var a := 0.0
 		# Lines from the nose's wings to the corners of the mouth.
@@ -248,7 +275,7 @@ static func _wrinkles(img: Image, t: Dictionary, skin: Color, age: int) -> void:
 			for k in 3:
 				var cy := HeadShape.EYE_Y + 0.004 * (k - 1)
 				a = maxf(a, 0.7 * _g(y - cy - (ax - 0.05) * (k - 1) * 0.4, 0.0008) * _g(ax - 0.053, 0.005))
-		return Color(line, a * depth))
+		return Color(0, 0, 0, a * depth))
 
 
 static func _speckle_image() -> Image:

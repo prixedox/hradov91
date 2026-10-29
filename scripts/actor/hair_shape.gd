@@ -38,6 +38,8 @@ static func add(b: SkinBuilder, style: StringName, female: bool) -> void:
 		var az := TAU * c / COLS
 		var back := (1.0 - cos(az)) / 2.0
 		var cut: float = lerpf(st.front, st.side, smoothstep(0.0, 0.5, back)) + (st.back - st.side) * smoothstep(0.5, 1.0, back)
+		# Ends in uneven tufts rather than a ruler-straight line.
+		cut += 0.03 * sin(az * 11.0) * sin(az * 3.0 + 1.0)
 		var top := PI / 2.0
 		var thick: float = st.thick
 		if st.bald:
