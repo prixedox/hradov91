@@ -115,6 +115,64 @@ func test_attacks_play_on_the_body() -> void:
 	assert_lt(_player._body._shot_t, BodyMesh.RECOIL_S, "a shot kicks")
 
 
+func _hold_trigger(seconds: float) -> void:
+	Input.action_press("fire")
+	await wait_seconds(seconds)
+	Input.action_release("fire")
+	await wait_physics_frames(2)
+
+
+func test_shotgun_blast_hits_with_several_pellets_and_floors_people_close_up() -> void:
+	_arsenal.give(&"shotgun", 8)
+	_arsenal.select(&"shotgun")
+	var near := await _dummy(Vector3(250, 0.05, 226.5))
+	await _aim_camera_at(near.global_position + Vector3.UP * 1.1)
+	await _pull_trigger()
+	var spec := WeaponSpecs.get_spec(&"shotgun")
+	assert_lt(near.health.hp, 100.0 - spec.damage * 1.5, "more than one pellet landed")
+	assert_true(near.is_down() or near.is_dead(), "and knocked him over")
+	assert_eq(_arsenal.states[&"shotgun"].ammo_in_mag, 1, "one barrel spent")
+
+
+func test_shotgun_hurts_less_far_away() -> void:
+	_arsenal.give(&"shotgun", 8)
+	_arsenal.select(&"shotgun")
+	var far := await _dummy(Vector3(250, 0.05, 212))
+	await _aim_camera_at(far.global_position + Vector3.UP * 1.1)
+	await _pull_trigger()
+	var spec := WeaponSpecs.get_spec(&"shotgun")
+	assert_gt(far.health.hp, 100.0 - spec.damage * spec.pellets * 0.6, "pellets spread and weaken over 18 m")
+	assert_false(far.is_down(), "too far to be knocked over")
+
+
+func test_vosa_fires_while_held_and_its_spread_climbs() -> void:
+	_arsenal.give(&"vosa", 40)
+	_arsenal.select(&"vosa")
+	await _hold_trigger(0.5)
+	var vosa: WeaponState = _arsenal.states[&"vosa"]
+	assert_lt(vosa.ammo_in_mag, 20 - 4, "a burst, not one shot")
+	assert_gt(vosa.climb, 1.0, "the muzzle has climbed")
+	await wait_seconds(1.0)
+	assert_eq(vosa.climb, 0.0)
+
+
+func test_pistol_fires_once_per_pull() -> void:
+	_arsenal.give(&"pistol", 12)
+	_arsenal.select(&"pistol")
+	await _hold_trigger(0.8)
+	assert_eq(_arsenal.states[&"pistol"].ammo_in_mag, 11)
+
+
+func test_running_dry_plays_the_reload() -> void:
+	_arsenal.give(&"shotgun", 8)
+	_arsenal.select(&"shotgun")
+	for i in 3:
+		await _pull_trigger()
+		await wait_seconds(0.35)
+	assert_true(_arsenal.states[&"shotgun"].is_reloading())
+	assert_true(_player._body.is_reloading(), "the body breaks the gun and loads shells")
+
+
 func test_no_fire_while_driving_or_disabled() -> void:
 	watch_signals(_arsenal)
 	_arsenal.set_enabled(false)

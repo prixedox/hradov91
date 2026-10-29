@@ -47,7 +47,8 @@ const AIR_DELAY := 0.12
 const TAKE_OFF_SPEED := 2.0
 ## How long the gun arm stays up after a shot fired without aiming.
 const SHOT_RAISE_S := 0.8
-const RECOIL_S := 0.3
+## How long a pistol shot's kick lasts; see BodyClips.RECOILS for every gun.
+const RECOIL_S: float = BodyClips.RECOILS[&"pistol"].length
 const FLINCH_S := 0.5
 const LAND_S := 0.35
 ## Furthest the head turns (neck and head together) to watch someone, radians.
@@ -114,7 +115,7 @@ var _land_depth := 0.0
 var _clip: Dictionary = {}
 var _clip_t := 0.0
 var _jab_next := true
-var _shot_t := RECOIL_S
+var _shot_t := INF
 var _flinch_t := FLINCH_S
 var _flinch_from := Vector2.ZERO
 var _fallen := false
@@ -398,7 +399,27 @@ func strike(weapon: StringName) -> void:
 
 ## True from `strike` until the move has blended back out.
 func is_striking() -> bool:
-	return not _clip.is_empty()
+	return not _clip.is_empty() and _clip.get("strike", true)
+
+
+## Reloads `weapon` (&"pistol", &"shotgun" or &"vosa") by hand; a strike cuts it short.
+func reload(weapon: StringName) -> void:
+	match weapon:
+		&"shotgun":
+			_clip = BodyClips.RELOAD_SHOTGUN
+		&"vosa":
+			_clip = BodyClips.RELOAD_MAG
+		&"pistol":
+			_clip = BodyClips.RELOAD_PISTOL
+		_:
+			push_error("BodyMesh.reload: no reload move for '%s', expected a gun" % weapon)
+			return
+	_clip_t = 0.0
+
+
+## True while a reload plays.
+func is_reloading() -> bool:
+	return not _clip.is_empty() and not _clip.get("strike", true)
 
 
 ## A gunshot: the gun arm comes up (if it was not already aiming) and kicks.
@@ -457,7 +478,7 @@ func _start_down(clip: Dictionary) -> void:
 	_down_from = _rot.duplicate()
 	_clip = {}
 	_flinch_t = FLINCH_S
-	_shot_t = RECOIL_S
+	_shot_t = INF
 
 
 func _process(delta: float) -> void:
@@ -655,12 +676,23 @@ func _add_look(delta: float) -> void:
 ## aiming raises only the gun arm.
 func _add_aim(delta: float) -> void:
 	_raise_s = maxf(_raise_s - delta, 0.0)
+	# A sawn-off is never held in one hand: lowered across the body when not aimed.
+	if held == &"shotgun":
+		_blend_arms(BodyClips.CARRY_SHOTGUN, 1.0)
 	_aim_w = _ease(_aim_w, 1.0 if aim_pose or _raise_s > 0.0 else 0.0, AIM_EASE, delta)
 	if _aim_w <= 0.01:
 		return
 	var w := _aim_w
 	match held:
-		&"pistol":
+		&"shotgun":
+			var p := aim_pitch
+			_rot[B.SPINE] = _rot[B.SPINE].lerp(Vector3(p * 0.2, 0, 0), w)
+			for bone: int in BodyClips.AIM_SHOTGUN:
+				var pose: Vector3 = BodyClips.AIM_SHOTGUN[bone]
+				if bone == B.L_UPPER_ARM or bone == B.R_UPPER_ARM:
+					pose += Vector3(p * 0.8, 0, 0)
+				_rot[bone] = _rot[bone].lerp(pose, w)
+		&"pistol", &"vosa":
 			var p := aim_pitch
 			_rot[B.SPINE] = _rot[B.SPINE].lerp(Vector3(p * 0.2, 0, 0), w)
 			_rot[B.CHEST] = _rot[B.CHEST].lerp(Vector3(p * 0.2, 0, 0), w)
@@ -695,15 +727,18 @@ func _add_strike(delta: float) -> void:
 
 ## The gun hand flips up and the shoulders rock back, then settle.
 func _add_recoil(delta: float) -> void:
-	if _shot_t >= RECOIL_S:
+	var r: Dictionary = BodyClips.RECOILS.get(held, BodyClips.RECOILS[&"pistol"])
+	if _shot_t >= r.length:
 		return
 	_shot_t += delta
-	var k := _kick(_shot_t, 0.035)
-	for arm: Array in ARMS if aim_pose and held == &"pistol" else GUN_ARM:
-		_rot[arm[0]] += Vector3(0.1, 0, 0) * k
-		_rot[arm[1]] += Vector3(0.08, 0, 0) * k
-		_rot[arm[2]] += Vector3(0.25, 0, 0) * k
-	_rot[B.CHEST] += Vector3(0.06, 0, 0) * k
+	var k := _kick(_shot_t, r.peak)
+	var both := held == &"shotgun" or (aim_pose and held != &"fists")
+	for arm: Array in ARMS if both else GUN_ARM:
+		_rot[arm[0]] += Vector3(r.arm, 0, 0) * k
+		_rot[arm[1]] += Vector3(r.fore, 0, 0) * k
+		_rot[arm[2]] += Vector3(r.hand, 0, 0) * k
+	_rot[B.CHEST] += Vector3(r.chest, 0, 0) * k
+	_rot[B.SPINE] += Vector3(r.spine, 0, 0) * k
 	_rot[B.HEAD] += Vector3(0.05, 0, 0) * k
 
 

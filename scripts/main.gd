@@ -189,7 +189,7 @@ func continue_saved() -> bool:
 ## Guns kick the view; a fist or bat only jolts it when it connects.
 func _on_fired(id: StringName, result: Dictionary) -> void:
 	if WeaponSpecs.get_spec(id).kind != &"melee":
-		camera.shake(GUN_SHAKE)
+		camera.shake(WeaponSpecs.get_spec(id).get("kick", GUN_SHAKE))
 	elif result.hit != null:
 		camera.shake(MELEE_SHAKE)
 

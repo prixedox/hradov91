@@ -28,3 +28,32 @@ func test_wallet_pay_and_penalise() -> void:
 	assert_eq(w.money, 0)
 	w.earn(50)
 	assert_eq(w.money, 50)
+
+
+func test_shotgun_pellets_lose_damage_with_distance() -> void:
+	var spec := WeaponSpecs.get_spec(&"shotgun")
+	assert_gt(spec.pellets, 4, "a spread of pellets")
+	assert_eq(spec.mag, 2, "two barrels")
+	assert_eq(WeaponSpecs.falloff(spec, 2.0), 1.0, "full damage up close")
+	assert_almost_eq(WeaponSpecs.falloff(spec, spec.falloff_to), 0.2, 0.001, "a fifth at the far end")
+	assert_almost_eq(WeaponSpecs.falloff(spec, 100.0), 0.2, 0.001, "never less")
+	var last := 2.0
+	for d in range(0, 30, 2):
+		var f := WeaponSpecs.falloff(spec, d)
+		assert_lte(f, last, "never grows with distance")
+		last = f
+	assert_eq(WeaponSpecs.falloff(WeaponSpecs.get_spec(&"pistol"), 70.0), 1.0, "a pistol round keeps its damage")
+
+
+func test_only_the_vosa_is_automatic() -> void:
+	for id: StringName in WeaponSpecs.ORDER:
+		var auto := WeaponState.new(WeaponSpecs.get_spec(id)).is_automatic()
+		assert_eq(auto, id == &"vosa", "%s automatic" % id)
+
+
+func test_every_gun_can_arm_an_enemy() -> void:
+	for id: StringName in [&"pistol", &"shotgun", &"vosa"]:
+		assert_true(WeaponSpecs.get_spec(id).has("enemy"), id)
+	var spec := WeaponSpecs.get_spec(&"vosa")
+	spec.enemy.erase("burst")
+	assert_string_contains(WeaponSpecs.validate(spec), "burst")

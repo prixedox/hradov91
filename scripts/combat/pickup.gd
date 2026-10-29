@@ -6,8 +6,6 @@ const RADIUS := 0.8
 const RESPAWN_S := 60.0
 const SPIN_RATE := 2.0
 const ARMOUR := 50.0
-const AMMO := 24
-const PISTOL_ROUNDS := 12
 
 var kind: StringName
 var _available := true
@@ -31,12 +29,14 @@ func take(player: Player, arsenal: Arsenal) -> bool:
 	match kind:
 		&"bat":
 			arsenal.give(&"bat")
-		&"pistol":
-			arsenal.give(&"pistol", PISTOL_ROUNDS)
+		&"pistol", &"shotgun", &"vosa":
+			arsenal.give(kind, WeaponSpecs.get_spec(kind).pickup_ammo)
 		&"ammo":
-			if not arsenal.states.has(&"pistol"):
+			var gun := ammo_for(arsenal)
+			if gun == &"":
 				return false
-			arsenal.give(&"pistol", AMMO)
+			# Two magazines' worth, or a box of shells.
+			arsenal.give(gun, WeaponSpecs.get_spec(gun).pickup_ammo * 2)
 		&"armour":
 			if player.health.armour >= Health.MAX_ARMOUR:
 				return false
@@ -45,6 +45,16 @@ func take(player: Player, arsenal: Arsenal) -> bool:
 	visible = false
 	get_tree().create_timer(RESPAWN_S, false, true).timeout.connect(_respawn)
 	return true
+
+
+## The gun an ammo box feeds: the one in hand, else the first owned gun; &"" if none.
+static func ammo_for(arsenal: Arsenal) -> StringName:
+	if arsenal.states[arsenal.current].uses_ammo():
+		return arsenal.current
+	for id in arsenal.owned():
+		if arsenal.states[id].uses_ammo():
+			return id
+	return &""
 
 
 func _respawn() -> void:

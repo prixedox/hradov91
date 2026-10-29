@@ -47,6 +47,23 @@ func test_round_trip() -> void:
 	assert_almost_eq(main.clock.minutes, 600.0, 0.1)
 
 
+func test_new_guns_round_trip() -> void:
+	var main: Node = await _boot()
+	main.arsenal.give(&"shotgun", 8)
+	main.arsenal.give(&"vosa", 40)
+	main.arsenal.select(&"vosa")
+	var data := SaveGame.capture(main)
+	assert_eq(SaveGame.validate(data), "")
+	assert_eq(SaveGame.write(PATH, data), OK)
+	main.arsenal.strip_to_fists()
+	SaveGame.apply(SaveGame.read(PATH), main)
+	assert_eq(main.arsenal.current, &"vosa")
+	assert_eq(main.arsenal.states[&"shotgun"].ammo_in_mag, 2)
+	assert_eq(main.arsenal.states[&"shotgun"].reserve, 6)
+	assert_eq(main.arsenal.states[&"vosa"].ammo_in_mag, 20)
+	assert_eq(main.arsenal.states[&"vosa"].reserve, 20)
+
+
 func test_validate_catches_bad_fields() -> void:
 	var good := {version = 1, money = 10, health = 100, armour = 0, weapons = {}, current = "fists", clock_minutes = 900}
 	assert_eq(SaveGame.validate(good), "")

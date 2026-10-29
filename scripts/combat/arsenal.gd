@@ -87,7 +87,7 @@ func _can_act() -> bool:
 func _unhandled_input(event: InputEvent) -> void:
 	if not _can_act():
 		return
-	for k in 3:
+	for k in WeaponSpecs.ORDER.size():
 		if event.is_action_pressed("slot_%d" % (k + 1)):
 			select(WeaponSpecs.ORDER[k])
 	if event.is_action_pressed("next_weapon"):
@@ -105,10 +105,17 @@ func _physics_process(delta: float) -> void:
 	_set_aim(Input.is_action_pressed("aim"))
 	if aiming:
 		_player.set_aim_pitch(_camera.pitch)
+	var state: WeaponState = states[current]
+	var was_reloading := state.is_reloading()
 	if Input.is_action_just_pressed("reload"):
-		states[current].start_reload()
-	if Input.is_action_pressed("fire") and states[current].fire():
+		state.start_reload()
+	# Fists, bats and automatics go on while the button is held; other guns fire per pull.
+	var pull := Input.is_action_pressed("fire") if state.is_automatic() or not state.uses_ammo() else Input.is_action_just_pressed("fire")
+	if pull and state.fire():
 		_attack()
+		changed.emit()
+	if state.is_reloading() and not was_reloading:
+		_player.reload_motion(current)
 		changed.emit()
 
 
@@ -135,14 +142,10 @@ func _attack() -> void:
 	_player.shot()
 	var muzzle := _safe_muzzle(exclude)
 	var aim_point := _crosshair_point(spec.range, exclude)
-	var dir := _spread((aim_point - muzzle).normalized(), spec)
-	var result := Combat.shoot(_player.get_world_3d(), muzzle, muzzle + dir * spec.range, exclude)
-	if result.hit:
-		result.hit.take_damage(spec.damage, _player)
+	var aim_dir := (aim_point - muzzle).normalized()
+	var dir := _spread(aim_dir, spec, states[current].climb)
+	var result := _volley(spec, muzzle, aim_dir, dir, exclude)
 	ImpactFx.muzzle(_player.get_parent(), muzzle, dir)
-	if result.normal != Vector3.ZERO:
-		ImpactFx.hit(_player.get_parent(), result.point, result.normal, result.hit)
-	WeaponMeshes.tracer(_player.get_parent(), muzzle, result.point, TRACER_S)
 	fired.emit(current, result)
 	noise.emit(muzzle, GUNSHOT_RADIUS)
 	if _crime_log:
@@ -171,9 +174,48 @@ func _crosshair_point(reach: float, exclude: Array[RID]) -> Vector3:
 	return r.point
 
 
-func _spread(dir: Vector3, spec: Dictionary) -> Vector3:
-	var still := Vector2(_player.velocity.x, _player.velocity.z).length() < 0.5
-	var degrees: float = spec.spread_aim if aiming and still else spec.spread_move
+## Fires one round along `dir`, or for a shotgun `pellets` rounds in a cone round
+## `aim_dir`. Each target takes the sum of what reached it, less with distance, and a
+## shotgun blast at close range knocks people over. Returns the first round's result.
+func _volley(spec: Dictionary, muzzle: Vector3, aim_dir: Vector3, dir: Vector3, exclude: Array[RID]) -> Dictionary:
+	var parent := _player.get_parent()
+	var pellets: int = spec.get("pellets", 1)
+	var damage := {}
+	var first := {}
+	for i in pellets:
+		var ray := dir if pellets == 1 else _cone(aim_dir, spec.spread_move if not _steady() else spec.spread_aim)
+		var r := Combat.shoot(_player.get_world_3d(), muzzle, muzzle + ray * spec.range, exclude)
+		if first.is_empty():
+			first = r
+		if r.hit:
+			damage[r.hit] = damage.get(r.hit, 0.0) + spec.damage * WeaponSpecs.falloff(spec, muzzle.distance_to(r.point))
+		if r.normal != Vector3.ZERO:
+			ImpactFx.hit(parent, r.point, r.normal, r.hit)
+		WeaponMeshes.tracer(parent, muzzle, r.point, TRACER_S)
+	for target: Node3D in damage:
+		target.take_damage(damage[target], _player)
+		var close: bool = muzzle.distance_to(target.global_position + Vector3.UP * Combat.CHEST_HEIGHT) <= spec.get("knock_down", 0.0)
+		if close and target.has_method("knock_down") and not target.is_dead():
+			target.knock_down()
+	if first.hit and damage.has(first.hit):
+		first.damage = damage[first.hit]
+	return first
+
+
+func _steady() -> bool:
+	return aiming and Vector2(_player.velocity.x, _player.velocity.z).length() < 0.5
+
+
+## Aim spread, steadier when aiming still, plus whatever a burst has built up.
+func _spread(dir: Vector3, spec: Dictionary, climb: float) -> Vector3:
+	if spec.has("pellets"):
+		return dir
+	var degrees: float = (spec.spread_aim if _steady() else spec.spread_move) + climb
+	return _cone(dir, degrees)
+
+
+## A random direction within `degrees` of `dir`, evenly over the disc.
+func _cone(dir: Vector3, degrees: float) -> Vector3:
 	var axis := dir.cross(Vector3.UP).normalized() if absf(dir.y) < 0.99 else Vector3.RIGHT
 	axis = axis.rotated(dir, _rng.randf() * TAU)
 	return dir.rotated(axis, deg_to_rad(degrees) * sqrt(_rng.randf()))

@@ -11,8 +11,9 @@ extends RefCounted
 ## - lose_wanted {}: no stars.
 ## - wait {seconds}: time passes.
 ## - talk {lines: [[speaker id, text], ...], shot?: {from, at}}: a cutscene plays out.
-## - spawn {id, who: cast id, at, facing?, tag?, armed?}: a story character appears, with a
-##   pistol when `armed` (instant).
+## - spawn {id, who: cast id, at, facing?, tag?, armed?, weapon?}: a story character appears,
+##   with a gun when `armed`: `weapon` (&"pistol", &"shotgun" or &"vosa"), a pistol by
+##   default (instant).
 ## - spawn_car {id, kind, paint?, at, yaw?}: a car is parked (instant).
 ## - defeat {tag}: everyone with `tag` turns on the player; done when none stand.
 ## - board {id}: `id` gets into the player's car when it stops by them.
@@ -66,6 +67,8 @@ static func validate(step: Dictionary) -> String:
 		return "mission step %s needs an 'id'" % type
 	if type == &"spawn" and not (Cast.PEOPLE.has(step.get("who", &"")) and Cast.PEOPLE[step.who].has("seed")):
 		return "mission step spawn: '%s' is not a cast member with a look" % step.get("who")
+	if type == &"spawn" and step.has("weapon") and not WeaponSpecs.get_spec(step.weapon).has("enemy"):
+		return "mission step spawn: weapon '%s' is not a gun anyone can be given" % step.weapon
 	if type == &"spawn_car" and not step.get("kind", &"") in CarSpecs.KINDS:
 		return "mission step spawn_car: kind '%s' is not one of %s" % [step.get("kind"), CarSpecs.KINDS]
 	if type == &"give" and not step.get("weapon", &"") in WeaponSpecs.ORDER:

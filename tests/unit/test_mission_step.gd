@@ -48,3 +48,10 @@ func test_instant_steps_and_their_checks() -> void:
 	assert_ne(MissionStep.validate({type = &"pay", amount = 1.5}), "")
 	assert_ne(MissionStep.validate({type = &"wanted", crime = 99}), "")
 	assert_ne(MissionStep.validate({type = &"meet"}), "", "meet needs an id")
+
+
+func test_spawn_takes_a_gun_by_name() -> void:
+	var step := {type = &"spawn", id = &"g1", who = &"brko", at = Vector3.ZERO, armed = true, weapon = &"vosa"}
+	assert_eq(MissionStep.validate(step), "")
+	step.weapon = &"bat"
+	assert_string_contains(MissionStep.validate(step), "not a gun")

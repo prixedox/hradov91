@@ -99,6 +99,66 @@ const AIM_PISTOL := {
 ## Bat cocked over the right shoulder, both hands on the handle.
 const AIM_BAT := BAT_WIND
 
+## The sawn-off shouldered: the right hand pulls the grip in, the left reaches along the
+## fore-end; the gun's line (upper arm + forearm + wrist) stays level.
+const AIM_SHOTGUN := {
+	B.CHEST: Vector3(0, -0.12, 0), B.NECK: Vector3(-0.05, 0.08, 0), B.HEAD: Vector3(-0.05, 0.06, 0.05),
+	B.R_UPPER_ARM: Vector3(PI / 2.0 - 0.45, 0.35, 0.05), B.R_FOREARM: Vector3(0.75, 0, 0), B.R_HAND: Vector3(-0.3, 0, 0),
+	B.L_UPPER_ARM: Vector3(PI / 2.0 - 0.15, -0.42, 0), B.L_FOREARM: Vector3(0.25, 0, 0), B.L_HAND: Vector3(-0.1, 0, 0),
+}
+
+## Not aiming: the sawn-off held low across the body, muzzle to the ground ahead.
+const CARRY_SHOTGUN := {
+	B.R_UPPER_ARM: Vector3(0.35, 0.45, 0.1), B.R_FOREARM: Vector3(1.2, 0, 0), B.R_HAND: Vector3(-0.5, 0, 0),
+	B.L_UPPER_ARM: Vector3(0.6, -0.55, 0), B.L_FOREARM: Vector3(0.9, 0, 0),
+}
+
+## How each gun kicks: when the kick peaks (s), how long it lasts, and how far the
+## upper arm, forearm, wrist, chest and spine snap up and back (radians).
+const RECOILS := {
+	&"pistol": {peak = 0.035, length = 0.3, arm = 0.1, fore = 0.08, hand = 0.25, chest = 0.06, spine = 0.0},
+	&"shotgun": {peak = 0.05, length = 0.5, arm = 0.16, fore = 0.08, hand = 0.12, chest = 0.12, spine = 0.07},
+	&"vosa": {peak = 0.015, length = 0.12, arm = 0.035, fore = 0.03, hand = 0.09, chest = 0.02, spine = 0.0},
+}
+
+const RELOAD_HOLD := {
+	B.R_UPPER_ARM: Vector3(0.55, 0.35, 0.05), B.R_FOREARM: Vector3(1.25, 0, 0), B.R_HAND: Vector3(-0.35, 0, 0),
+	B.L_UPPER_ARM: Vector3(0.6, -0.65, 0), B.L_FOREARM: Vector3(1.45, 0, 0),
+	B.HEAD: Vector3(-0.35, 0, 0), B.NECK: Vector3(-0.15, 0, 0),
+}
+const RELOAD_POCKET := {
+	B.R_UPPER_ARM: Vector3(0.55, 0.35, 0.05), B.R_FOREARM: Vector3(1.25, 0, 0), B.R_HAND: Vector3(-0.35, 0, 0),
+	B.L_UPPER_ARM: Vector3(-0.05, 0.1, -0.12), B.L_FOREARM: Vector3(0.9, 0, 0), B.L_HAND: Vector3(0.3, 0, 0),
+	B.HEAD: Vector3(-0.3, 0, 0), B.NECK: Vector3(-0.1, 0, 0),
+}
+## The sawn-off broken open: muzzle tipped to the ground, the breech up by the chest.
+const RELOAD_BROKEN := {
+	B.R_UPPER_ARM: Vector3(0.45, 0.35, 0.05), B.R_FOREARM: Vector3(1.4, 0, 0), B.R_HAND: Vector3(-1.05, 0, 0),
+	B.L_UPPER_ARM: Vector3(0.55, -0.6, 0), B.L_FOREARM: Vector3(1.55, 0, 0),
+	B.HEAD: Vector3(-0.4, 0, 0), B.NECK: Vector3(-0.15, 0, 0),
+}
+const RELOAD_SHELLS := {
+	B.R_UPPER_ARM: Vector3(0.45, 0.35, 0.05), B.R_FOREARM: Vector3(1.4, 0, 0), B.R_HAND: Vector3(-1.05, 0, 0),
+	B.L_UPPER_ARM: Vector3(-0.05, 0.1, -0.12), B.L_FOREARM: Vector3(0.9, 0, 0), B.L_HAND: Vector3(0.3, 0, 0),
+	B.HEAD: Vector3(-0.35, 0, 0), B.NECK: Vector3(-0.1, 0, 0),
+}
+
+## Break, two shells from the pocket, in, snap shut.
+const RELOAD_SHOTGUN := {
+	bones = UPPER_BONES, length = 2.4, fade_in = 0.15, fade_out = 0.3, strike = false,
+	keys = [[0.0, CARRY_SHOTGUN], [0.3, RELOAD_BROKEN], [0.7, RELOAD_SHELLS], [1.1, RELOAD_SHELLS],
+		[1.5, RELOAD_BROKEN], [1.9, RELOAD_BROKEN], [2.1, RELOAD_HOLD]],
+}
+## Magazine out, a fresh one from the belt, in, and the bolt racked.
+const RELOAD_MAG := {
+	bones = UPPER_BONES, length = 1.4, fade_in = 0.12, fade_out = 0.25, strike = false,
+	keys = [[0.0, RELOAD_HOLD], [0.3, RELOAD_POCKET], [0.6, RELOAD_POCKET], [0.85, RELOAD_HOLD], [1.1, RELOAD_HOLD]],
+}
+const RELOAD_PISTOL := {
+	bones = UPPER_BONES, length = 1.6, fade_in = 0.12, fade_out = 0.25, strike = false,
+	keys = [[0.0, RELOAD_HOLD], [0.35, RELOAD_POCKET], [0.7, RELOAD_POCKET], [0.95, RELOAD_HOLD], [1.3, RELOAD_HOLD]],
+}
+
 ## Lying face down after a fall, limbs loose.
 const LIE := {
 	B.NECK: Vector3(0, 0.4, 0), B.HEAD: Vector3(0.1, 0.9, 0),

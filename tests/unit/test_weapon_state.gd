@@ -78,3 +78,33 @@ func test_melee_never_runs_dry() -> void:
 	for i in 50:
 		assert_true(w.fire())
 		_wait(w, 0.76)
+
+
+func test_a_burst_climbs_and_settles_between_bursts() -> void:
+	var w := WeaponState.new(WeaponSpecs.get_spec(&"vosa"))
+	w.add_ammo(60)
+	var shots := 0
+	for i in roundi(0.8 / DT):
+		w.tick(DT)
+		if w.fire():
+			shots += 1
+	assert_gt(shots, 9, "fires fast while held")
+	assert_gt(w.climb, 3.0, "the muzzle climbs during the burst")
+	assert_lte(w.climb, w.spec.climb_max, "up to a cap")
+	_wait(w, 1.0)
+	assert_eq(w.climb, 0.0, "and settles when the trigger is let go")
+
+
+func test_shotgun_empties_in_two_and_reloads_slowly() -> void:
+	var w := WeaponState.new(WeaponSpecs.get_spec(&"shotgun"))
+	w.add_ammo(8)
+	assert_true(w.fire())
+	_wait(w, 0.35)
+	assert_true(w.fire())
+	_wait(w, 0.35)
+	assert_false(w.fire(), "a dry pull breaks it open to reload")
+	assert_true(w.is_reloading())
+	_wait(w, 2.0)
+	assert_true(w.is_reloading(), "still loading shells")
+	_wait(w, 0.5)
+	assert_eq(w.ammo_in_mag, 2)
