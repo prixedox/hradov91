@@ -29,10 +29,13 @@ tools/test.sh res://tests/integration  # scene-level tests
 
 On foot: WASD move · Shift sprint · Alt walk · Space jump · mouse look (click the game to capture it)
 
-Fighting: LMB hit / shoot · RMB aim over the shoulder · R reload · 1/2/3 or mouse wheel to switch
-between pěst (fists), pálka (bat) and Pistole P91. Walk over pickups to take them: the bat by the
-garages, the pistol behind the herna, ammo at the boiler house, armour by the playground. Dying
-costs 100 Kčs and every weapon but your fists; you wake up at home.
+Fighting: LMB hit / shoot (hold for the Vosa) · RMB aim over the shoulder · R reload · 1–5 or
+mouse wheel to switch between pěst (fists), pálka (bat), Pistole P91, the upilovaná brokovnice
+(a sawn-off, two shells that knock people over up close) and the Vosa machine pistol. Walk over
+pickups to take them: the bat by the garages, the sawn-off at the far end of the garage row, the
+pistol behind the herna, the Vosa behind the pub, ammo (for the gun in hand) at the boiler house,
+armour by the playground. Dying costs 100 Kčs and every weapon but your fists; you wake up at
+home.
 
 In a car: E get in / out (from either door) · W throttle · S brake, then reverse · A/D steer ·
 Space handbrake
