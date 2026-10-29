@@ -1,7 +1,8 @@
 class_name Minimap
 extends Control
-## A 160 m square of the estate around the player, turned so the camera's forward is
-## up: roads, buildings, parking, pickups, police and the home save point.
+## A round radar, 160 m across, of the estate around the player, turned so the camera's
+## forward is up: roads, buildings, parking, pickups, police, north and the home save
+## point, which sits on the rim when it is out of range.
 
 const SIZE := Vector2(200, 200)
 const SPAN := 160.0
@@ -15,6 +16,11 @@ const PICKUP := Color("f2c94c")
 const POLICE := Color("4a7bff")
 const HOME := Color("4caf50")
 const BLINK_S := 0.3
+const RADIUS := 100.0
+const RIM := Color("101010")
+const NORTH := Color("f0f0f0")
+## Sides of the polygon the map is clipped to; enough that the rim looks round.
+const CIRCLE_SIDES := 48
 
 var _layout: EstateLayout
 var _player: Player
@@ -52,7 +58,17 @@ static func world_to_map(world_xz: Vector2, centre_xz: Vector2, yaw: float, scal
 	return map_size / 2.0 + Vector2(rel.dot(right), -rel.dot(forward)) * scale
 
 
-## Map positions of police cars and officers on foot within the square.
+## `p` pulled in to the rim of a radar of `radius` around `centre` when it lies outside.
+static func clamp_to_rim(p: Vector2, centre: Vector2, radius: float) -> Vector2:
+	var rel := p - centre
+	return p if rel.length() <= radius else centre + rel.normalized() * radius
+
+
+func _inside(p: Vector2) -> bool:
+	return p.distance_to(SIZE / 2.0) <= RADIUS
+
+
+## Map positions of police cars and officers on foot within the radar.
 func police_blips() -> PackedVector2Array:
 	var out := PackedVector2Array()
 	if _police == null:
@@ -62,7 +78,7 @@ func police_blips() -> PackedVector2Array:
 		for thing in things:
 			if is_instance_valid(thing):
 				var p := _to_map(Vector2(thing.global_position.x, thing.global_position.z))
-				if Rect2(Vector2.ZERO, SIZE).has_point(p):
+				if _inside(p):
 					out.append(p)
 	return out
 
@@ -80,39 +96,60 @@ func _to_map(p: Vector2) -> Vector2:
 func _draw() -> void:
 	if _player == null:
 		return
-	draw_rect(Rect2(Vector2.ZERO, SIZE), BACK)
+	var centre := SIZE / 2.0
+	draw_circle(centre, RADIUS, BACK)
 	for road: Dictionary in _layout.roads:
 		_draw_rect_world(EstateLayout.segment_rect(road), ROAD)
 	for lot: Rect2 in _layout.parking:
 		_draw_rect_world(lot, PARKING)
 	for f: Dictionary in _layout.footprints():
 		_draw_rect_world(f.rect, BUILDING)
-	var home := _to_map(Vector2(_layout.spawn.x, _layout.spawn.z))
-	if Rect2(Vector2.ZERO, SIZE).has_point(home):
-		draw_rect(Rect2(home - Vector2(5, 5), Vector2(10, 10)), HOME)
+	# Home always shows, on the rim when far away, so the way back is never lost.
+	var home := clamp_to_rim(_to_map(Vector2(_layout.spawn.x, _layout.spawn.z)), centre, RADIUS - 6.0)
+	draw_rect(Rect2(home - Vector2(5, 5), Vector2(10, 10)), HOME)
 	if _pickups:
 		for p: Pickup in _pickups.get_children():
 			var at := _to_map(Vector2(p.global_position.x, p.global_position.z))
-			if p.is_available() and Rect2(Vector2.ZERO, SIZE).has_point(at):
+			if p.is_available() and _inside(at):
 				draw_circle(at, 3.5, PICKUP)
 	var flashing := _wanted != null and _wanted.stars > 0 and _blink < BLINK_S
 	for at in police_blips():
 		draw_circle(at, 4.5, Color.WHITE if flashing else POLICE)
 	_draw_player_arrow()
-	draw_rect(Rect2(Vector2.ZERO, SIZE), Color.BLACK, false, 2.0)
+	draw_arc(centre, RADIUS, 0.0, TAU, CIRCLE_SIDES, RIM, 4.0, true)
+	_draw_north(centre)
 
 
-## A world rectangle, turned and clipped to the map square.
+## An "N" on the rim, where world north (-Z) lies on the turned map.
+func _draw_north(centre: Vector2) -> void:
+	var dir := Vector2(sin(_camera.yaw), -cos(_camera.yaw))
+	var at := centre + dir * RADIUS
+	draw_circle(at, 9.0, RIM)
+	var font := get_theme_default_font()
+	var text_size := font.get_string_size("N", HORIZONTAL_ALIGNMENT_LEFT, -1, 13)
+	draw_string(font, at + Vector2(-text_size.x / 2.0, text_size.y / 2.0 - 3.0), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, NORTH)
+
+
+## A world rectangle, turned and clipped to the radar circle.
 func _draw_rect_world(rect: Rect2, color: Color) -> void:
 	var corners := PackedVector2Array([
 		_to_map(rect.position), _to_map(Vector2(rect.end.x, rect.position.y)),
 		_to_map(rect.end), _to_map(Vector2(rect.position.x, rect.end.y)),
 	])
-	var square := PackedVector2Array([Vector2.ZERO, Vector2(SIZE.x, 0), SIZE, Vector2(0, SIZE.y)])
-	for piece in Geometry2D.intersect_polygons(corners, square):
+	for piece in Geometry2D.intersect_polygons(corners, _circle()):
 		# Clipping at the map edge can leave slivers too thin to fill.
 		if not Geometry2D.triangulate_polygon(piece).is_empty():
 			draw_colored_polygon(piece, color)
+
+
+static var _circle_points: PackedVector2Array
+
+
+func _circle() -> PackedVector2Array:
+	if _circle_points.is_empty():
+		for i in CIRCLE_SIDES:
+			_circle_points.append(SIZE / 2.0 + Vector2.from_angle(TAU * i / CIRCLE_SIDES) * RADIUS)
+	return _circle_points
 
 
 func _draw_player_arrow() -> void:
