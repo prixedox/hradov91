@@ -60,6 +60,8 @@ var _mutual_s := 0.0
 var _ignore_s := 0.0
 var _probe := PhysicsShapeQueryParameters3D.new()
 var _rng := RandomNumberGenerator.new()
+## The body this driver put behind the wheel.
+var _body: BodyMesh
 
 
 static func attach(target: Car, graph: LaneGraph, lane: int, seed: int, junction_locks: JunctionLocks) -> TrafficDriver:
@@ -72,6 +74,9 @@ static func attach(target: Car, graph: LaneGraph, lane: int, seed: int, junction
 	target.occupied = true
 	target.set_meta("traffic", true)
 	target.add_child(d)
+	# Built from the same seed a carjack gives the pedestrian it pulls out.
+	d._body = BodyMesh.build(target.get_instance_id())
+	target.seat(d._body, Car.LEFT)
 	return d
 
 
@@ -278,6 +283,9 @@ func _exit_tree() -> void:
 	if holding >= 0:
 		locks.release(holding, self)
 		holding = -1
+	# A carjacker may already sit there.
+	if car.seated(Car.LEFT) == _body:
+		car.unseat(Car.LEFT)
 
 
 func _sense() -> Object:

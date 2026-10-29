@@ -128,7 +128,9 @@ func _run(unit: Dictionary) -> void:
 			for k in unit.officers.size():
 				var o: Officer = unit.officers[k]
 				if o.is_in_car():
-					o.get_out(car.door_point(Car.LEFT if k == 0 else Car.RIGHT) + Vector3.UP * 0.1)
+					var side := Car.LEFT if k == 0 else Car.RIGHT
+					o.get_out(car.door_point(side) + Vector3.UP * 0.1)
+					car.swing_door(side)
 					o.chase(_player)
 		return
 	# The player drove off: everyone back in, the car gives chase again.
@@ -208,6 +210,8 @@ func _spawn_unit() -> Dictionary:
 	var officers: Array[Officer] = []
 	var unit := {car = car, driver = driver, officers = officers, leaving = false}
 	for k in 2:
+		# Officer k rides in the front seat on side k, drawn there while aboard.
+		car.seat(BodyMesh.build_officer(_spawned * 2 + k), Car.LEFT if k == 0 else Car.RIGHT)
 		var o := Officer.spawn(_spawned * 2 + k, _crime_log, _wanted)
 		o.car = car
 		o.walk = _walk
@@ -240,3 +244,9 @@ func _process(_delta: float) -> void:
 		for o: Officer in unit.officers:
 			if o.is_in_car():
 				o.global_position = unit.car.global_position
+		if unit.car.has_meta("stolen"):
+			continue
+		for k in 2:
+			var body: BodyMesh = unit.car.seated(Car.LEFT if k == 0 else Car.RIGHT)
+			if body:
+				body.visible = k < unit.officers.size() and unit.officers[k].is_in_car()
