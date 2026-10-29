@@ -47,5 +47,11 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
 
   Known: the camera can slip under shop awnings, which have no collision.
 
-  Next: mission 3 (Zahraniční objednávka: steal three cars to order at night) and mission 4
-  (Kotel: defend the pub with the pistol).
+- 2026-10-29: Mission 3, **Zahraniční objednávka**, is playable (night, three cars to order,
+  a patrol).
+  - Refactor: `MissionContext`, which refuses a step the game cannot serve.
+  - New steps: time and exit_car.
+  - Night cutscenes get a key light.
+
+  Next: armed enemies (Sobol's men shoot back), then mission 4 (Kotel: defend the pub with the
+  pistol). That closes Act I. Then the frame and epilogue polish, and M7 districts for Act II.
