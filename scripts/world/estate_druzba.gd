@@ -68,6 +68,7 @@ static func build() -> EstateLayout:
 	_add_parked(l)
 	_add_lamps(l)
 	_add_trees(l)
+	_add_street_furniture(l)
 	_add_decals(l)
 	return l
 
@@ -120,6 +121,58 @@ static func _free_for_prop(l: EstateLayout, pos: Vector2, clearance: float) -> b
 		if p.pos.distance_to(pos) < clearance + 1.5:
 			return false
 	return true
+
+
+## Bins, bin bays, phone boxes, poster columns, a bike rack and the road signs at
+## junctions. Placed after the trees so the existing layout keeps its places.
+static func _add_street_furniture(l: EstateLayout) -> void:
+	for b: Dictionary in l.blocks:
+		var along_x: bool = b.rect.size.x >= b.rect.size.y
+		var fronts := entrance_fronts(b, 7.0)
+		var sideways := Vector2(4.0, 0.0) if along_x else Vector2(0.0, 4.0)
+		_place(l, &"container_bay", fronts[fronts.size() - 1] + sideways, 0.0 if along_x else PI / 2.0, 3.0)
+	for p: Dictionary in l.props.duplicate():
+		match p.kind:
+			&"bench":
+				_place(l, &"bin", p.pos + Vector2(2.0, 0).rotated(-p.rot), 0.0, 0.2)
+			&"tram_stop", &"kiosk":
+				_place(l, &"bin", p.pos + Vector2(-2.9 if p.kind == &"tram_stop" else 2.2, 0.4), 0.0, 0.3)
+	for b: Dictionary in l.buildings:
+		if b.kind in [&"shop", &"pub", &"herna"]:
+			_place(l, &"bin", Vector2(b.rect.position.x + 1.5, b.rect.end.y + 2.5), 0.0, 0.3)
+	_place(l, &"phone_booth", Vector2(232, 360), 0.0, 0.8)
+	_place(l, &"phone_booth", Vector2(222, 389), PI, 0.8)
+	_place(l, &"poster_column", Vector2(186, 389), 0.0, 0.8)
+	_place(l, &"poster_column", Vector2(304, 362), 0.0, 0.8)
+	_place(l, &"bike_rack", Vector2(247, 356), 0.0, 0.8)
+	var ring := RING_WIDTH
+	var service := SERVICE_WIDTH
+	# [junction, direction drivers approach it in, approach road width, crossing road width, sign seed]
+	for approach: Array in [
+		[Vector2(200, 200), Vector2(0, 1), service, service, 0],
+		[Vector2(200, RING_INSET), Vector2(0, -1), service, ring, 2],
+		[Vector2(RING_INSET, 200), Vector2(-1, 0), service, ring, 0],
+		[Vector2(400 - RING_INSET, 200), Vector2(1, 0), service, ring, 0],
+		[Vector2(RING_INSET, 200), Vector2(0, 1), ring, service, 1],
+		[Vector2(400 - RING_INSET, 200), Vector2(0, -1), ring, service, 1],
+		[Vector2(200, RING_INSET), Vector2(1, 0), ring, service, 1],
+		[Vector2(200, 200), Vector2(-1, 0), service, service, 1],
+	]:
+		var d: Vector2 = approach[1]
+		# Drivers keep right, so the sign stands on their right before the junction.
+		var right := Vector2(-d.y, d.x)
+		var pos: Vector2 = approach[0] - d * (approach[3] / 2.0 + 4.0) + right * (approach[2] / 2.0 + GroundBuilder.PAVEMENT_WIDTH + 0.6)
+		_place(l, &"sign", pos, atan2(-d.x, -d.y), 0.3, approach[4])
+
+
+## Adds a prop of `kind` at `pos` when that spot is clear of buildings, roads, parking,
+## paths and other props by `clearance`; furniture that does not fit is left out.
+static func _place(l: EstateLayout, kind: StringName, pos: Vector2, rot: float, clearance: float, seed := 0) -> void:
+	for path: Dictionary in l.paths:
+		if EstateLayout.segment_rect(path, clearance).has_point(pos):
+			return
+	if _free_for_prop(l, pos, clearance):
+		l.props.append({kind = kind, pos = pos, rot = rot, seed = seed})
 
 
 ## Wear and dirt: oil under parked cars, cracks and patches in the roads, puddles in the

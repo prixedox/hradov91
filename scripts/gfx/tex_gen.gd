@@ -6,8 +6,10 @@ extends RefCounted
 const KINDS: Array[StringName] = [
 	&"panel_facade", &"panel_side", &"asphalt", &"pavement", &"concrete", &"grass",
 	&"brick", &"garage_door", &"tracksuit", &"bark", &"leaves", &"shop_sign", &"car_paint", &"coat", &"denim", &"police_paint", &"uniform", &"panel_facade_lit", &"face",
-	&"grass_tuft", &"ground_decals", &"litter", &"worn_path", &"light_pool",
+	&"grass_tuft", &"ground_decals", &"litter", &"worn_path", &"light_pool", &"posters",
 ]
+## Bills pasted on poster columns: concerts, the cinema, a dance, the lottery.
+const POSTER_WORDS: Array[String] = ["KONCERT", "KINO", "TANEC", "PIVO", "LOTERIE", "AKCE"]
 const SIGN_TEXTS: Array[String] = ["VEČERKA", "TRAFIKA", "NONSTOP", "HERNA"]
 
 ## Facade tile: 256 px = 2 floors x 2 window bays, so each cell is 128 px.
@@ -76,6 +78,7 @@ static func make(kind: StringName, seed: int) -> Image:
 		&"litter": img = _litter(rng)
 		&"worn_path": img = _worn_path(rng)
 		&"light_pool": img = _light_pool()
+		&"posters": img = _posters(rng)
 	img.generate_mipmaps()
 	return img
 
@@ -488,3 +491,40 @@ static func _light_pool() -> Image:
 			var v := (1.0 - r * r) * (1.0 - r * r)
 			img.set_pixel(x, y, Color(v, v, v))
 	return img
+
+
+## Overlapping bills on a poster column: paper in faded colours, each with a word in
+## big letters, a few lines of small print and a torn-off corner showing older paper.
+static func _posters(rng: RandomNumberGenerator) -> Image:
+	var img := _speckle(rng, 256, Color("bdb6a2"), 0.04, 0.05)
+	var papers: Array[Color] = [Color("e8e0c8"), Color("d8a72a"), Color("c8483a"), Color("6a8ab8"), Color("f0ece0"), Color("8ab070")]
+	for i in 9:
+		var size := Vector2i(rng.randi_range(70, 120), rng.randi_range(80, 130))
+		var at := Vector2i(rng.randi_range(-20, 236), rng.randi_range(-10, 256 - size.y + 10))
+		var paper := papers[rng.randi() % papers.size()]
+		var ink := Color("1a1a1a") if paper.get_luminance() > 0.5 else Color("f2ead8")
+		# Wrap around horizontally: the column's texture meets itself at the back.
+		for dx: int in [0, -256, 256]:
+			img.fill_rect(Rect2i(at + Vector2i(dx, 0), size), paper)
+			var word := POSTER_WORDS[rng.randi() % POSTER_WORDS.size()]
+			var scale := clampi((size.x - 8) / (word.length() * 6), 1, 3)
+			_text(img, word, at + Vector2i(dx + 5, 8), scale, ink)
+			for line in 4:
+				img.fill_rect(Rect2i(at + Vector2i(dx + 6, 20 + 7 * scale + line * 7), Vector2i(size.x - 14 - (line % 2) * 20, 2)), ink.lerp(paper, 0.4))
+		var tear := Vector2i(rng.randi_range(8, 24), rng.randi_range(8, 24))
+		img.fill_rect(Rect2i(Vector2i(posmod(at.x + size.x - tear.x, 256), at.y + size.y - tear.y), tear), Color("cfc8b2"))
+	return img
+
+
+## `text` in the 5x7 glyphs at `scale` px per dot, top left at `at`, clipped to the image.
+static func _text(img: Image, text: String, at: Vector2i, scale: int, ink: Color) -> void:
+	var x := at.x
+	for ch in text:
+		var rows: Array = GLYPHS[ch]
+		for r in 7:
+			for c in 5:
+				if rows[r] & (16 >> c):
+					var dot := Rect2i(x + c * scale, at.y + r * scale, scale, scale).intersection(Rect2i(0, 0, img.get_width(), img.get_height()))
+					if dot.has_area():
+						img.fill_rect(dot, ink)
+		x += 6 * scale

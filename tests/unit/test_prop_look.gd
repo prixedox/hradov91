@@ -42,7 +42,8 @@ func test_same_seed_same_tree() -> void:
 
 
 func test_street_furniture_is_one_mesh_with_a_surface_per_material() -> void:
-	for kind: StringName in [&"lamp", &"bench", &"climbing_frame", &"carpet_beater", &"kiosk", &"tram_stop"]:
+	for kind: StringName in [&"lamp", &"bench", &"climbing_frame", &"carpet_beater", &"kiosk", &"tram_stop",
+			&"bin", &"container_bay", &"phone_booth", &"poster_column", &"bike_rack", &"sign"]:
 		var prop := PropBuilder.build({kind = kind, pos = Vector2.ZERO, rot = 0.0, seed = 0})
 		autofree(prop)
 		var meshes := prop.get_children().filter(func(n: Node) -> bool: return n is MeshInstance3D)
@@ -105,3 +106,33 @@ func test_lamp_throws_a_dim_additive_pool_of_light_at_night() -> void:
 	assert_gt(PropBuilder.pool_material().emission_energy_multiplier, 0.0, "glows at night")
 	NightLights.apply(0.0)
 	assert_eq(PropBuilder.pool_material().emission_energy_multiplier, 0.0)
+
+
+func test_each_road_sign_is_its_own_look() -> void:
+	var meshes := {}
+	for seed in PropBuilder.SIGNS.size():
+		var sign := PropBuilder.build({kind = &"sign", pos = Vector2.ZERO, rot = 0.0, seed = seed})
+		autofree(sign)
+		meshes[(sign.get_node("Mesh") as MeshInstance3D).mesh] = true
+	assert_eq(meshes.size(), PropBuilder.SIGNS.size())
+
+
+func test_give_way_triangle_points_down() -> void:
+	var sign := PropBuilder.build({kind = &"sign", pos = Vector2.ZERO, rot = 0.0, seed = PropBuilder.SIGNS.find(&"give_way")})
+	autofree(sign)
+	var mesh: Mesh = (sign.get_node("Mesh") as MeshInstance3D).mesh
+	for s in mesh.get_surface_count():
+		if mesh.surface_get_material(s) == MeshKit.flat(PropBuilder.SIGN_WHITE):
+			var verts: PackedVector3Array = mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
+			var low := INF
+			var high := -INF
+			var lows := 0
+			for v in verts:
+				low = minf(low, v.y)
+				high = maxf(high, v.y)
+			for v in verts:
+				if is_equal_approx(v.y, low):
+					lows += 1
+			assert_eq(lows, verts.size() / 3, "one corner at the bottom, in every triangle")
+			return
+	fail_test("no white face on the give-way sign")

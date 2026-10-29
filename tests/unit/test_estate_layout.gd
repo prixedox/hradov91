@@ -128,3 +128,19 @@ func test_pickup_inside_building_detected() -> void:
 	l.buildings = [{kind = &"shop", rect = Rect2(100, 100, 20, 12), height = 4.0, seed = 0}]
 	l.pickups = [{kind = &"bat", pos = Vector2(110, 105)}]
 	assert_string_contains(l.validate(), "pickup 0 (bat)")
+
+
+func test_druzba_has_street_furniture_on_the_lawns() -> void:
+	var l := EstateDruzba.build()
+	var hard := GroundDetail.hard_rects(l)
+	var kinds := {}
+	for p: Dictionary in l.props:
+		if not p.kind in [&"bin", &"container_bay", &"phone_booth", &"poster_column", &"bike_rack", &"sign"]:
+			continue
+		kinds[p.kind] = kinds.get(p.kind, 0) + 1
+		for r: Rect2 in hard:
+			assert_false(r.has_point(p.pos), "%s at %s stands on a road, pavement or path, in people's way" % [p.kind, p.pos])
+	for k: StringName in [&"bin", &"container_bay", &"phone_booth", &"poster_column", &"bike_rack"]:
+		assert_gte(kinds.get(k, 0), 1, k)
+	assert_gte(kinds.get(&"sign", 0), 8, "signs at every junction")
+	assert_gte(kinds.get(&"container_bay", 0), l.blocks.size(), "a bin bay for every block")

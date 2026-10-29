@@ -17,6 +17,16 @@ const CONE_ENERGY := 0.06
 const SMALL_PROP_RANGE := 120.0
 const LARGE_PROP_RANGE := 300.0
 const LARGE_PROPS: Array[StringName] = [&"tree", &"kiosk", &"tram_stop"]
+## Road signs a sign prop's seed picks between, by `seed % SIGNS.size()`.
+const SIGNS: Array[StringName] = [&"give_way", &"main_road", &"stop"]
+const SIGN_RED := Color("b02a24")
+const SIGN_YELLOW := Color("e0b020")
+const SIGN_WHITE := Color("eeeae0")
+const SIGN_BACK := Color("8a8e90")
+const BOOTH_CREAM := Color("d8cfa8")
+const BOOTH_BLUE := Color("2f4f8a")
+const BIN_GREEN := Color("3f5a3a")
+const GALVANISED := Color("9a9e9c")
 const TRUNK_RADIUS := 0.22
 const CROWN_CLUSTERS := 12
 
@@ -87,6 +97,12 @@ static func build(prop: Dictionary) -> StaticBody3D:
 		&"carpet_beater": _carpet_beater(body)
 		&"kiosk": _kiosk(body, _look(prop))
 		&"tram_stop": _tram_stop(body)
+		&"bin": _bin(body)
+		&"container_bay": _container_bay(body)
+		&"phone_booth": _phone_booth(body)
+		&"poster_column": _poster_column(body)
+		&"bike_rack": _bike_rack(body)
+		&"sign": _sign(body, SIGNS[_look(prop)])
 		_:
 			push_error("PropBuilder.build: unknown prop kind '%s' in %s" % [prop.kind, prop])
 	if prop.kind != &"tree":
@@ -104,6 +120,7 @@ static func _look(prop: Dictionary) -> int:
 	match prop.kind:
 		&"climbing_frame": return prop.seed % PAINTS.size()
 		&"kiosk": return posmod(prop.seed, BuildingBuilder.TEXTURE_VARIANTS)
+		&"sign": return posmod(prop.seed, SIGNS.size())
 	return 0
 
 
@@ -329,3 +346,139 @@ static func _tram_stop(body: StaticBody3D) -> void:
 	MeshKit.add_box(body, "Roof", Vector3(4.4, 0.1, 1.6), Vector3(0, 2.4, 0), MeshKit.flat(Color("4a4f52")))
 	_solid(body, "Back", Vector3(4.0, 1.8, 0.05), Vector3(0, 0.4, -0.65), MeshKit.flat(Color("7a8a90")))
 	_solid(body, "Seat", Vector3(3.0, 0.06, 0.4), Vector3(0, 0.45, -0.4), MeshKit.flat(Color("6b4a2e")))
+
+
+## A litter bin: an open basket on a post, as by every bench and stop.
+static func _bin(body: StaticBody3D) -> void:
+	_cylinder(body, "Post", 1.0, 0.04, Vector3(0, 0, -0.26), MeshKit.flat(METAL), false)
+	_cylinder(body, "Basket", 0.55, 0.22, Vector3(0, 0.45, 0), MeshKit.flat(BIN_GREEN), true)
+	_cylinder(body, "Rim", 0.04, 0.24, Vector3(0, 1.0, 0), MeshKit.flat(METAL), false)
+
+
+## A concrete pen for the bins of one stairwell: three galvanised popelnice and a big
+## green container, the open side facing +Z where the binmen come.
+static func _container_bay(body: StaticBody3D) -> void:
+	var concrete := BuildingBuilder.wall_concrete()
+	_solid(body, "Back", Vector3(5.0, 1.3, 0.15), Vector3(0, 0, -0.9), concrete)
+	for x: float in [-2.45, 2.45]:
+		_solid(body, "Side", Vector3(0.15, 1.3, 1.9), Vector3(x, 0, 0), concrete)
+	for i in 3:
+		var at := Vector3(-1.8 + i * 0.68, 0, -0.35)
+		_cylinder(body, "Popelnice", 0.88, 0.29, at, MeshKit.flat(GALVANISED), true)
+		_cylinder(body, "Lid", 0.06, 0.31, at + Vector3(0, 0.88, 0), MeshKit.flat(GALVANISED.darkened(0.25)), false)
+	_solid(body, "Container", Vector3(1.4, 1.05, 1.1), Vector3(1.4, 0.12, -0.25), MeshKit.flat(Color("3f6a3a")))
+	MeshKit.add_box(body, "ContainerLid", Vector3(1.5, 0.08, 1.2), Vector3(1.4, 1.17, -0.25), MeshKit.flat(Color("2f4f2a")))
+	for x: float in [0.9, 1.9]:
+		MeshKit.add_box(body, "Wheel", Vector3(0.08, 0.14, 0.14), Vector3(x, 0, 0.15), MeshKit.flat(Color("202020")))
+
+
+## A street phone box: cream frame, blue band, glass on three sides, door at +Z.
+static func _phone_booth(body: StaticBody3D) -> void:
+	var cream := MeshKit.flat(BOOTH_CREAM)
+	var glass := MeshKit.flat(BuildingBuilder.GLASS_COLOR.lightened(0.15))
+	MeshKit.add_box_shape(body, Vector3(1.0, 2.3, 1.0), Vector3.ZERO)
+	MeshKit.add_box(body, "Floor", Vector3(1.0, 0.1, 1.0), Vector3.ZERO, cream)
+	MeshKit.add_box(body, "Roof", Vector3(1.1, 0.12, 1.1), Vector3(0, 2.3, 0), cream)
+	MeshKit.add_box(body, "Band", Vector3(1.02, 0.25, 1.02), Vector3(0, 2.05, 0), MeshKit.flat(BOOTH_BLUE))
+	for x: float in [-0.47, 0.47]:
+		for z: float in [-0.47, 0.47]:
+			MeshKit.add_box(body, "Pillar", Vector3(0.07, 1.95, 0.07), Vector3(x, 0.1, z), cream)
+	for side: Array in [[Vector3(0.9, 1.5, 0.03), Vector3(0, 0.45, -0.48)], [Vector3(0.03, 1.5, 0.9), Vector3(-0.48, 0.45, 0)], [Vector3(0.03, 1.5, 0.9), Vector3(0.48, 0.45, 0)], [Vector3(0.9, 1.5, 0.03), Vector3(0, 0.45, 0.48)]]:
+		MeshKit.add_box(body, "Glass", side[0], side[1], glass)
+	MeshKit.add_box(body, "Phone", Vector3(0.3, 0.45, 0.15), Vector3(0, 1.1, -0.4), MeshKit.flat(Color("2a2a2a")))
+	MeshKit.add_box(body, "Kick", Vector3(1.0, 0.35, 1.0), Vector3(0, 0.1, 0), cream)
+
+
+static var _posters_material: StandardMaterial3D
+
+
+## A round advertising column pasted with bills, under a little green cap.
+static func _poster_column(body: StaticBody3D) -> void:
+	if _posters_material == null:
+		_posters_material = TexCache.material(&"posters", 0, Vector3(2, 1, 1))
+		_posters_material.vertex_color_use_as_albedo = false
+	var cyl := CylinderMesh.new()
+	cyl.height = 2.6
+	cyl.top_radius = 0.6
+	cyl.bottom_radius = 0.6
+	cyl.radial_segments = 12
+	cyl.rings = 1
+	cyl.material = _posters_material
+	MeshKit.add_mesh(body, "Posters", cyl, Vector3(0, 0.3 + 1.3, 0))
+	_cylinder(body, "Base", 0.3, 0.66, Vector3.ZERO, BuildingBuilder.wall_concrete(), true)
+	var cap := CylinderMesh.new()
+	cap.height = 0.45
+	cap.top_radius = 0.1
+	cap.bottom_radius = 0.72
+	cap.radial_segments = 12
+	cap.rings = 1
+	cap.material = MeshKit.flat(Color("3a5a3a"))
+	MeshKit.add_mesh(body, "Cap", cap, Vector3(0, 2.9 + 0.225, 0))
+	var shape := CollisionShape3D.new()
+	var c := CylinderShape3D.new()
+	c.height = 3.1
+	c.radius = 0.66
+	shape.shape = c
+	shape.position = Vector3(0, 1.55, 0)
+	body.add_child(shape)
+
+
+## A low row of bent-pipe hoops to lean a bike's front wheel in.
+static func _bike_rack(body: StaticBody3D) -> void:
+	var metal := MeshKit.flat(GALVANISED)
+	_solid(body, "Rail", Vector3(3.0, 0.05, 0.05), Vector3(0, 0.05, 0), metal)
+	for i in 6:
+		var x := -1.25 + i * 0.5
+		for z: float in [-0.12, 0.12]:
+			MeshKit.add_box(body, "Hoop", Vector3(0.03, 0.55, 0.03), Vector3(x, 0, z), metal)
+		MeshKit.add_box(body, "Hoop", Vector3(0.03, 0.03, 0.27), Vector3(x, 0.55, 0), metal)
+
+
+## A traffic sign on a pole, its face towards +Z: the give-way triangle, the yellow
+## main-road diamond or the red stop octagon.
+static func _sign(body: StaticBody3D, sign: StringName) -> void:
+	_cylinder(body, "Pole", 2.6, 0.035, Vector3.ZERO, MeshKit.flat(SIGN_BACK), true)
+	var centre := Vector3(0, 2.25, 0.05)
+	var outline: PackedVector2Array
+	var rim := SIGN_RED
+	var face := SIGN_WHITE
+	match sign:
+		&"give_way":
+			outline = _polygon(3, 0.5, -PI / 2.0)
+		&"main_road":
+			outline = _polygon(4, 0.4, 0.0)
+			rim = SIGN_WHITE
+			face = SIGN_YELLOW
+		&"stop":
+			outline = _polygon(8, 0.4, PI / 8.0)
+			rim = SIGN_WHITE
+			face = SIGN_RED
+	_plate(body, "Back", outline, centre, -0.01, MeshKit.flat(SIGN_BACK), true)
+	_plate(body, "Rim", outline, centre, 0.0, MeshKit.flat(rim), false)
+	var inner := PackedVector2Array()
+	for p in outline:
+		inner.append(p * 0.72)
+	_plate(body, "Face", inner, centre, 0.005, MeshKit.flat(face), false)
+
+
+## A regular polygon of `sides` with corners `radius` from the centre, the first at `start` radians.
+static func _polygon(sides: int, radius: float, start: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for i in sides:
+		out.append(Vector2.from_angle(start + TAU * i / sides) * radius)
+	return out
+
+
+## A flat convex plate in the XY plane at `centre` + `z`, facing +Z or, `backwards`, -Z.
+static func _plate(body: StaticBody3D, name: String, outline: PackedVector2Array, centre: Vector3, z: float, mat: Material, backwards: bool) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var normal := Vector3.FORWARD if backwards else Vector3.BACK
+	for i in range(1, outline.size() - 1):
+		var tri := [outline[0], outline[i + 1], outline[i]] if not backwards else [outline[0], outline[i], outline[i + 1]]
+		for p: Vector2 in tri:
+			st.set_normal(normal)
+			st.add_vertex(Vector3(p.x, p.y, z))
+	var mesh := st.commit()
+	mesh.surface_set_material(0, mat)
+	MeshKit.add_mesh(body, name, mesh, centre)

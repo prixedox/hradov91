@@ -274,6 +274,11 @@ static func _balcony(paint: int) -> ArrayMesh:
 static var _concrete_cache: Dictionary = {}
 
 
+## The weathered concrete of low walls and plinths, shared with street furniture.
+static func wall_concrete() -> StandardMaterial3D:
+	return _concrete(3)
+
+
 static func _concrete(seed: int) -> StandardMaterial3D:
 	if not _concrete_cache.has(seed):
 		_concrete_cache[seed] = TexCache.material(&"concrete", seed)
