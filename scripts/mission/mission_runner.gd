@@ -7,6 +7,8 @@ signal completed(id: StringName)
 signal failed(id: StringName, why: String)
 ## The objective line changed ("" when no mission is running).
 signal objective_changed(text: String)
+## Whole seconds left on the current step's clock, or -1 when it has none.
+signal countdown_changed(seconds: int)
 
 var mission: Dictionary = {}
 var step_index := -1
@@ -15,6 +17,8 @@ var _ctx: MissionContext
 var _actors: MissionActors
 var _marker: MissionMarker
 var _step_s := 0.0
+var _protected: Array[StringName] = []
+var _shown_countdown := -1
 
 
 func setup(ctx: MissionContext) -> void:
@@ -63,8 +67,18 @@ func _physics_process(delta: float) -> void:
 	if not is_running():
 		return
 	_step_s += delta
+	for id: StringName in _protected:
+		var p := _actors.person(id)
+		if p == null or not is_instance_valid(p) or p.is_dead():
+			fail("%s je po smrti." % Cast.speaker_name(p.get_meta("who") if is_instance_valid(p) else id))
+			return
 	if MissionStep.is_done(current_step(), _state()):
 		_advance()
+		return
+	var left := MissionStep.time_left(current_step(), _step_s)
+	_show_countdown(ceili(left) if left >= 0.0 else -1)
+	if left == 0.0:
+		fail("Nestihl jsi to včas.")
 
 
 func _state() -> Dictionary:
@@ -122,6 +136,8 @@ func _advance() -> void:
 			_ctx.wanted.report(step.crime)
 		&"time":
 			_ctx.clock.minutes = float(step.minutes)
+		&"protect":
+			_protected.append(step.id)
 	# Instant steps chain straight on, so a mission can set its stage in one tick.
 	if step.type in MissionStep.INSTANT:
 		_advance()
@@ -144,7 +160,15 @@ func marker_position() -> Variant:
 	return _marker.global_position if _marker else null
 
 
+func _show_countdown(seconds: int) -> void:
+	if seconds != _shown_countdown:
+		_shown_countdown = seconds
+		countdown_changed.emit(seconds)
+
+
 func _stop() -> void:
+	_protected.clear()
+	_show_countdown(-1)
 	_actors.release()
 	mission = {}
 	step_index = -1

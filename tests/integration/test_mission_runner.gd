@@ -78,3 +78,15 @@ func test_a_step_the_game_cannot_serve_is_refused() -> void:
 	assert_false(_runner.start(gift), "no arsenal in this context")
 	assert_push_error("give")
 	assert_false(_runner.is_running())
+
+
+func test_running_out_of_time_fails_and_the_clock_shows() -> void:
+	watch_signals(_runner)
+	_runner.start({id = &"t", title = "T", start = Vector3.ZERO, steps = [
+		{type = &"go_to", at = Vector3(300, 0, 300), limit = 1.0, text = "Rychle!"},
+	]})
+	await wait_physics_frames(2)
+	assert_signal_emitted_with_parameters(_runner, "countdown_changed", [1])
+	await wait_seconds(1.2)
+	assert_signal_emitted_with_parameters(_runner, "failed", [&"t", "Nestihl jsi to včas."])
+	assert_signal_emitted_with_parameters(_runner, "countdown_changed", [-1])

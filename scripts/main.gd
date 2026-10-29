@@ -148,6 +148,7 @@ func _ready() -> void:
 	missions.setup(ctx)
 	police.busted.connect(func() -> void: missions.fail("Zatčen."))
 	missions.objective_changed.connect(hud.set_objective)
+	missions.countdown_changed.connect(hud.set_countdown)
 	campaign = Campaign.new()
 	add_child(campaign)
 	campaign.setup(missions, player, world, Story.missions(layout))

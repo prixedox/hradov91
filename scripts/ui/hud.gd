@@ -21,6 +21,7 @@ var _top := Label.new()
 var _weapon := Label.new()
 var _message := Label.new()
 var _objective := Label.new()
+var _countdown := Label.new()
 var _health := ProgressBar.new()
 var _armour := ProgressBar.new()
 var _stars := Control.new()
@@ -50,6 +51,11 @@ func _init() -> void:
 	_weapon.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_weapon.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	add_child(_weapon)
+	_style_label(_countdown, 34)
+	_countdown.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP, Control.PRESET_MODE_MINSIZE, 24)
+	_countdown.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_countdown.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	add_child(_countdown)
 	_style_label(_objective, 24)
 	_objective.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM, Control.PRESET_MODE_MINSIZE, 70)
 	_objective.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -103,6 +109,16 @@ func flash_message(text: String, seconds := 2.0) -> void:
 ## The mission objective under the action; "" hides it.
 func set_objective(text: String) -> void:
 	_objective.text = text
+
+
+## A mission clock as m:ss, red in the last ten seconds; -1 hides it.
+func set_countdown(seconds: int) -> void:
+	_countdown.text = "" if seconds < 0 else "%d:%02d" % [seconds / 60, seconds % 60]
+	_countdown.add_theme_color_override("font_color", Color("e04a3a") if seconds >= 0 and seconds <= 10 else Color.WHITE)
+
+
+func countdown_text() -> String:
+	return _countdown.text
 
 
 func objective_text() -> String:

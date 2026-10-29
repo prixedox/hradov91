@@ -60,3 +60,17 @@ func test_an_ally_rides_along_and_gets_out() -> void:
 	assert_true(actors.try_leave(&"brko"), "a standing car lets him out")
 	assert_true(actors.person(&"brko").is_inside_tree())
 	assert_null(car.seated(Car.RIGHT))
+
+
+func test_a_protected_character_dying_fails_the_mission() -> void:
+	var main: Node = await _boot()
+	var p: Vector3 = main.player.global_position
+	watch_signals(main.missions)
+	main.missions.start({id = &"t", title = "T", start = Vector3.ZERO, steps = [
+		{type = &"spawn", id = &"lenka", who = &"lenka", at = p + Vector3(3, 0, 0)},
+		{type = &"protect", id = &"lenka"},
+		{type = &"wait", seconds = 99.0},
+	]})
+	main.missions.actors().person(&"lenka").take_damage(500.0, null)
+	await wait_physics_frames(2)
+	assert_signal_emitted_with_parameters(main.missions, "failed", [&"t", "Lenka je po smrti."])

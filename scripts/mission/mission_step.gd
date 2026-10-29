@@ -23,14 +23,17 @@ extends RefCounted
 ## - wanted {crime: Wanted.Crime}: the police saw it (instant).
 ## - exit_car {}: the player is out of the car, on foot.
 ## - time {minutes}: the clock jumps to `minutes` past midnight (instant).
+## - protect {id}: from now on the mission fails if `id` dies (instant).
+##
+## Any waiting step may carry `limit` (seconds): run out of time and the mission fails.
 
 const TYPES: Array[StringName] = [
 	&"go_to", &"enter_car", &"drive_to", &"lose_wanted", &"wait", &"talk",
 	&"spawn", &"spawn_car", &"defeat", &"board", &"leave", &"meet",
-	&"give", &"pay", &"wanted", &"exit_car", &"time",
+	&"give", &"pay", &"wanted", &"exit_car", &"time", &"protect",
 ]
 ## Steps that happen at once and never wait for the player.
-const INSTANT: Array[StringName] = [&"spawn", &"spawn_car", &"give", &"pay", &"wanted", &"time"]
+const INSTANT: Array[StringName] = [&"spawn", &"spawn_car", &"give", &"pay", &"wanted", &"time", &"protect"]
 const DEFAULT_RADIUS := 4.0
 
 
@@ -45,7 +48,9 @@ static func validate(step: Dictionary) -> String:
 		return "mission step wait needs 'seconds' as a number"
 	if type in [&"spawn", &"spawn_car"] and not step.get("at") is Vector3:
 		return "mission step %s needs 'at' as a Vector3" % type
-	if type in [&"spawn", &"spawn_car", &"board", &"leave", &"meet"] and not step.has("id"):
+	if step.has("limit") and not ((step.limit is int or step.limit is float) and step.limit > 0):
+		return "mission step %s has a 'limit' that is not a positive number of seconds" % type
+	if type in [&"spawn", &"spawn_car", &"board", &"leave", &"meet", &"protect"] and not step.has("id"):
 		return "mission step %s needs an 'id'" % type
 	if type == &"spawn" and not (Cast.PEOPLE.has(step.get("who", &"")) and Cast.PEOPLE[step.who].has("seed")):
 		return "mission step spawn: '%s' is not a cast member with a look" % step.get("who")
@@ -94,7 +99,7 @@ static func is_done(step: Dictionary, state: Dictionary) -> bool:
 			return state.step_s >= float(step.seconds)
 		&"talk":
 			return state.step_s > 0.0 and not state.talking
-		&"spawn", &"spawn_car", &"give", &"pay", &"wanted", &"time":
+		&"spawn", &"spawn_car", &"give", &"pay", &"wanted", &"time", &"protect":
 			return true
 		&"exit_car":
 			return state.car_kind == &""
@@ -115,3 +120,8 @@ static func _kind_ok(step: Dictionary, state: Dictionary) -> bool:
 
 static func _near(pos: Vector3, at: Vector3, radius: float) -> bool:
 	return Vector2(pos.x, pos.z).distance_to(Vector2(at.x, at.z)) <= radius
+
+
+## Seconds left before `step` runs out of time, or -1 when it has no limit.
+static func time_left(step: Dictionary, step_s: float) -> float:
+	return maxf(float(step.limit) - step_s, 0.0) if step.has("limit") else -1.0
