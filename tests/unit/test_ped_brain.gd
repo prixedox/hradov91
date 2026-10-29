@@ -69,3 +69,24 @@ func test_flee_expires() -> void:
 	b.tick(PedBrain.FLEE_TIME + 0.1)
 	assert_eq(b.fleeing_s, 0.0)
 	assert_false(b.is_fleeing())
+
+
+func test_some_arrivals_stop_to_stand_about_for_a_while() -> void:
+	var b := PedBrain.new(_graph(), 0, 5)
+	var stops := 0
+	for i in 200:
+		b.loiter_s = 0.0
+		b.arrive()
+		if b.is_loitering():
+			stops += 1
+			assert_between(b.loiter_s, PedBrain.LOITER_MIN_S, PedBrain.LOITER_MAX_S)
+	assert_between(stops, 10, 60, "a minority of stops, not none and not most")
+	b.tick(PedBrain.LOITER_MAX_S)
+	assert_false(b.is_loitering(), "everyone walks on eventually")
+
+
+func test_a_threat_ends_loitering() -> void:
+	var b := PedBrain.new(_graph(), 0, 5)
+	b.loiter_s = 10.0
+	b.flee_from(Vector2(0, 0))
+	assert_false(b.is_loitering())

@@ -224,6 +224,8 @@ func _watch_onlooked() -> bool:
 
 
 func _wish_dir() -> Vector3:
+	if brain.is_loitering():
+		return Vector3.ZERO
 	var target := brain.graph.points[brain.target]
 	var here := Vector2(global_position.x, global_position.z)
 	if here.distance_to(target) < ARRIVE_RADIUS:
