@@ -9,6 +9,8 @@ const MIN_FLOORS := 4
 const MAX_FLOORS := 13
 const PARKED_MIN_GAP := 5.0
 const PICKUP_KINDS: Array[StringName] = [&"bat", &"pistol", &"ammo", &"armour"]
+## Flat marks lying on the ground: they never collide, so they may lie on roads.
+const DECAL_KINDS: Array[StringName] = [&"litter", &"puddle", &"oil", &"crack", &"patch", &"dirt"]
 
 var size := Vector2(400, 400)
 ## {rect: Rect2, floors: int, entrances: int, seed: int}
@@ -26,6 +28,9 @@ var props: Array[Dictionary] = []
 var parked: Array[Dictionary] = []
 ## {kind: StringName (one of PICKUP_KINDS), pos: Vector2}
 var pickups: Array[Dictionary] = []
+## {kind: StringName (one of DECAL_KINDS), pos: Vector2, rot: float, size: Vector2, seed: int}:
+## size is across and along the decal's own axes, rot turns it about Y.
+var decals: Array[Dictionary] = []
 ## {from: Vector2, to: Vector2}
 var tram_track: Dictionary = {}
 var spawn := Vector3.ZERO
@@ -106,6 +111,12 @@ func validate() -> String:
 			return "pickup %d has unknown kind '%s', expected one of %s" % [i, pk.kind, PICKUP_KINDS]
 		if not is_point_free(pk.pos, 0.5):
 			return "pickup %d (%s) at %s is in a building, road or parking lot, or off the estate" % [i, pk.kind, pk.pos]
+	for i in decals.size():
+		var d: Dictionary = decals[i]
+		if not d.kind in DECAL_KINDS:
+			return "decal %d has unknown kind '%s', expected one of %s" % [i, d.kind, DECAL_KINDS]
+		if not Rect2(Vector2.ZERO, size).has_point(d.pos):
+			return "decal %d (%s) at %s is off the estate" % [i, d.kind, d.pos]
 	var spawn_2d := Vector2(spawn.x, spawn.z)
 	if not is_point_free(spawn_2d, 0.5):
 		return "spawn %s is blocked by a building, road or parking lot, or is outside the estate" % spawn

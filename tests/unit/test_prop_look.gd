@@ -9,9 +9,12 @@ func _tree(seed: int) -> StaticBody3D:
 
 func test_tree_crown_is_cutout_cards() -> void:
 	var crown: MeshInstance3D = _tree(0).get_node("Crown")
-	var mat := crown.mesh.surface_get_material(0) as StandardMaterial3D
-	assert_eq(mat.transparency, BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR)
-	assert_eq(mat.cull_mode, BaseMaterial3D.CULL_DISABLED, "cards show from both sides")
+	var mat := crown.mesh.surface_get_material(0) as ShaderMaterial
+	var code := mat.shader.code
+	assert_string_contains(code, "ALPHA_SCISSOR_THRESHOLD", "leaves are cut out, not blended")
+	assert_string_contains(code, "cull_disabled", "cards show from both sides")
+	assert_string_contains(code, "COLOR.rgb", "vertex colour shades the crown")
+	assert_not_null(mat.get_shader_parameter(&"albedo_tex"))
 	assert_gt(crown.mesh.get_faces().size() / 3, 24, "several clusters of crossed cards")
 
 
@@ -39,7 +42,8 @@ func test_same_seed_same_tree() -> void:
 
 
 func test_street_furniture_is_one_mesh_with_a_surface_per_material() -> void:
-	for kind: StringName in [&"lamp", &"bench", &"climbing_frame", &"carpet_beater", &"kiosk", &"tram_stop"]:
+	for kind: StringName in [&"lamp", &"bench", &"climbing_frame", &"carpet_beater", &"kiosk", &"tram_stop",
+			&"bin", &"container_bay", &"phone_booth", &"poster_column", &"bike_rack", &"sign"]:
 		var prop := PropBuilder.build({kind = kind, pos = Vector2.ZERO, rot = 0.0, seed = 0})
 		autofree(prop)
 		var meshes := prop.get_children().filter(func(n: Node) -> bool: return n is MeshInstance3D)
@@ -72,3 +76,63 @@ func test_props_that_look_alike_share_one_mesh() -> void:
 	assert_same(build.call(&"climbing_frame", 0), build.call(&"climbing_frame", PropBuilder.PAINTS.size()), "same paint, same mesh")
 	assert_ne(build.call(&"climbing_frame", 0), build.call(&"climbing_frame", 1), "another paint gets its own mesh")
 	assert_ne(build.call(&"kiosk", 0), build.call(&"lamp", 0))
+
+
+func test_trunk_and_crown_bend_alike_in_the_wind() -> void:
+	var tree := _tree(2)
+	var crown: ShaderMaterial = (tree.get_node("Crown") as MeshInstance3D).mesh.surface_get_material(0)
+	var trunk: ShaderMaterial = (tree.get_node("Trunk") as MeshInstance3D).mesh.surface_get_material(0)
+	for code: String in [crown.shader.code, trunk.shader.code]:
+		assert_string_contains(code, "tree_bend(VERTEX", "both run the same bend")
+	for param: StringName in [&"sway", &"reference_height"]:
+		assert_eq(crown.get_shader_parameter(param), trunk.get_shader_parameter(param), param)
+	assert_same(crown, (_tree(2 + 3).get_node("Crown") as MeshInstance3D).mesh.surface_get_material(0), "trees share their leaf material")
+
+
+func test_lamp_throws_a_dim_additive_pool_of_light_at_night() -> void:
+	var lamp := PropBuilder.build({kind = &"lamp", pos = Vector2.ZERO, rot = 0.0, seed = 0})
+	autofree(lamp)
+	var mesh: Mesh = (lamp.get_node("Mesh") as MeshInstance3D).mesh
+	var mats := []
+	for s in mesh.get_surface_count():
+		mats.append(mesh.surface_get_material(s))
+	for mat: StandardMaterial3D in [PropBuilder.pool_material(), PropBuilder.cone_material()]:
+		assert_has(mats, mat, "merged into the lamp, so it fades with it")
+		assert_eq(mat.blend_mode, BaseMaterial3D.BLEND_MODE_ADD)
+		assert_eq(mat.albedo_color, Color.BLACK, "adds nothing by day")
+		assert_true(mat.disable_fog)
+	NightLights.apply(1.0)
+	assert_lt(PropBuilder.pool_material().emission_energy_multiplier, 1.0, "never blooms past HDR 1.0")
+	assert_gt(PropBuilder.pool_material().emission_energy_multiplier, 0.0, "glows at night")
+	NightLights.apply(0.0)
+	assert_eq(PropBuilder.pool_material().emission_energy_multiplier, 0.0)
+
+
+func test_each_road_sign_is_its_own_look() -> void:
+	var meshes := {}
+	for seed in PropBuilder.SIGNS.size():
+		var sign := PropBuilder.build({kind = &"sign", pos = Vector2.ZERO, rot = 0.0, seed = seed})
+		autofree(sign)
+		meshes[(sign.get_node("Mesh") as MeshInstance3D).mesh] = true
+	assert_eq(meshes.size(), PropBuilder.SIGNS.size())
+
+
+func test_give_way_triangle_points_down() -> void:
+	var sign := PropBuilder.build({kind = &"sign", pos = Vector2.ZERO, rot = 0.0, seed = PropBuilder.SIGNS.find(&"give_way")})
+	autofree(sign)
+	var mesh: Mesh = (sign.get_node("Mesh") as MeshInstance3D).mesh
+	for s in mesh.get_surface_count():
+		if mesh.surface_get_material(s) == MeshKit.flat(PropBuilder.SIGN_WHITE):
+			var verts: PackedVector3Array = mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]
+			var low := INF
+			var high := -INF
+			var lows := 0
+			for v in verts:
+				low = minf(low, v.y)
+				high = maxf(high, v.y)
+			for v in verts:
+				if is_equal_approx(v.y, low):
+					lows += 1
+			assert_eq(lows, verts.size() / 3, "one corner at the bottom, in every triangle")
+			return
+	fail_test("no white face on the give-way sign")

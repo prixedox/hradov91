@@ -117,8 +117,11 @@ func test_block_detail_hides_beyond_detail_range() -> void:
 	add_child_autofree(block)
 	var parts := _geometry(block)
 	assert_gt(parts.size(), 3)
+	var life := block.get_node("Life")
 	for g: GeometryInstance3D in parts:
-		assert_eq(g.visibility_range_end, BuildingBuilder.DETAIL_RANGE, "%s" % g.name)
+		# Aerials, washing and the like are small enough to go well before the rest.
+		var expected := FacadeLife.RANGE if life.is_ancestor_of(g) else BuildingBuilder.DETAIL_RANGE
+		assert_eq(g.visibility_range_end, expected, "%s" % g.name)
 		assert_eq(g.visibility_range_fade_mode, GeometryInstance3D.VISIBILITY_RANGE_FADE_SELF)
 
 
@@ -171,6 +174,7 @@ func test_cells_rebuild_the_whole_world() -> void:
 	autofree(whole)
 	var expected := _placed(whole.get_node("Buildings"))
 	expected.merge(_placed(whole.get_node("Props")))
+	expected.merge(_placed(whole.get_node("Detail")))
 	var index := WorldCells.index(layout)
 	var got := {}
 	for cell: Vector2i in index:

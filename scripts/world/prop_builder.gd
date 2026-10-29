@@ -7,14 +7,37 @@ const METAL := Color("6a6e70")
 const LAMP_CONCRETE := Color("9a978f")
 const KIOSK_GREEN := Color("4a6b3f")
 const LAMP_LIGHT := Color("ffd9a0")
+## The fake light a lamp throws at night: a pool on the ground and a faint cone of
+## haze. Added on top of the scene and kept dim, so it never blooms past HDR 1.0.
+const POOL_RADIUS := 4.5
+const POOL_HEIGHT := 0.15
+const POOL_ENERGY := 0.6
+const CONE_ENERGY := 0.06
 ## Street furniture fades out here; trees, kiosks and tram stops shape the skyline for longer.
 const SMALL_PROP_RANGE := 120.0
 const LARGE_PROP_RANGE := 300.0
-const LARGE_PROPS: Array[StringName] = [&"tree", &"kiosk", &"tram_stop"]
+const LARGE_PROPS: Array[StringName] = [&"tree", &"kiosk", &"tram_stop", &"catenary_pole"]
+## Tram overhead line: poles this far apart, each carrying the span to the next one
+## along its local +X; the arm reaches CATENARY_REACH along -Z to over the track.
+const CATENARY_SPACING := 30.0
+const CATENARY_REACH := 4.0
+const CONTACT_HEIGHT := 5.8
+## Road signs a sign prop's seed picks between, by `seed % SIGNS.size()`.
+const SIGNS: Array[StringName] = [&"give_way", &"main_road", &"stop"]
+const SIGN_RED := Color("b02a24")
+const SIGN_YELLOW := Color("e0b020")
+const SIGN_WHITE := Color("eeeae0")
+const SIGN_BACK := Color("8a8e90")
+const BOOTH_CREAM := Color("d8cfa8")
+const BOOTH_BLUE := Color("2f4f8a")
+const BIN_GREEN := Color("3f5a3a")
+const GALVANISED := Color("9a9e9c")
 const TRUNK_RADIUS := 0.22
 const CROWN_CLUSTERS := 12
 
 static var _lamp_glow: StandardMaterial3D
+static var _pool_material: StandardMaterial3D
+static var _cone_material: StandardMaterial3D
 ## "kind:look" -> merged mesh. Merging reads meshes back from the GPU (tens of ms a prop
 ## while streaming), so each look is merged once and shared.
 static var _merged: Dictionary = {}
@@ -28,6 +51,40 @@ static func lamp_glow() -> StandardMaterial3D:
 		_lamp_glow.emission = LAMP_LIGHT
 	NightLights.register(_lamp_glow, 3.0)
 	return _lamp_glow
+
+
+## The material of a lamp's light pool, glowing only after dark.
+static func pool_material() -> StandardMaterial3D:
+	if _pool_material == null:
+		_pool_material = _added_light()
+	NightLights.register(_pool_material, POOL_ENERGY)
+	return _pool_material
+
+
+static func cone_material() -> StandardMaterial3D:
+	if _cone_material == null:
+		_cone_material = _added_light()
+	NightLights.register(_cone_material, CONE_ENERGY)
+	return _cone_material
+
+
+## Black and additive, so by day it adds nothing; at night its emission, shaped by
+## the radial light_pool texture, is added onto whatever lies behind it.
+static func _added_light() -> StandardMaterial3D:
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color.BLACK
+	mat.metallic_specular = 0.0
+	mat.roughness = 1.0
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	# Fog would otherwise be added on top as well, lighting the haze at noon.
+	mat.disable_fog = true
+	mat.disable_receive_shadows = true
+	mat.emission = LAMP_LIGHT
+	mat.emission_texture = TexCache.texture(&"light_pool", 0)
+	mat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+	return mat
 
 
 static func build(prop: Dictionary) -> StaticBody3D:
@@ -45,6 +102,13 @@ static func build(prop: Dictionary) -> StaticBody3D:
 		&"carpet_beater": _carpet_beater(body)
 		&"kiosk": _kiosk(body, _look(prop))
 		&"tram_stop": _tram_stop(body)
+		&"bin": _bin(body)
+		&"container_bay": _container_bay(body)
+		&"phone_booth": _phone_booth(body)
+		&"poster_column": _poster_column(body)
+		&"bike_rack": _bike_rack(body)
+		&"sign": _sign(body, SIGNS[_look(prop)])
+		&"catenary_pole": _catenary_pole(body, _look(prop) == 0)
 		_:
 			push_error("PropBuilder.build: unknown prop kind '%s' in %s" % [prop.kind, prop])
 	if prop.kind != &"tree":
@@ -62,6 +126,9 @@ static func _look(prop: Dictionary) -> int:
 	match prop.kind:
 		&"climbing_frame": return prop.seed % PAINTS.size()
 		&"kiosk": return posmod(prop.seed, BuildingBuilder.TEXTURE_VARIANTS)
+		&"sign": return posmod(prop.seed, SIGNS.size())
+		# Seed 1 is the last pole of a line, with no span onwards.
+		&"catenary_pole": return posmod(prop.seed, 2)
 	return 0
 
 
@@ -174,24 +241,19 @@ static func _cards(st: SurfaceTool, at: Vector3, half: float, yaw: float, normal
 
 
 static var _leaf_cache: Dictionary = {}
-static var _bark_material: StandardMaterial3D
+static var _bark_material: ShaderMaterial
 
 
-static func _leaf_material(variant: int) -> StandardMaterial3D:
+## Leaf cards swaying in the wind; one material per leaf texture, shared by every tree.
+static func _leaf_material(variant: int) -> ShaderMaterial:
 	if not _leaf_cache.has(variant):
-		var mat := TexCache.material(&"leaves", variant)
-		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-		mat.alpha_scissor_threshold = 0.4
-		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-		mat.roughness = 1.0
-		_leaf_cache[variant] = mat
+		_leaf_cache[variant] = Wind.leaf_material(TexCache.texture(&"leaves", variant))
 	return _leaf_cache[variant]
 
 
-static func _bark() -> StandardMaterial3D:
+static func _bark() -> ShaderMaterial:
 	if _bark_material == null:
-		_bark_material = TexCache.material(&"bark", 0)
-		_bark_material.vertex_color_use_as_albedo = false
+		_bark_material = Wind.bark_material(TexCache.texture(&"bark", 0))
 	return _bark_material
 
 
@@ -200,6 +262,45 @@ static func _lamp(body: StaticBody3D) -> void:
 	MeshKit.add_box(body, "Arm", Vector3(0.08, 0.08, 1.4), Vector3(0, 5.9, -0.7), MeshKit.flat(METAL))
 	MeshKit.add_box(body, "Head", Vector3(0.35, 0.18, 0.6), Vector3(0, 5.75, -1.3), MeshKit.flat(METAL))
 	MeshKit.add_box(body, "Bulb", Vector3(0.3, 0.04, 0.5), Vector3(0, 5.72, -1.3), lamp_glow())
+	MeshKit.add_mesh(body, "Pool", _light_pool_mesh(), Vector3(0, POOL_HEIGHT, -1.3))
+	MeshKit.add_mesh(body, "Cone", _light_cone_mesh(5.6), Vector3(0, 0, -1.3))
+
+
+## A flat square facing up whose texture fades to black at POOL_RADIUS.
+static func _light_pool_mesh() -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var r := POOL_RADIUS
+	var corners := [Vector3(-r, 0, -r), Vector3(r, 0, -r), Vector3(r, 0, r), Vector3(-r, 0, r)]
+	var uvs := [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]
+	for i: int in [0, 1, 2, 0, 2, 3]:
+		st.set_normal(Vector3.UP)
+		st.set_uv(uvs[i])
+		st.add_vertex(corners[i])
+	var mesh := st.commit()
+	mesh.surface_set_material(0, pool_material())
+	return mesh
+
+
+## An open cone from the lamp head at `top` down to the pool's rim. Its UVs run from the
+## light_pool texture's centre at the head to its dark rim at the ground, so it fades downwards.
+static func _light_cone_mesh(top: float) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var sides := 10
+	for i in sides:
+		var a := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / sides)
+		var b := Vector3.RIGHT.rotated(Vector3.UP, TAU * (i + 1) / sides)
+		var ring := [a * 0.15 + Vector3.UP * top, b * 0.15 + Vector3.UP * top, b * POOL_RADIUS * 0.7, a * POOL_RADIUS * 0.7]
+		var vs := [0.5, 0.5, 1.0, 1.0]
+		# Wound so the outside faces the viewer; the inside is culled and never adds twice.
+		for k: int in [0, 2, 1, 0, 3, 2]:
+			st.set_normal(((ring[k] as Vector3) * Vector3(1, 0, 1)).normalized())
+			st.set_uv(Vector2(0.5, vs[k]))
+			st.add_vertex(ring[k])
+	var mesh := st.commit()
+	mesh.surface_set_material(0, cone_material())
+	return mesh
 
 
 static func _bench(body: StaticBody3D) -> void:
@@ -253,3 +354,174 @@ static func _tram_stop(body: StaticBody3D) -> void:
 	MeshKit.add_box(body, "Roof", Vector3(4.4, 0.1, 1.6), Vector3(0, 2.4, 0), MeshKit.flat(Color("4a4f52")))
 	_solid(body, "Back", Vector3(4.0, 1.8, 0.05), Vector3(0, 0.4, -0.65), MeshKit.flat(Color("7a8a90")))
 	_solid(body, "Seat", Vector3(3.0, 0.06, 0.4), Vector3(0, 0.45, -0.4), MeshKit.flat(Color("6b4a2e")))
+
+
+## A litter bin: an open basket on a post, as by every bench and stop.
+static func _bin(body: StaticBody3D) -> void:
+	_cylinder(body, "Post", 1.0, 0.04, Vector3(0, 0, -0.26), MeshKit.flat(METAL), false)
+	_cylinder(body, "Basket", 0.55, 0.22, Vector3(0, 0.45, 0), MeshKit.flat(BIN_GREEN), true)
+	_cylinder(body, "Rim", 0.04, 0.24, Vector3(0, 1.0, 0), MeshKit.flat(METAL), false)
+
+
+## A concrete pen for the bins of one stairwell: three galvanised popelnice and a big
+## green container, the open side facing +Z where the binmen come.
+static func _container_bay(body: StaticBody3D) -> void:
+	var concrete := BuildingBuilder.wall_concrete()
+	_solid(body, "Back", Vector3(5.0, 1.3, 0.15), Vector3(0, 0, -0.9), concrete)
+	for x: float in [-2.45, 2.45]:
+		_solid(body, "Side", Vector3(0.15, 1.3, 1.9), Vector3(x, 0, 0), concrete)
+	for i in 3:
+		var at := Vector3(-1.8 + i * 0.68, 0, -0.35)
+		_cylinder(body, "Popelnice", 0.88, 0.29, at, MeshKit.flat(GALVANISED), true)
+		_cylinder(body, "Lid", 0.06, 0.31, at + Vector3(0, 0.88, 0), MeshKit.flat(GALVANISED.darkened(0.25)), false)
+	_solid(body, "Container", Vector3(1.4, 1.05, 1.1), Vector3(1.4, 0.12, -0.25), MeshKit.flat(Color("3f6a3a")))
+	MeshKit.add_box(body, "ContainerLid", Vector3(1.5, 0.08, 1.2), Vector3(1.4, 1.17, -0.25), MeshKit.flat(Color("2f4f2a")))
+	for x: float in [0.9, 1.9]:
+		MeshKit.add_box(body, "Wheel", Vector3(0.08, 0.14, 0.14), Vector3(x, 0, 0.15), MeshKit.flat(Color("202020")))
+
+
+## A street phone box: cream frame, blue band, glass on three sides, door at +Z.
+static func _phone_booth(body: StaticBody3D) -> void:
+	var cream := MeshKit.flat(BOOTH_CREAM)
+	var glass := MeshKit.flat(BuildingBuilder.GLASS_COLOR.lightened(0.15))
+	MeshKit.add_box_shape(body, Vector3(1.0, 2.3, 1.0), Vector3.ZERO)
+	MeshKit.add_box(body, "Floor", Vector3(1.0, 0.1, 1.0), Vector3.ZERO, cream)
+	MeshKit.add_box(body, "Roof", Vector3(1.1, 0.12, 1.1), Vector3(0, 2.3, 0), cream)
+	MeshKit.add_box(body, "Band", Vector3(1.02, 0.25, 1.02), Vector3(0, 2.05, 0), MeshKit.flat(BOOTH_BLUE))
+	for x: float in [-0.47, 0.47]:
+		for z: float in [-0.47, 0.47]:
+			MeshKit.add_box(body, "Pillar", Vector3(0.07, 1.95, 0.07), Vector3(x, 0.1, z), cream)
+	for side: Array in [[Vector3(0.9, 1.5, 0.03), Vector3(0, 0.45, -0.48)], [Vector3(0.03, 1.5, 0.9), Vector3(-0.48, 0.45, 0)], [Vector3(0.03, 1.5, 0.9), Vector3(0.48, 0.45, 0)], [Vector3(0.9, 1.5, 0.03), Vector3(0, 0.45, 0.48)]]:
+		MeshKit.add_box(body, "Glass", side[0], side[1], glass)
+	MeshKit.add_box(body, "Phone", Vector3(0.3, 0.45, 0.15), Vector3(0, 1.1, -0.4), MeshKit.flat(Color("2a2a2a")))
+	MeshKit.add_box(body, "Kick", Vector3(1.0, 0.35, 1.0), Vector3(0, 0.1, 0), cream)
+
+
+static var _posters_material: StandardMaterial3D
+
+
+## A round advertising column pasted with bills, under a little green cap.
+static func _poster_column(body: StaticBody3D) -> void:
+	if _posters_material == null:
+		_posters_material = TexCache.material(&"posters", 0, Vector3(2, 1, 1))
+		_posters_material.vertex_color_use_as_albedo = false
+	var cyl := CylinderMesh.new()
+	cyl.height = 2.6
+	cyl.top_radius = 0.6
+	cyl.bottom_radius = 0.6
+	cyl.radial_segments = 12
+	cyl.rings = 1
+	cyl.material = _posters_material
+	MeshKit.add_mesh(body, "Posters", cyl, Vector3(0, 0.3 + 1.3, 0))
+	_cylinder(body, "Base", 0.3, 0.66, Vector3.ZERO, BuildingBuilder.wall_concrete(), true)
+	var cap := CylinderMesh.new()
+	cap.height = 0.45
+	cap.top_radius = 0.1
+	cap.bottom_radius = 0.72
+	cap.radial_segments = 12
+	cap.rings = 1
+	cap.material = MeshKit.flat(Color("3a5a3a"))
+	MeshKit.add_mesh(body, "Cap", cap, Vector3(0, 2.9 + 0.225, 0))
+	var shape := CollisionShape3D.new()
+	var c := CylinderShape3D.new()
+	c.height = 3.1
+	c.radius = 0.66
+	shape.shape = c
+	shape.position = Vector3(0, 1.55, 0)
+	body.add_child(shape)
+
+
+## A low row of bent-pipe hoops to lean a bike's front wheel in.
+static func _bike_rack(body: StaticBody3D) -> void:
+	var metal := MeshKit.flat(GALVANISED)
+	_solid(body, "Rail", Vector3(3.0, 0.05, 0.05), Vector3(0, 0.05, 0), metal)
+	for i in 6:
+		var x := -1.25 + i * 0.5
+		for z: float in [-0.12, 0.12]:
+			MeshKit.add_box(body, "Hoop", Vector3(0.03, 0.55, 0.03), Vector3(x, 0, z), metal)
+		MeshKit.add_box(body, "Hoop", Vector3(0.03, 0.03, 0.27), Vector3(x, 0.55, 0), metal)
+
+
+## A traffic sign on a pole, its face towards +Z: the give-way triangle, the yellow
+## main-road diamond or the red stop octagon.
+static func _sign(body: StaticBody3D, sign: StringName) -> void:
+	_cylinder(body, "Pole", 2.6, 0.035, Vector3.ZERO, MeshKit.flat(SIGN_BACK), true)
+	var centre := Vector3(0, 2.25, 0.05)
+	var outline: PackedVector2Array
+	var rim := SIGN_RED
+	var face := SIGN_WHITE
+	match sign:
+		&"give_way":
+			outline = _polygon(3, 0.5, -PI / 2.0)
+		&"main_road":
+			outline = _polygon(4, 0.4, 0.0)
+			rim = SIGN_WHITE
+			face = SIGN_YELLOW
+		&"stop":
+			outline = _polygon(8, 0.4, PI / 8.0)
+			rim = SIGN_WHITE
+			face = SIGN_RED
+	_plate(body, "Back", outline, centre, -0.01, MeshKit.flat(SIGN_BACK), true)
+	_plate(body, "Rim", outline, centre, 0.0, MeshKit.flat(rim), false)
+	var inner := PackedVector2Array()
+	for p in outline:
+		inner.append(p * 0.72)
+	_plate(body, "Face", inner, centre, 0.005, MeshKit.flat(face), false)
+
+
+## A regular polygon of `sides` with corners `radius` from the centre, the first at `start` radians.
+static func _polygon(sides: int, radius: float, start: float) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	for i in sides:
+		out.append(Vector2.from_angle(start + TAU * i / sides) * radius)
+	return out
+
+
+## A flat convex plate in the XY plane at `centre` + `z`, facing +Z or, `backwards`, -Z.
+static func _plate(body: StaticBody3D, name: String, outline: PackedVector2Array, centre: Vector3, z: float, mat: Material, backwards: bool) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var normal := Vector3.FORWARD if backwards else Vector3.BACK
+	for i in range(1, outline.size() - 1):
+		var tri := [outline[0], outline[i + 1], outline[i]] if not backwards else [outline[0], outline[i], outline[i + 1]]
+		for p: Vector2 in tri:
+			st.set_normal(normal)
+			st.add_vertex(Vector3(p.x, p.y, z))
+	var mesh := st.commit()
+	mesh.surface_set_material(0, mat)
+	MeshKit.add_mesh(body, name, mesh, centre)
+
+
+## A steel tram pole with its bracket arm, and the overhead line to the next pole: a taut
+## contact wire under a sagging messenger wire, hung from it by droppers.
+static func _catenary_pole(body: StaticBody3D, with_span: bool) -> void:
+	var steel := MeshKit.flat(Color("5a6064"))
+	var wire := MeshKit.flat(Color("2a2a2a"))
+	_cylinder(body, "Pole", 7.4, 0.12, Vector3.ZERO, steel, true)
+	MeshKit.add_box(body, "Arm", Vector3(0.08, 0.08, CATENARY_REACH + 0.3), Vector3(0, 6.9, -CATENARY_REACH / 2.0), steel)
+	MeshKit.add_box(body, "Stay", Vector3(0.05, 0.05, CATENARY_REACH), Vector3(0, CONTACT_HEIGHT + 0.25, -CATENARY_REACH / 2.0), steel)
+	if not with_span:
+		return
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var z := -CATENARY_REACH
+	var top := GroundBuilder.TRAM_BED.y
+	MeshKit.box_into(st, Vector3(CATENARY_SPACING, 0.025, 0.025), Vector3(CATENARY_SPACING / 2.0, top + CONTACT_HEIGHT, z))
+	var pieces := 6
+	for i in pieces:
+		var a := messenger_height(float(i) / pieces)
+		var b := messenger_height(float(i + 1) / pieces)
+		var x := CATENARY_SPACING * (i + 0.5) / pieces
+		var piece := MeshKit.add_box(body, "Messenger", Vector3(CATENARY_SPACING / pieces + 0.05, 0.025, 0.025), Vector3(x, top + (a + b) / 2.0, z), wire)
+		piece.rotation.z = atan2(b - a, CATENARY_SPACING / pieces)
+		if i > 0:
+			MeshKit.box_into(st, Vector3(0.015, a - CONTACT_HEIGHT, 0.015), Vector3(CATENARY_SPACING * i / pieces, top + CONTACT_HEIGHT, z))
+	var mesh := st.commit()
+	mesh.surface_set_material(0, wire)
+	MeshKit.add_mesh(body, "Contact", mesh, Vector3.ZERO)
+
+
+## Height of the messenger wire above the rails at `t` (0 to 1) along a span: a parabola
+## from the arms down to its lowest point mid-span.
+static func messenger_height(t: float) -> float:
+	return CONTACT_HEIGHT + 0.9 - 0.5 * 4.0 * t * (1.0 - t)

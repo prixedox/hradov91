@@ -128,3 +128,34 @@ func test_pickup_inside_building_detected() -> void:
 	l.buildings = [{kind = &"shop", rect = Rect2(100, 100, 20, 12), height = 4.0, seed = 0}]
 	l.pickups = [{kind = &"bat", pos = Vector2(110, 105)}]
 	assert_string_contains(l.validate(), "pickup 0 (bat)")
+
+
+func test_druzba_has_street_furniture_on_the_lawns() -> void:
+	var l := EstateDruzba.build()
+	var hard := GroundDetail.hard_rects(l)
+	var kinds := {}
+	for p: Dictionary in l.props:
+		if not p.kind in [&"bin", &"container_bay", &"phone_booth", &"poster_column", &"bike_rack", &"sign"]:
+			continue
+		kinds[p.kind] = kinds.get(p.kind, 0) + 1
+		for r: Rect2 in hard:
+			assert_false(r.has_point(p.pos), "%s at %s stands on a road, pavement or path, in people's way" % [p.kind, p.pos])
+	for k: StringName in [&"bin", &"container_bay", &"phone_booth", &"poster_column", &"bike_rack"]:
+		assert_gte(kinds.get(k, 0), 1, k)
+	assert_gte(kinds.get(&"sign", 0), 8, "signs at every junction")
+	assert_gte(kinds.get(&"container_bay", 0), l.blocks.size(), "a bin bay for every block")
+
+
+func test_tram_line_poles_hand_their_span_to_the_next() -> void:
+	var l := EstateDruzba.build()
+	var poles := l.props.filter(func(p: Dictionary) -> bool: return p.kind == &"catenary_pole")
+	assert_gt(poles.size(), 5)
+	for i in poles.size():
+		assert_almost_eq(poles[i].pos.y - PropBuilder.CATENARY_REACH, l.tram_track.from.y, 0.001, "the arm reaches over the track")
+		if i + 1 < poles.size():
+			assert_eq(poles[i].seed, 0, "carries a span")
+			assert_almost_eq(poles[i + 1].pos.x - poles[i].pos.x, PropBuilder.CATENARY_SPACING, 0.001, "the span ends at the next pole")
+	assert_eq(poles[poles.size() - 1].seed, 1, "the last pole carries none")
+	assert_lte(poles[poles.size() - 1].pos.x, l.tram_track.to.x)
+	assert_almost_eq(PropBuilder.messenger_height(0.0), PropBuilder.messenger_height(1.0), 0.001, "both ends hang from an arm")
+	assert_gt(PropBuilder.messenger_height(0.5), PropBuilder.CONTACT_HEIGHT, "the messenger sags but stays above the contact wire")

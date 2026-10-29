@@ -77,6 +77,7 @@ func _physics_process(delta: float) -> void:
 	if target and is_instance_valid(target):
 		var goal := Vector2(target.global_position.x, target.global_position.z)
 		var dist := pos.distance_to(goal)
+		var held_by_car := false
 		if dist <= PURSUIT_RANGE and _open_ground_to(target):
 			aim = goal
 			# Brake early enough to stop STOP_AT short (about 5 m/s² of braking).
@@ -84,6 +85,7 @@ func _physics_process(delta: float) -> void:
 			# Closing on a player on foot, never plough into another car (the other unit, traffic).
 			if not target.is_driving() and _car_ahead():
 				want = 0.0
+				held_by_car = true
 		elif dist <= GOOD_ENOUGH and not target.is_driving():
 			# Close but out of sight (behind a shop): pull up here, the officers walk.
 			want = 0.0
@@ -93,7 +95,8 @@ func _physics_process(delta: float) -> void:
 				_reroute_s = REROUTE_S
 				brain.set_route(LaneRoute.find(brain.graph, brain.lane, goal))
 		var speed := absf(car.forward_speed())
-		_stalled_s = _stalled_s + delta if speed < 0.5 and dist <= GOOD_ENOUGH else 0.0
+		# A car pulled over for the siren can stand in the way for good: then run too.
+		_stalled_s = _stalled_s + delta if speed < 0.5 and (dist <= GOOD_ENOUGH or held_by_car) else 0.0
 		var close_and_still := dist <= ARRIVED_WITHIN and speed < 0.5
 		if not arrived and not target.is_driving() and (close_and_still or _stalled_s >= STALLED_S):
 			arrived = true
