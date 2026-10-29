@@ -2,7 +2,7 @@ extends GutTest
 
 const KINDS := [&"panel_facade_lit", &"car_paint", &"coat", &"denim", &"police_paint", &"uniform", 
 	&"panel_facade", &"panel_side", &"asphalt", &"pavement", &"concrete", &"grass",
-	&"brick", &"garage_door", &"tracksuit", &"bark", &"leaves", &"shop_sign",
+	&"brick", &"garage_door", &"tracksuit", &"bark", &"leaves", &"shop_sign", &"face",
 ]
 
 
@@ -80,3 +80,19 @@ func test_facade_lit_mask_matches_windows() -> void:
 	# A slab pixel above the first window is never lit.
 	var win: Rect2i = TexGen.FACADE_WINDOW_RECT
 	assert_lt(img.get_pixel(win.position.x + 4, 6).get_luminance(), 0.01)
+
+
+func test_leaves_are_cutout_cards() -> void:
+	var img := TexGen.make(&"leaves", 1)
+	assert_eq(img.get_format(), Image.FORMAT_RGBA8)
+	var clear := 0
+	var solid := 0
+	for y in img.get_height():
+		for x in img.get_width():
+			var a := img.get_pixel(x, y).a
+			clear += int(a < 0.1)
+			solid += int(a > 0.9)
+	var area := img.get_width() * img.get_height()
+	assert_gt(clear, area / 5, "gaps between the leaves")
+	assert_gt(solid, area / 3, "enough leaves to read as foliage")
+	assert_gt(img.get_pixel(img.get_width() / 2, img.get_height() / 2).a, 0.9, "dense in the middle")

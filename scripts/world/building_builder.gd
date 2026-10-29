@@ -7,6 +7,14 @@ const BAY_WIDTH := 3.6
 const CHIMNEY_HEIGHT := 40.0
 const DOOR_COLOR := Color("3a2e25")
 const GLASS_COLOR := Color("1a2026")
+const GARAGE_WIDTH := 3.0
+const BALCONY_DEPTH := 1.1
+const PARAPET_HEIGHT := 0.9
+const PLINTH_HEIGHT := 0.7
+## Painted balcony fronts: one colour per block, as the estates were done.
+const BALCONY_PAINTS: Array[Color] = [Color("c39a4e"), Color("a4553c"), Color("4f7f86"), Color("8a8f52"), Color("d6cdb5")]
+## Shop awnings.
+const AWNINGS: Array[Color] = [Color("a8322a"), Color("2f5fa8"), Color("3f7a4a"), Color("c08a2a")]
 ## Beyond this many metres from the camera a block is drawn by its impostor.
 const DETAIL_RANGE := 250.0
 
@@ -24,7 +32,9 @@ static func block(spec: Dictionary) -> StaticBody3D:
 	var along_x := rect.size.x >= rect.size.y
 	MeshKit.add_mesh(body, "Body", _block_mesh(spec), Vector3.ZERO)
 	var concrete := Vector2(0.25, 0.25)
-	_add_box(body, "Roof", Vector3(size.x + 0.3, 0.5, size.z + 0.3), Vector3(0, height, 0), &"concrete", concrete)
+	_add_parapet(body, size)
+	_add_plinth(body, size)
+	_add_balconies(body, size, along_x, spec.seed)
 	var motor_offset := Vector3(-size.x / 4.0, height + 0.5, 0) if along_x else Vector3(0, height + 0.5, -size.z / 4.0)
 	_add_box(body, "LiftMotor", Vector3(4, 2.5, 4), motor_offset, &"concrete", concrete)
 	_add_entrances(body, size, along_x, spec.entrances)
@@ -91,19 +101,27 @@ static func building(spec: Dictionary) -> StaticBody3D:
 			var mesh := MeshKit.box(size, Vector2(0.25, 0.25))
 			_set_all(mesh, TexCache.material(&"concrete", spec.seed))
 			MeshKit.add_mesh(body, "Body", mesh, Vector3.ZERO)
-			_add_flat_box(body, "Windows", Vector3(size.x * 0.8, 1.6, 0.06), Vector3(0, 1.1, size.z / 2.0), GLASS_COLOR)
-			_add_flat_box(body, "Door", Vector3(1.4, 2.2, 0.08), Vector3(size.x * 0.3, 0, size.z / 2.0), DOOR_COLOR)
+			_add_flat_box(body, "WindowFrame", Vector3(size.x * 0.8 + 0.2, 1.8, 0.06), Vector3(0, 1.0, size.z / 2.0), Color("8a8478"))
+			_add_flat_box(body, "Windows", Vector3(size.x * 0.8, 1.6, 0.08), Vector3(0, 1.1, size.z / 2.0), GLASS_COLOR)
+			_add_flat_box(body, "Door", Vector3(1.4, 2.2, 0.1), Vector3(size.x * 0.3, 0, size.z / 2.0), DOOR_COLOR)
 			_add_sign(body, spec.seed, Vector3(0, size.y - 0.9, size.z / 2.0 + 0.05))
+			var awning := MeshKit.add_box(body, "Awning", Vector3(size.x * 0.85, 0.08, 1.3), Vector3(0, 2.9, size.z / 2.0 + 0.62), MeshKit.flat(AWNINGS[spec.seed % AWNINGS.size()]))
+			awning.rotation.x = 0.3
+			_add_cornice(body, size)
 		&"garage_row":
-			var mesh := MeshKit.box(size, Vector2(1.0 / 6.0, 1.0 / size.y))
+			var mesh := MeshKit.box(size, Vector2(1.0 / GARAGE_WIDTH, 1.0 / size.y))
 			mesh.surface_set_material(MeshKit.Surface.Z_FACES, TexCache.material(&"garage_door", spec.seed))
 			mesh.surface_set_material(MeshKit.Surface.X_FACES, TexCache.material(&"concrete", spec.seed))
 			mesh.surface_set_material(MeshKit.Surface.Y_FACES, TexCache.material(&"concrete", spec.seed))
 			MeshKit.add_mesh(body, "Body", mesh, Vector3.ZERO)
+			# Roof slab overhanging the doors, as on every garage row.
+			MeshKit.add_box(body, "Roof", Vector3(size.x + 0.3, 0.2, size.z + 0.8), Vector3(0, size.y, 0.3), _concrete(3))
+			_add_garage_pillars(body, size)
 		&"boiler_house":
 			var mesh := MeshKit.box(size, Vector2(0.25, 0.25))
 			_set_all(mesh, TexCache.material(&"brick", spec.seed))
 			MeshKit.add_mesh(body, "Body", mesh, Vector3.ZERO)
+			_add_cornice(body, size)
 			_add_chimney(body, spec.chimney - rect.get_center())
 		_:
 			push_error("BuildingBuilder.building: unknown kind '%s' in %s; expected shop, pub, herna, garage_row or boiler_house" % [spec.kind, spec])
@@ -140,6 +158,98 @@ static func _add_flat_box(parent: Node3D, name: String, size: Vector3, pos: Vect
 	MeshKit.add_box(parent, name, size, pos, MeshKit.flat(color))
 
 
+## Attika: a low wall round the flat roof, instead of a lid.
+## Concrete posts between the doors, on the seams where the door texture repeats.
+static func _add_garage_pillars(body: Node3D, size: Vector3) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in floori(size.x / GARAGE_WIDTH) + 1:
+		MeshKit.box_into(st, Vector3(0.4, size.y, 0.16), Vector3(-size.x / 2.0 + i * GARAGE_WIDTH, 0, size.z / 2.0))
+	st.generate_normals()
+	var mesh := st.commit()
+	mesh.surface_set_material(0, _concrete(3))
+	MeshKit.add_mesh(body, "Pillars", mesh, Vector3.ZERO)
+
+
+## A concrete band round the top of a low building.
+static func _add_cornice(body: Node3D, size: Vector3) -> void:
+	MeshKit.add_box(body, "Cornice", Vector3(size.x + 0.3, 0.4, size.z + 0.3), Vector3(0, size.y - 0.1, 0), _concrete(4))
+
+
+static func _add_parapet(body: Node3D, size: Vector3) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var t := 0.3
+	var top := Vector3(0, size.y, 0)
+	MeshKit.box_into(st, Vector3(size.x + 0.2, PARAPET_HEIGHT, t), top + Vector3(0, 0, size.z / 2.0 - t / 2.0 + 0.1))
+	MeshKit.box_into(st, Vector3(size.x + 0.2, PARAPET_HEIGHT, t), top - Vector3(0, 0, size.z / 2.0 - t / 2.0 + 0.1))
+	MeshKit.box_into(st, Vector3(t, PARAPET_HEIGHT, size.z), top + Vector3(size.x / 2.0 - t / 2.0 + 0.1, 0, 0))
+	MeshKit.box_into(st, Vector3(t, PARAPET_HEIGHT, size.z), top - Vector3(size.x / 2.0 - t / 2.0 + 0.1, 0, 0))
+	st.generate_normals()
+	var mesh := st.commit()
+	mesh.surface_set_material(0, _concrete(1))
+	MeshKit.add_mesh(body, "Roof", mesh, Vector3.ZERO)
+
+
+## A darker base course standing slightly proud of the panels.
+static func _add_plinth(body: Node3D, size: Vector3) -> void:
+	MeshKit.add_box(body, "Plinth", Vector3(size.x + 0.12, PLINTH_HEIGHT, size.z + 0.12), Vector3.ZERO, MeshKit.flat(Color("6f6b63")))
+
+
+## Balcony columns on both facades, from the first floor up. A column sits on
+## every bay the block's pattern picks, centred on the bay so it frames the
+## window the facade texture paints there.
+static func _add_balconies(body: Node3D, size: Vector3, along_x: bool, seed: int) -> void:
+	var slabs := SurfaceTool.new()
+	slabs.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var fronts := SurfaceTool.new()
+	fronts.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var length := size.x if along_x else size.z
+	var depth := size.z if along_x else size.x
+	var floors := roundi(size.y / FLOOR_HEIGHT)
+	var bays := floori(length / BAY_WIDTH)
+	var width := BAY_WIDTH - 0.3
+	var period := 3 + seed % 2
+	# Each facade's texture starts at the left edge as seen from outside: +Z and -X
+	# faces count bays from low X or Z, the other two from high.
+	for side: float in [1.0, -1.0]:
+		for bay in bays:
+			if bay % period != seed % period:
+				continue
+			var along := side * (-length / 2.0 + (bay + 0.5) * BAY_WIDTH)
+			if not along_x:
+				along = -along
+			var out := depth / 2.0 + BALCONY_DEPTH / 2.0
+			for f in range(1, floors):
+				var y := f * FLOOR_HEIGHT
+				var at := Vector3(along, y, side * out) if along_x else Vector3(side * out, y, along)
+				var front := at + (Vector3(0, 0, side) if along_x else Vector3(side, 0, 0)) * (BALCONY_DEPTH / 2.0 - 0.04)
+				MeshKit.box_into(slabs, _oriented(Vector3(width, 0.15, BALCONY_DEPTH), along_x), at)
+				MeshKit.box_into(fronts, _oriented(Vector3(width, 1.0, 0.08), along_x), front + Vector3(0, 0.15, 0))
+				for end: float in [-1.0, 1.0]:
+					var cheek := at + (Vector3(end * (width / 2.0 - 0.04), 0.15, 0) if along_x else Vector3(0, 0.15, end * (width / 2.0 - 0.04)))
+					MeshKit.box_into(fronts, _oriented(Vector3(0.08, 1.0, BALCONY_DEPTH), along_x), cheek)
+	var mesh := slabs.commit()
+	fronts.commit(mesh)
+	mesh.surface_set_material(0, _concrete(2))
+	mesh.surface_set_material(1, MeshKit.flat(BALCONY_PAINTS[seed % BALCONY_PAINTS.size()]))
+	MeshKit.add_mesh(body, "Balconies", mesh, Vector3.ZERO)
+
+
+## `size` is given for a block along X; swaps X and Z for one along Z.
+static func _oriented(size: Vector3, along_x: bool) -> Vector3:
+	return size if along_x else Vector3(size.z, size.y, size.x)
+
+
+static var _concrete_cache: Dictionary = {}
+
+
+static func _concrete(seed: int) -> StandardMaterial3D:
+	if not _concrete_cache.has(seed):
+		_concrete_cache[seed] = TexCache.material(&"concrete", seed)
+	return _concrete_cache[seed]
+
+
 static func _add_entrances(body: Node3D, size: Vector3, along_x: bool, count: int) -> void:
 	var length := size.x if along_x else size.z
 	for i in count:
@@ -149,7 +259,7 @@ static func _add_entrances(body: Node3D, size: Vector3, along_x: bool, count: in
 		var canopy := Vector3(3.2, 0.2, 1.6) if along_x else Vector3(1.6, 0.2, 3.2)
 		var door := Vector3(1.6, 2.2, 0.1) if along_x else Vector3(0.1, 2.2, 1.6)
 		_add_box(body, "Canopy%d" % i, canopy, face + out + Vector3(0, 2.6, 0), &"concrete", Vector2(0.25, 0.25))
-		_add_flat_box(body, "Door%d" % i, door, face, DOOR_COLOR)
+		_add_flat_box(body, "Door%d" % i, door, face + out * 0.1, DOOR_COLOR)
 
 
 static func _add_sign(body: Node3D, seed: int, pos: Vector3) -> void:

@@ -151,9 +151,7 @@ func _die() -> void:
 	state = State.DEAD
 	collision_layer = 0
 	collision_mask = Layers.WORLD
-	_body.rotation.x = -PI / 2.0
-	_body.position.y = 0.2
-	_body.set_speed(0.0)
+	_body.fall()
 	died.emit()
 	get_tree().create_timer(CORPSE_TIME, false, true).timeout.connect(queue_free)
 

@@ -5,7 +5,7 @@ extends RefCounted
 
 const KINDS: Array[StringName] = [
 	&"panel_facade", &"panel_side", &"asphalt", &"pavement", &"concrete", &"grass",
-	&"brick", &"garage_door", &"tracksuit", &"bark", &"leaves", &"shop_sign", &"car_paint", &"coat", &"denim", &"police_paint", &"uniform", &"panel_facade_lit",
+	&"brick", &"garage_door", &"tracksuit", &"bark", &"leaves", &"shop_sign", &"car_paint", &"coat", &"denim", &"police_paint", &"uniform", &"panel_facade_lit", &"face",
 ]
 const SIGN_TEXTS: Array[String] = ["VEČERKA", "TRAFIKA", "NONSTOP", "HERNA"]
 
@@ -24,6 +24,8 @@ const PAINT_COLORS: Array[Color] = [
 	Color("c9b48a"), Color("8fb0c8"), Color("a8322a"), Color("e0ddd2"), Color("c08a2a"), Color("9cc4a4"),
 ]
 const COATS: Array[Color] = [Color("3a3a44"), Color("4a3a2e"), Color("3c4636"), Color("5a5a5a"), Color("6b5440")]
+## Skin tones; a face seed picks one with `seed % SKINS.size()`.
+const SKINS: Array[Color] = [Color("d9a989"), Color("e3b896"), Color("c99474")]
 const TRACKSUITS: Array[Color] = [
 	Color("2b3f8c"), Color("6a1f5c"), Color("1f6b5a"), Color("8c2b2b"),
 	Color("262626"), Color("3a5c8c"),
@@ -59,7 +61,7 @@ static func make(kind: StringName, seed: int) -> Image:
 		&"garage_door": img = _garage_door(rng)
 		&"tracksuit": img = _tracksuit(rng)
 		&"bark": img = _stripes_vertical(rng, 64, Color("4a3b2c"), 0.15)
-		&"leaves": img = _speckle(rng, 64, Color("3f5e2a"), 0.2, 0.0)
+		&"leaves": img = _leaves(rng)
 		&"shop_sign": img = _shop_sign(rng, SIGN_TEXTS[seed % SIGN_TEXTS.size()])
 		&"car_paint": img = _car_paint(rng, PAINT_COLORS[seed % PAINT_COLORS.size()])
 		&"coat": img = _coat(rng, COATS[seed % COATS.size()])
@@ -67,6 +69,7 @@ static func make(kind: StringName, seed: int) -> Image:
 		&"police_paint": img = _police_paint(rng)
 		&"panel_facade_lit": img = _panel_facade_lit(rng)
 		&"uniform": img = _speckle(rng, 64, Color("5c6650"), 0.03, 0.03)
+		&"face": img = _face(rng, SKINS[seed % SKINS.size()], seed / SKINS.size() % 2 == 1)
 	img.generate_mipmaps()
 	return img
 
@@ -202,6 +205,28 @@ static func _stripes_vertical(rng: RandomNumberGenerator, size: int, base: Color
 	return img
 
 
+## A leaf cluster for crossed tree cards: opaque leaves on a clear background,
+## densest in the middle so the card's edge never shows as a straight line.
+static func _leaves(rng: RandomNumberGenerator) -> Image:
+	var size := 128
+	var base := Color("4b6c2e").lightened(rng.randf_range(-0.08, 0.08))
+	var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
+	# Clear pixels keep the leaf colour so mipmaps don't fringe the edges dark.
+	img.fill(Color(base, 0.0))
+	for i in 900:
+		var r := sqrt(rng.randf()) * size * 0.46
+		var at := Vector2(size, size) / 2.0 + Vector2.from_angle(rng.randf() * TAU) * r
+		var along := Vector2.from_angle(rng.randf() * TAU)
+		# Lit leaves on top of the cluster, shaded ones below and towards the rim.
+		var tone := base.lightened(0.25 * (1.0 - at.y / size)).darkened(0.35 * r / (size * 0.46) + rng.randf_range(0.0, 0.15))
+		for t in range(-4, 5):
+			for w in range(-1, 2):
+				var px := Vector2i((at + along * t + along.orthogonal() * w * (1.0 - absf(t) / 5.0)).round())
+				if px.x >= 0 and px.y >= 0 and px.x < size and px.y < size:
+					img.set_pixelv(px, tone)
+	return img
+
+
 static func _shop_sign(rng: RandomNumberGenerator, text: String) -> Image:
 	var bg: Color = [Color("1f3a6b"), Color("6b1f1f"), Color("2a2a2a"), Color("1f5a3a")][rng.randi() % 4]
 	var img := Image.create(256, 256, false, Image.FORMAT_RGB8)
@@ -290,3 +315,41 @@ static func _panel_facade_lit(rng: RandomNumberGenerator) -> Image:
 				var win := Rect2i(FACADE_WINDOW_RECT.position + origin, FACADE_WINDOW_RECT.size)
 				img.fill_rect(win, Color("ffd27a").darkened(rng.randf_range(0.0, 0.35)))
 	return img
+
+
+## Wraps the head ellipsoid: u runs once around with the nose at u = 0.5, v runs
+## top to bottom, so the eye line sits just above the middle.
+static func _face(rng: RandomNumberGenerator, skin: Color, stubble: bool) -> Image:
+	var size := 128
+	var img := _speckle(rng, size, skin, 0.015, 0.02)
+	var px := func(u: float, v: float) -> Vector2i: return Vector2i(roundi(u * size), roundi(v * size))
+	var blend := func(at: Vector2i, c: Color, a: float) -> void:
+		if at.x >= 0 and at.y >= 0 and at.x < size and at.y < size:
+			img.set_pixelv(at, img.get_pixelv(at).lerp(c, a))
+	for y in size:
+		for x in size:
+			var u := float(x) / size
+			var v := float(y) / size
+			var front := clampf(1.0 - absf(u - 0.5) / 0.2, 0.0, 1.0)
+			# Cheeks warmer, eye sockets and the underside of the jaw darker.
+			blend.call(Vector2i(x, y), Color("c46a5a"), 0.18 * front * _bump(v, 0.56, 0.06) * _bump(absf(u - 0.5), 0.075, 0.03))
+			blend.call(Vector2i(x, y), skin.darkened(0.3), 0.35 * _bump(v, 0.455, 0.025) * _bump(absf(u - 0.5), 0.06, 0.03))
+			blend.call(Vector2i(x, y), skin.darkened(0.35), 0.5 * smoothstep(0.72, 0.95, v))
+			if stubble and v > 0.6 and front > 0.2 and rng.randf() < 0.5:
+				blend.call(Vector2i(x, y), Color("3a2c24"), 0.35 * front)
+	for side: float in [-1.0, 1.0]:
+		var eye: Vector2i = px.call(0.5 + side * 0.062, 0.465)
+		img.fill_rect(Rect2i(eye.x - 3, eye.y - 1, 6, 3), Color("e8e2d8"))
+		img.fill_rect(Rect2i(eye.x - 1, eye.y - 1, 3, 3), Color("3a3028"))
+		img.fill_rect(Rect2i(eye.x - 3, eye.y - 2, 6, 1), skin.darkened(0.45))
+		var brow: Vector2i = px.call(0.5 + side * 0.064, 0.43)
+		img.fill_rect(Rect2i(brow.x - 4, brow.y - 1, 8, 2), Color("3a2a20"))
+	var mouth: Vector2i = px.call(0.5, 0.635)
+	img.fill_rect(Rect2i(mouth.x - 5, mouth.y, 10, 1), Color("7a3a34"))
+	img.fill_rect(Rect2i(mouth.x - 4, mouth.y + 1, 8, 1), skin.darkened(0.2).lerp(Color("a85a50"), 0.5))
+	return img
+
+
+## 1 at `centre`, falling linearly to 0 at `centre` +- `width`.
+static func _bump(x: float, centre: float, width: float) -> float:
+	return maxf(0.0, 1.0 - absf(x - centre) / width)
