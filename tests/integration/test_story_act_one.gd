@@ -164,3 +164,31 @@ func test_foreign_order_plays_through() -> void:
 	assert_false(main.missions.is_running())
 	assert_eq(main.campaign.progress, 3)
 	assert_eq(main.wallet.money, money + 3000)
+
+
+func test_kettle_plays_through_and_its_gunmen_shoot_back() -> void:
+	var main: Node = await _boot()
+	main.campaign.set_progress(3)
+	var m: Dictionary = main.campaign.next_mission()
+	assert_eq(m.id, &"kettle")
+	main.player.global_position = m.start + Vector3.UP * 0.2
+	await wait_physics_frames(3)
+	await _finish_talk(main)
+	assert_true(main.arsenal.owned().has(&"pistol"), "Brko hands over the pistol")
+	while main.missions.current_step().get("type") != &"defeat":
+		await _finish_talk(main)
+		await wait_physics_frames(5)
+	var actors: MissionActors = main.missions.actors()
+	assert_true(actors.person(&"b1").is_armed())
+	var hp: float = main.player.health.hp
+	await wait_seconds(6.0)
+	assert_lt(main.player.health.hp, hp, "they shoot at Pavel")
+	for id: StringName in [&"b1", &"b2", &"b3"]:
+		actors.person(id).take_damage(500.0, main.player)
+	await wait_physics_frames(3)
+	main.wanted.clear()
+	await wait_physics_frames(3)
+	await _meet(main, &"lenka")
+	await _finish_talk(main)
+	assert_false(main.missions.is_running())
+	assert_eq(main.campaign.progress, 4, "Act I done")

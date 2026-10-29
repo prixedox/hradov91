@@ -21,6 +21,13 @@ const PUNCH_REACH := 1.0
 const PUNCH_DAMAGE := 8.0
 const PUNCH_EVERY := 0.9
 const CORPSE_TIME := 30.0
+## An armed man keeps about this far off and shoots from up to SHOOT_RANGE, less often and
+## less surely than the police: these are hoods with a pistol, not marksmen.
+const SHOOT_KEEP := 9.0
+const SHOOT_RANGE := 24.0
+const SHOT_EVERY := 1.4
+const HIT_CHANCE := 0.35
+const SHOT_DAMAGE := 7.0
 ## Closer than this, people turn their head to watch `onlooked`.
 const LOOK_RANGE := 7.0
 
@@ -35,6 +42,9 @@ var onlooked: Node3D
 var hold := false
 
 var _foe: Node3D
+var _gun: Node3D
+var _shot_s := 0.0
+var _rng := RandomNumberGenerator.new()
 var _fight_s := 0.0
 var _punch_s := 0.0
 var _dead := false
@@ -102,6 +112,22 @@ func take_damage(amount: float, from: Node3D) -> void:
 func hear_gunshot(at: Vector3) -> void:
 	if not _dead and not tough and not is_fighting():
 		flee_from(at)
+
+
+## Gives this person a pistol: in a fight they hang back and shoot instead of punching.
+func arm() -> void:
+	_body.held = &"pistol"
+	_gun = WeaponMeshes.held(&"pistol")
+	# The player's grip, so the barrel follows the hand's -Y.
+	_gun.position = Vector3(0, -0.07, 0)
+	_gun.rotation.x = -PI / 2.0
+	_gun.visible = false
+	_body.right_hand().add_child(_gun)
+	_rng.seed = get_instance_id()
+
+
+func is_armed() -> bool:
+	return _gun != null
 
 
 ## Turns to `yaw` radians (0 faces -Z); the body turns, not the capsule.
@@ -176,6 +202,8 @@ func _physics_process(delta: float) -> void:
 		knock_down()
 		return
 	_body.aim_pose = is_fighting()
+	if _gun and not is_fighting():
+		_gun.visible = false
 	_body.panic = brain.is_fleeing()
 	_body.looking = _watch_onlooked()
 	if is_fighting():
@@ -211,8 +239,13 @@ func _fight(delta: float) -> void:
 	if foe_ok and "health" in _foe and _foe.health.is_dead():
 		foe_ok = false
 	var to := (_foe.global_position - global_position) * Vector3(1, 0, 1) if foe_ok else Vector3.ZERO
-	if not foe_ok or _fight_s > FIGHT_TIME or to.length() > FIGHT_GIVE_UP_DISTANCE:
+	# A gun reaches further than fists, so an armed man follows further before giving up.
+	var give_up := SHOOT_RANGE * 2.0 if is_armed() else FIGHT_GIVE_UP_DISTANCE
+	if not foe_ok or _fight_s > FIGHT_TIME or to.length() > give_up:
 		_foe = null
+		return
+	if is_armed():
+		_gunfight(to, delta)
 		return
 	var wish := to.normalized() if to.length() > PUNCH_REACH else Vector3.ZERO
 	velocity = FootMotor.step(velocity, wish, FootMotor.Gait.RUN, is_on_floor(), false, delta)
@@ -224,6 +257,29 @@ func _fight(delta: float) -> void:
 		_punch_s = PUNCH_EVERY
 		_body.strike(&"fists")
 		_foe.take_damage(PUNCH_DAMAGE, self)
+
+
+## Closes to SHOOT_KEEP, then stands and fires whenever the foe is in sight and range.
+func _gunfight(to: Vector3, delta: float) -> void:
+	_shot_s = maxf(_shot_s - delta, 0.0)
+	var eye := global_position + Vector3.UP * 1.5
+	var chest: Vector3 = _foe.chest() if _foe.has_method("chest") else _foe.global_position + Vector3.UP * Combat.CHEST_HEIGHT
+	var can_shoot := to.length() <= SHOOT_RANGE and Officer.clear_line(get_world_3d(), eye, chest)
+	var wish := to.normalized() if to.length() > SHOOT_KEEP or not can_shoot else Vector3.ZERO
+	velocity = FootMotor.step(velocity, wish, FootMotor.Gait.RUN, is_on_floor(), false, delta)
+	StepUp.apply(self, delta, Player.RADIUS, Player.STEP_HEIGHT)
+	move_and_slide()
+	_body.set_speed(Vector2(velocity.x, velocity.z).length())
+	_body.rotation.y = atan2(-to.x, -to.z)
+	_body.aim_pose = can_shoot
+	_gun.visible = can_shoot
+	if not can_shoot:
+		return
+	_body.aim_pitch = atan2((chest - eye).y, to.length())
+	if _shot_s <= 0.0:
+		_shot_s = SHOT_EVERY
+		_body.shot()
+		Combat.fire_at(self, global_position + _body.global_basis * Player.MUZZLE_OFFSET, _foe, SHOT_DAMAGE, HIT_CHANCE, _rng)
 
 
 ## Points the head at `onlooked` while they are near; false when nobody is.

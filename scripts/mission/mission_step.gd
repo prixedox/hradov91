@@ -11,7 +11,8 @@ extends RefCounted
 ## - lose_wanted {}: no stars.
 ## - wait {seconds}: time passes.
 ## - talk {lines: [[speaker id, text], ...], shot?: {from, at}}: a cutscene plays out.
-## - spawn {id, who: cast id, at, facing?, tag?}: a story character appears (instant).
+## - spawn {id, who: cast id, at, facing?, tag?, armed?}: a story character appears, with a
+##   pistol when `armed` (instant).
 ## - spawn_car {id, kind, paint?, at, yaw?}: a car is parked (instant).
 ## - defeat {tag}: everyone with `tag` turns on the player; done when none stand.
 ## - board {id}: `id` gets into the player's car when it stops by them.

@@ -209,3 +209,59 @@ static func foreign_order(layout: EstateLayout) -> Dictionary:
 			{type = &"pay", amount = 3000},
 		],
 	}
+
+
+## Mission 4: the Doctor's men come to U Kotle to show Starý whose estate it is. Pavel
+## meets Lenka, gets a pistol from Brko, and fires it at people for the first time.
+static func kettle(layout: EstateLayout) -> Dictionary:
+	var pub := front_door(layout, &"pub")
+	var herna := front_door(layout, &"herna")
+	# They come along the shop fronts from the herna's side.
+	var line := herna + Vector3(8, 0, 6)
+	return {
+		id = &"kettle",
+		title = "KOTEL\nHradov, září 1991",
+		start = pub + Vector3(0, 0, 3.0),
+		steps = [
+			{type = &"time", minutes = 20 * 60 + 40},
+			{type = &"spawn", id = &"lenka", who = &"lenka", at = pub + Vector3(-1.0, 0, 0.5), facing = PI},
+			{type = &"spawn", id = &"brko", who = &"brko", at = pub + Vector3(1.6, 0, 1.0), facing = PI},
+			{type = &"talk", shot = {from = pub + Vector3(-2.6, 1.7, 3.8), at = pub + Vector3(-0.6, 1.5, 0.6)}, lines = [
+				[&"lenka", "Ty jsi ten Konvička, co teď mlátí lidi pro Starýho?"],
+				[&"pavel", "Jenom když musím."],
+				[&"lenka", "U Kotle se nemlátí. U Kotle se pije. Pivo, nebo rum?"],
+				[&"pavel", "Pivo. A tvý jméno."],
+				[&"lenka", "To si musíš zasloužit, výběrčí."],
+			]},
+			{type = &"talk", shot = {from = pub + Vector3(3.6, 1.7, 3.6), at = pub + Vector3(1.6, 1.5, 1.0)}, lines = [
+				[&"brko", "Konvice, pojď sem. Doktor se ozval. Prej si to dneska přijde vybrat sám."],
+				[&"brko", "Tohle je Pistole devadesát jedna. Doufej, že ji nebudeš potřebovat."],
+				[&"pavel", "A když budu?"],
+				[&"brko", "Tak míř na břicho. Na hlavu se trefujou jenom v kině."],
+			]},
+			{type = &"give", weapon = &"pistol", ammo = 36},
+			{type = &"spawn", id = &"b1", who = &"brigadnik", at = line, facing = PI / 2.0, tag = &"brigada", armed = true},
+			{type = &"spawn", id = &"b2", who = &"brigadnik2", at = line + Vector3(2.0, 0, 1.5), facing = PI / 2.0, tag = &"brigada", armed = true},
+			{type = &"spawn", id = &"b3", who = &"brigadnik3", at = line + Vector3(3.5, 0, -1.0), facing = PI / 2.0, tag = &"brigada", armed = true},
+			{type = &"wait", seconds = 2.0, text = "Někdo jde po ulici..."},
+			{type = &"talk", shot = {from = line + Vector3(-5.0, 1.7, -1.5), at = line + Vector3(1.8, 1.3, 0.2)}, lines = [
+				[&"brigadnik", "Hospoda U Kotle? Vzkaz od Doktora."],
+				[&"brigadnik", "Bureš tady nemá co vybírat. Ani dneska, ani nikdy."],
+			]},
+			{type = &"defeat", tag = &"brigada", text = "Ubraň hospodu U Kotle!"},
+			{type = &"lose_wanted", text = "Ztrať se, než dorazí policie."},
+			{type = &"spawn", id = &"bures", who = &"bures", at = pub + Vector3(3.0, 0, 3.5), facing = PI * 0.75},
+			{type = &"meet", id = &"lenka", text = "Vrať se za Lenkou (E)."},
+			{type = &"talk", shot = {from = pub + Vector3(-2.6, 1.7, 3.8), at = pub + Vector3(-0.6, 1.5, 0.6)}, lines = [
+				[&"lenka", "Lenka. Jmenuju se Lenka."],
+				[&"pavel", "Tak sis to rozmyslela."],
+				[&"lenka", "Zasloužil sis to. A teď mi slib, že tu pistoli schováš."],
+				[&"brko", "Dneska ses narodil podruhý, Konvice. A Starej to ví."],
+				[&"bures", "Pane Konvička. Slyšel jsem, že jste mi ubránil hospodu."],
+				[&"bures", "Od dneška pracujete pro mě. Pořádně."],
+				[&"jana", "Tak jste se stal mafiánem."],
+				[&"pavel", "Tak jsem se stal zaměstnancem. Aspoň jsem si to tehdy myslel."],
+			]},
+			{type = &"pay", amount = 5000},
+		],
+	}

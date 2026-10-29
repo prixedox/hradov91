@@ -43,7 +43,7 @@ func car(id: StringName) -> Car:
 
 
 ## Puts cast member `who` at `at`, facing `facing` radians, standing still.
-func spawn_person(id: StringName, who: StringName, at: Vector3, facing: float, tag: StringName) -> void:
+func spawn_person(id: StringName, who: StringName, at: Vector3, facing: float, tag: StringName) -> Pedestrian:
 	var p := Pedestrian.spawn(_walk, _nearest_node(at), Cast.seed_of(who))
 	p.name = "Story_" + String(id)
 	p.hold = true
@@ -56,6 +56,7 @@ func spawn_person(id: StringName, who: StringName, at: Vector3, facing: float, t
 	_people[id] = p
 	if tag != &"":
 		_tags[id] = tag
+	return p
 
 
 ## Parks a `kind` car painted by `paint` at `at`, turned `yaw` radians.
@@ -155,9 +156,8 @@ func release() -> void:
 			continue
 		p.hold = false
 		p.onlooked = null
-		get_tree().create_timer(RELEASE_S, false, true).timeout.connect(func() -> void:
-			if is_instance_valid(p):
-				p.queue_free())
+		# Bound to the person, not a lambda: freed early with the scene, the call just drops.
+		get_tree().create_timer(RELEASE_S, false, true).timeout.connect(p.queue_free)
 	_people.clear()
 	_cars.clear()
 	_tags.clear()

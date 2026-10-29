@@ -194,7 +194,7 @@ func _chase(delta: float) -> void:
 		_draw(can_shoot)
 		_move(to.normalized() if dist > SHOOT_KEEP or not can_shoot else Vector3.ZERO, delta)
 		if can_shoot and _shot_s <= 0.0:
-			_shoot(dist)
+			_shoot()
 		return
 	_move(to.normalized() if dist > ARREST_REACH else Vector3.ZERO, delta)
 	if dist <= ARREST_REACH and _wanted.stars >= 1:
@@ -229,19 +229,11 @@ func _draw(on: bool) -> void:
 		_body.aim_pitch = atan2(to.y, Vector2(to.x, to.z).length())
 
 
-func _shoot(dist: float) -> void:
+func _shoot() -> void:
 	_shot_s = SHOT_EVERY
 	shots_fired += 1
 	_body.shot()
-	var muzzle := global_position + _body.global_basis * Player.MUZZLE_OFFSET
-	var aim := _player.chest()
-	if _rng.randf() < HIT_CHANCE - dist / 100.0:
-		_player.take_damage(SHOT_DAMAGE, self)
-		ImpactFx.hit(get_parent(), aim, (muzzle - aim).normalized(), _player)
-	else:
-		aim += Vector3(_rng.randf_range(-1, 1), _rng.randf_range(-0.5, 0.8), _rng.randf_range(-1, 1))
-	ImpactFx.muzzle(get_parent(), muzzle, aim - muzzle)
-	WeaponMeshes.tracer(get_parent(), muzzle, aim, Arsenal.TRACER_S)
+	Combat.fire_at(self, global_position + _body.global_basis * Player.MUZZLE_OFFSET, _player, SHOT_DAMAGE, HIT_CHANCE, _rng)
 
 
 func _return(delta: float) -> void:

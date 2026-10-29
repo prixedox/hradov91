@@ -103,7 +103,9 @@ func _advance() -> void:
 			if _ctx.cutscene:
 				_ctx.cutscene.play(step.lines, step.get("shot", {}))
 		&"spawn":
-			_actors.spawn_person(step.id, step.who, step.at, step.get("facing", 0.0), step.get("tag", &""))
+			var person := _actors.spawn_person(step.id, step.who, step.at, step.get("facing", 0.0), step.get("tag", &""))
+			if step.get("armed", false):
+				person.arm()
 		&"spawn_car":
 			_actors.spawn_car(step.id, step.kind, step.get("paint", 0), step.at, step.get("yaw", 0.0))
 		&"defeat":
