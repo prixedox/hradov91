@@ -63,12 +63,14 @@ func test_coat_has_skirt() -> void:
 	body.free()
 
 
-func test_bald_has_no_hair() -> void:
+func test_bald_has_no_hair_on_top() -> void:
 	var seed := 0
 	while BodyMesh.hair_for(seed) != &"bald":
 		seed += 1
 	var body := BodyMesh.build(seed)
-	assert_null(body.find_child("Hair", true, false))
+	var hair: MeshInstance3D = body.find_child("Hair", true, false)
+	var crown := BodyParts.HEAD_CENTRE.y + BodyParts.HEAD_RADII.y
+	assert_lt(hair.mesh.get_aabb().end.y, crown - 0.04, "only a fringe round the back and sides")
 	body.free()
 
 
