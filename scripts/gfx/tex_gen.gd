@@ -8,7 +8,21 @@ const KINDS: Array[StringName] = [
 	&"brick", &"garage_door", &"tracksuit", &"bark", &"leaves", &"shop_sign", &"car_paint", &"coat", &"denim", &"police_paint", &"uniform", &"panel_facade_lit",
 	&"number_plate",
 	&"grass_tuft", &"ground_decals", &"litter", &"worn_path", &"light_pool", &"posters", &"graffiti",
+	&"cobbles", &"gravel", &"rail_bed",
+	&"town_facade", &"town_facade_lit", &"town_plinth", &"roof_tiles", &"town_signs",
+	&"corrugated", &"chain_link",
 ]
+## Old-town facade tile: 2 bays x 2 floors of TOWN_CELL px, one tall window per cell.
+## Seeds pick the style: 0 baroque, 1 Art Nouveau, 2 plain classicist.
+const TOWN_STYLES := 3
+const TOWN_CELL := 128
+const TOWN_WINDOW_RECT := Rect2i(38, 24, 52, 76)
+## Lettering on old-town buildings, one per 32 px row of the town_signs atlas, top down.
+const TOWN_SIGNS: Array[String] = [
+	"HLAVNI NADRAZI", "BUFET", "ELDORADO", "PROSPERITA IPF", "POLICIE", "BANKA SMENARNA", "AUTOBAZAR", "POTRAVINY",
+]
+## Rows of TOWN_SIGNS drawn as neon: bright tubes on black, for emission at night.
+const NEON_SIGNS: Array[String] = ["ELDORADO"]
 ## Graffiti atlas: GRAFFITI_COLUMNS x GRAFFITI_ROWS tags, each twice as wide as tall.
 const GRAFFITI_COLUMNS := 2
 const GRAFFITI_ROWS := 4
@@ -48,6 +62,9 @@ const GLYPHS := {
 	"O": [14, 17, 17, 17, 17, 17, 14], "P": [30, 17, 17, 30, 16, 16, 16],
 	"R": [30, 17, 17, 30, 20, 18, 17], "S": [15, 16, 16, 14, 1, 1, 30],
 	"T": [31, 4, 4, 4, 4, 4, 4], "V": [17, 17, 17, 17, 17, 10, 4],
+	"B": [30, 17, 17, 30, 17, 17, 30], "D": [28, 18, 17, 17, 17, 18, 28],
+	"M": [17, 27, 21, 21, 17, 17, 17], "U": [17, 17, 17, 17, 17, 17, 14],
+	"Z": [31, 1, 2, 4, 8, 16, 31], "Y": [17, 17, 10, 4, 4, 4, 4],
 }
 
 
@@ -85,6 +102,16 @@ static func make(kind: StringName, seed: int) -> Image:
 		&"light_pool": img = _light_pool()
 		&"posters": img = _posters(rng)
 		&"graffiti": img = _graffiti(rng)
+		&"cobbles": img = _cobbles(rng)
+		&"gravel": img = _gravel(rng)
+		&"rail_bed": img = _rail_bed(rng, seed % 2 == 1)
+		&"town_facade": img = _town_facade(rng, seed % TOWN_STYLES)
+		&"town_facade_lit": img = _town_facade_lit(rng)
+		&"town_plinth": img = _town_plinth(rng)
+		&"roof_tiles": img = _roof_tiles(rng)
+		&"town_signs": img = _town_signs()
+		&"corrugated": img = _corrugated(rng)
+		&"chain_link": img = _chain_link()
 	img.generate_mipmaps()
 	return img
 
@@ -582,3 +609,231 @@ static func _disc(img: Image, clip: Rect2i, centre: Vector2, radius: float, colo
 		for x in range(box.position.x, box.end.x):
 			if Vector2(x + 0.5, y + 0.5).distance_to(centre) <= radius:
 				img.set_pixel(x, y, colour)
+
+
+## Granite setts in staggered rows, each stone its own shade, worn rounder at the edges,
+## with dark sand in the joints. 128 px holds 8 x 8 stones.
+static func _cobbles(rng: RandomNumberGenerator) -> Image:
+	var size := 128
+	var img := Image.create(size, size, false, Image.FORMAT_RGB8)
+	img.fill(Color("2e2b28"))
+	var stone := 16
+	for row in size / stone:
+		var shift := stone / 2 if row % 2 == 1 else 0
+		for col in range(-1, size / stone):
+			var tone := Color("5e5952").lightened(rng.randf_range(-0.12, 0.08))
+			var x0 := col * stone + shift
+			var y0 := row * stone
+			for y in range(1, stone - 1):
+				for x in range(1, stone - 1):
+					# Rounded: the corners fall away and darken.
+					var dx := absf(x - stone / 2.0 + 0.5) / (stone / 2.0)
+					var dy := absf(y - stone / 2.0 + 0.5) / (stone / 2.0)
+					var r := dx * dx + dy * dy
+					if r > 1.45:
+						continue
+					var px := posmod(x0 + x, size)
+					img.set_pixel(px, y0 + y, tone.darkened(0.15 * r + rng.randf_range(0.0, 0.05)))
+	return img
+
+
+## Loose grey-brown gravel: a speckled base strewn with lighter and darker pebbles.
+static func _gravel(rng: RandomNumberGenerator) -> Image:
+	var img := _speckle(rng, 128, Color("6e675c"), 0.1, 0.06)
+	for i in 600:
+		var at := Vector2(rng.randf() * 128, rng.randf() * 128)
+		_disc(img, Rect2i(0, 0, 128, 128), at, rng.randf_range(0.8, 2.0), Color("8a8478").lightened(rng.randf_range(-0.3, 0.2)))
+	return img
+
+
+## A railway bed seen from above with the track along U (along V when `turned`): ballast
+## with a wooden sleeper every quarter of the tile, right across.
+static func _rail_bed(rng: RandomNumberGenerator, turned: bool) -> Image:
+	var img := _speckle(rng, 128, Color("5e5850"), 0.12, 0.05)
+	for k in 4:
+		var x := k * 32 + 10
+		var wood := Color("4a3a2c").lightened(rng.randf_range(-0.08, 0.08))
+		img.fill_rect(Rect2i(x, 8, 12, 112), wood)
+		img.fill_rect(Rect2i(x, 8, 12, 2), wood.darkened(0.3))
+	if turned:
+		img.rotate_90(CLOCKWISE)
+	return img
+
+
+## Pale plaster (buildings tint it with their paint through vertex colour) with one
+## framed window per cell, dressed in the house's style, weathered below the sills.
+static func _town_facade(rng: RandomNumberGenerator, style: int) -> Image:
+	var size := TOWN_CELL * 2
+	var img := _speckle(rng, size, Color("e6e0d2"), 0.025, 0.04)
+	img.convert(Image.FORMAT_RGBA8)
+	var trim := Color("f6f2ea")
+	var shade := Color("c8c0b0")
+	for cy in 2:
+		for cx in 2:
+			var o := Vector2i(cx * TOWN_CELL, cy * TOWN_CELL)
+			var win := Rect2i(o + TOWN_WINDOW_RECT.position, TOWN_WINDOW_RECT.size)
+			match style:
+				0:
+					# Baroque: a moulded surround with ears, a segmental cap and an apron.
+					img.fill_rect(win.grow(6), trim)
+					img.fill_rect(Rect2i(win.position.x - 10, win.position.y - 6, win.size.x + 20, 6), trim)
+					for k in 8:
+						img.fill_rect(Rect2i(win.position.x - 8 + k * 2, win.position.y - 14 + k, win.size.x + 16 - k * 4, 1), trim.darkened(0.04 * (k % 2)))
+					img.fill_rect(Rect2i(win.position.x - 2, win.end.y + 8, win.size.x + 4, 14), shade)
+					img.fill_rect(Rect2i(win.position.x + 2, win.end.y + 11, win.size.x - 4, 8), trim)
+				1:
+					# Art Nouveau: a round-headed window with a keystone and a flower panel.
+					img.fill_rect(win.grow(5), trim)
+					for x in range(win.position.x - 5, win.end.x + 5):
+						var dx := (x - win.get_center().x) / (win.size.x / 2.0 + 5.0)
+						var lift := int(sqrt(maxf(0.0, 1.0 - dx * dx)) * 14.0)
+						img.fill_rect(Rect2i(x, win.position.y - 5 - lift, 1, lift), trim)
+					img.fill_rect(Rect2i(win.get_center().x - 4, win.position.y - 22, 8, 10), shade)
+					for petal in 5:
+						var at := Vector2(win.get_center().x, win.end.y + 16) + Vector2.from_angle(TAU * petal / 5.0) * 5.0
+						_disc(img, Rect2i(o, Vector2i(TOWN_CELL, TOWN_CELL)), at, 3.0, Color("b8a890"))
+				_:
+					# Classicist: a plain flat surround under a straight cornice.
+					img.fill_rect(win.grow(4), trim)
+					img.fill_rect(Rect2i(win.position.x - 8, win.position.y - 10, win.size.x + 16, 5), trim)
+					img.fill_rect(Rect2i(win.position.x - 8, win.position.y - 5, win.size.x + 16, 1), shade)
+			img.fill_rect(Rect2i(win.position.x - 4, win.end.y + 1, win.size.x + 8, 4), shade)
+			img.fill_rect(win, Color("1c2228"))
+			if rng.randf() < 0.7:
+				var curtain := CURTAINS[rng.randi() % CURTAINS.size()].darkened(0.35)
+				var w := int(win.size.x * rng.randf_range(0.2, 0.45))
+				img.fill_rect(Rect2i(win.position, Vector2i(w, win.size.y)), curtain)
+				img.fill_rect(Rect2i(win.end.x - w, win.position.y, w, win.size.y), curtain)
+			# Two casements and a fanlight, in white-painted wood.
+			var frame := Color("e8e4dc")
+			img.fill_rect(Rect2i(win.position.x, win.position.y, win.size.x, 3), frame)
+			img.fill_rect(Rect2i(win.get_center().x - 1, win.position.y, 3, win.size.y), frame)
+			img.fill_rect(Rect2i(win.position.x, win.position.y + win.size.y / 3, win.size.x, 3), frame)
+			if style == 1:
+				# Fill the round head's corners back with plaster so the window reads arched.
+				for x in range(win.position.x, win.end.x):
+					var dx := (x - win.get_center().x) / (win.size.x / 2.0)
+					var cut := int((1.0 - sqrt(maxf(0.0, 1.0 - dx * dx))) * 12.0)
+					img.fill_rect(Rect2i(x, win.position.y, 1, cut), trim)
+			# Rain has washed grime down from each sill.
+			for s in 6:
+				var sx := win.position.x + rng.randi_range(0, win.size.x)
+				for k in rng.randi_range(6, 24):
+					var px := Vector2i(sx, win.end.y + 22 + k)
+					if px.y < o.y + TOWN_CELL:
+						img.set_pixelv(px, img.get_pixelv(px).darkened(0.08))
+	return img
+
+
+## Lit mask for town facades: LIT_CELLS x LIT_CELLS windows, mapped through UV2 as the
+## panel blocks' is, so neighbouring bays never light up in step.
+static func _town_facade_lit(rng: RandomNumberGenerator) -> Image:
+	var size := TOWN_CELL * 2
+	var img := Image.create(size, size, false, Image.FORMAT_RGB8)
+	img.fill(Color.BLACK)
+	var cell := size / LIT_CELLS
+	for cy in LIT_CELLS:
+		for cx in LIT_CELLS:
+			if rng.randf() < LIT_WINDOW_SHARE:
+				var win := Rect2i(Vector2i(cx, cy) * cell + TOWN_WINDOW_RECT.position * cell / TOWN_CELL, TOWN_WINDOW_RECT.size * cell / TOWN_CELL)
+				img.fill_rect(win, Color("ffcf80").darkened(rng.randf_range(0.0, 0.4)))
+	return img
+
+
+## Rusticated ground-floor plaster: courses of smooth blocks with sunk joints.
+static func _town_plinth(rng: RandomNumberGenerator) -> Image:
+	var img := _speckle(rng, 128, Color("ddd6c6"), 0.025, 0.05)
+	for row in 8:
+		img.fill_rect(Rect2i(0, row * 16, 128, 3), Color("a8a090"))
+		var shift := 16 if row % 2 == 1 else 0
+		for k in 4:
+			img.fill_rect(Rect2i(posmod(k * 32 + shift, 128), row * 16, 2, 16), Color("b4ac9c"))
+	return img
+
+
+## Clay roof tiles in overlapping courses, along U, falling along V; some darker
+## with soot and moss.
+static func _roof_tiles(rng: RandomNumberGenerator) -> Image:
+	var img := Image.create(128, 128, false, Image.FORMAT_RGB8)
+	img.fill(Color("5a2e22"))
+	for row in 8:
+		var shift := 8 if row % 2 == 1 else 0
+		for col in range(-1, 8):
+			var tone := Color("9a4a30").lightened(rng.randf_range(-0.15, 0.1))
+			if rng.randf() < 0.12:
+				tone = tone.lerp(Color("4a5a30"), 0.4)
+			for y in 14:
+				for x in 14:
+					# Each tile is round at its lower edge and shaded towards it.
+					var dx := (x - 6.5) / 7.0
+					if y > 9 and dx * dx + (y - 9) * (y - 9) / 25.0 > 1.0:
+						continue
+					var px := posmod(col * 16 + shift + x + 1, 128)
+					img.set_pixel(px, row * 16 + y, tone.darkened(y * 0.025))
+	return img
+
+
+## One building name per 32 px row, in TOWN_SIGNS order: cream letters on painted boards,
+## or for NEON_SIGNS, pink tubes on black so the letters alone can glow.
+static func _town_signs() -> Image:
+	var img := Image.create(256, 256, false, Image.FORMAT_RGB8)
+	var boards: Array[Color] = [Color("2a3a5a"), Color("5a1f1f"), Color("1f1f24"), Color("2f4a3a")]
+	for row in TOWN_SIGNS.size():
+		var text := TOWN_SIGNS[row]
+		var neon := text in NEON_SIGNS
+		var band := Rect2i(0, row * 32, 256, 32)
+		img.fill_rect(band, Color("0a0a0c") if neon else boards[row % boards.size()])
+		var ink := Color("ff4fb0") if neon else Color("f2ead8")
+		var scale := 3
+		var x := (256 - text.length() * 6 * scale) / 2
+		for ch in text:
+			if ch != " ":
+				var rows: Array = GLYPHS[ch]
+				for r in 7:
+					for c in 5:
+						if rows[r] & (16 >> c):
+							img.fill_rect(Rect2i(x + c * scale, band.position.y + 5 + r * scale, scale, scale), ink)
+			x += 6 * scale
+		if not neon:
+			img.fill_rect(Rect2i(0, band.position.y, 256, 2), Color("c8b070"))
+			img.fill_rect(Rect2i(0, band.end.y - 2, 256, 2), Color("c8b070"))
+	return img
+
+
+## Corrugated sheet steel with ribs along V, pale so buildings tint it, streaked with
+## rust running down from the fixings and dirt splashed up from the ground.
+static func _corrugated(rng: RandomNumberGenerator) -> Image:
+	var size := 128
+	var img := Image.create(size, size, false, Image.FORMAT_RGB8)
+	var noise := _value_noise(rng, size, 8)
+	for y in size:
+		for x in size:
+			var rib := 0.5 + 0.5 * sin(TAU * x / 8.0)
+			var v := 0.62 + 0.22 * rib + (noise[y * size + x] - 0.5) * 0.12
+			img.set_pixel(x, y, Color(v, v, v))
+	for streak in 14:
+		var sx := rng.randi_range(0, size - 1)
+		var start := rng.randi_range(0, size / 2)
+		var length := rng.randi_range(20, 90)
+		for k in length:
+			var y := posmod(start + k, size)
+			var fade := 1.0 - float(k) / length
+			for w in 2:
+				var px := Vector2i(posmod(sx + w, size), y)
+				img.set_pixelv(px, img.get_pixelv(px).lerp(Color("7a4024"), 0.45 * fade))
+	for x in size:
+		for y in range(size - rng.randi_range(4, 14), size):
+			img.set_pixel(x, y, img.get_pixel(x, y).darkened(0.25))
+	return img
+
+
+## One diamond of chain-link wire on a clear background, tiled across a fence panel.
+static func _chain_link() -> Image:
+	var size := 64
+	var img := Image.create(size, size, false, Image.FORMAT_RGBA8)
+	img.fill(Color(Color("8a8e88"), 0.0))
+	for i in size:
+		for w in 3:
+			img.set_pixel(posmod(i + w - 1, size), i, Color("9a9e98"))
+			img.set_pixel(posmod(size - 1 - i + w - 1, size), i, Color("8a8e88"))
+	return img

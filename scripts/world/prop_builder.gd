@@ -16,7 +16,21 @@ const CONE_ENERGY := 0.06
 ## Street furniture fades out here; trees, kiosks and tram stops shape the skyline for longer.
 const SMALL_PROP_RANGE := 120.0
 const LARGE_PROP_RANGE := 300.0
-const LARGE_PROPS: Array[StringName] = [&"tree", &"kiosk", &"tram_stop", &"catenary_pole"]
+const LARGE_PROPS: Array[StringName] = [
+	&"tree", &"kiosk", &"tram_stop", &"catenary_pole", &"column", &"stack", &"gantry_crane", &"wagon",
+]
+## Length of one fence prop along its local X.
+const FENCE_PANEL := 4.0
+## Fence looks by `seed % 3`: chain-link, precast concrete, sagging chain-link.
+const FENCE_LOOKS := 3
+const STACK_HEIGHT := 55.0
+const CRANE_SPAN := 32.0
+const WAGON_LENGTH := 14.0
+## Plain one-colour pennants, so none reads as any country's flag.
+const FLAG_COLOURS: Array[Color] = [Color("c8302a"), Color("e0b020"), Color("2f5fa8"), Color("3f8a4a"), Color("f0ece0")]
+const IRON := Color("2a302c")
+const STONE := Color("cfc8b8")
+const RUST := Color("7a4a32")
 ## Tram overhead line: poles this far apart, each carrying the span to the next one
 ## along its local +X; the arm reaches CATENARY_REACH along -Z to over the track.
 const CATENARY_SPACING := 30.0
@@ -109,6 +123,16 @@ static func build(prop: Dictionary) -> StaticBody3D:
 		&"bike_rack": _bike_rack(body)
 		&"sign": _sign(body, SIGNS[_look(prop)])
 		&"catenary_pole": _catenary_pole(body, _look(prop) == 0)
+		&"lantern": _lantern(body)
+		&"column": _column(body)
+		&"stack": _stack(body)
+		&"gantry_crane": _gantry_crane(body)
+		&"wagon": _wagon(body, _look(prop))
+		&"fence": _fence(body, _look(prop))
+		&"flag": _flag(body, _look(prop))
+		&"price_board": _price_board(body)
+		&"buffer_stop": _buffer_stop(body)
+		&"scrap": _scrap(body, _look(prop))
 		_:
 			push_error("PropBuilder.build: unknown prop kind '%s' in %s" % [prop.kind, prop])
 	if prop.kind != &"tree":
@@ -129,6 +153,10 @@ static func _look(prop: Dictionary) -> int:
 		&"sign": return posmod(prop.seed, SIGNS.size())
 		# Seed 1 is the last pole of a line, with no span onwards.
 		&"catenary_pole": return posmod(prop.seed, 2)
+		&"wagon": return posmod(prop.seed, 2)
+		&"fence": return posmod(prop.seed, FENCE_LOOKS)
+		&"flag": return posmod(prop.seed, FLAG_COLOURS.size())
+		&"scrap": return posmod(prop.seed, 3)
 	return 0
 
 
@@ -525,3 +553,206 @@ static func _catenary_pole(body: StaticBody3D, with_span: bool) -> void:
 ## from the arms down to its lowest point mid-span.
 static func messenger_height(t: float) -> float:
 	return CONTACT_HEIGHT + 0.9 - 0.5 * 4.0 * t * (1.0 - t)
+
+
+## An old-town street lantern: a cast-iron post with a four-sided glass lantern on top,
+## throwing the same pool of light as the estate's lamps, round its own foot.
+static func _lantern(body: StaticBody3D) -> void:
+	var iron := MeshKit.flat(IRON)
+	_cylinder(body, "Base", 0.9, 0.18, Vector3.ZERO, iron, true)
+	_cylinder(body, "Post", 3.6, 0.07, Vector3(0, 0.9, 0), iron, false)
+	MeshKit.add_box(body, "Collar", Vector3(0.3, 0.12, 0.3), Vector3(0, 4.4, 0), iron)
+	MeshKit.add_box(body, "Glass", Vector3(0.38, 0.55, 0.38), Vector3(0, 4.52, 0), lamp_glow())
+	MeshKit.add_box(body, "Cap", Vector3(0.5, 0.1, 0.5), Vector3(0, 5.07, 0), iron)
+	MeshKit.add_box(body, "Finial", Vector3(0.12, 0.25, 0.12), Vector3(0, 5.17, 0), iron)
+	MeshKit.add_mesh(body, "Pool", _light_pool_mesh(), Vector3(0, POOL_HEIGHT, 0))
+	MeshKit.add_mesh(body, "Cone", _light_cone_mesh(4.5), Vector3.ZERO)
+
+
+## A baroque plague column: stepped plinth, balustrade, a tall shaft and a gilded
+## figure on a cloud of stone.
+static func _column(body: StaticBody3D) -> void:
+	var stone := MeshKit.flat(STONE)
+	for k in 3:
+		var w := 7.0 - k * 1.4
+		_solid(body, "Step", Vector3(w, 0.35, w), Vector3(0, k * 0.35, 0), stone)
+	for i in 12:
+		var a := TAU * i / 12.0
+		MeshKit.add_box(body, "Baluster", Vector3(0.18, 0.8, 0.18), Vector3(cos(a) * 3.2, 0.35, sin(a) * 3.2), stone)
+	_solid(body, "Pedestal", Vector3(2.4, 2.6, 2.4), Vector3(0, 1.05, 0), stone)
+	MeshKit.add_box(body, "Cornice", Vector3(2.8, 0.35, 2.8), Vector3(0, 3.65, 0), stone)
+	_cylinder(body, "Shaft", 8.0, 0.55, Vector3(0, 4.0, 0), stone, true)
+	MeshKit.add_box(body, "Capital", Vector3(1.6, 0.6, 1.6), Vector3(0, 12.0, 0), stone)
+	_cylinder(body, "Cloud", 0.9, 0.9, Vector3(0, 12.6, 0), stone, false)
+	var gold := MeshKit.flat(Color("c8a040"))
+	_cylinder(body, "Robe", 1.6, 0.35, Vector3(0, 13.5, 0), gold, false)
+	MeshKit.add_box(body, "Head", Vector3(0.36, 0.42, 0.36), Vector3(0, 15.1, 0), gold)
+	for k in 8:
+		MeshKit.add_box(body, "Halo", Vector3(0.08, 0.08, 0.08), Vector3(cos(TAU * k / 8.0) * 0.35, 15.75, sin(TAU * k / 8.0) * 0.35), gold)
+
+
+## A steelworks chimney: a tapering concrete shell with soot at the top and the red
+## and white bands that warn aircraft.
+static func _stack(body: StaticBody3D) -> void:
+	_add_tapered(body, "Shell", STACK_HEIGHT, 2.4, 1.5, 0.0, MeshKit.flat(Color("9a958c")))
+	for k in 3:
+		var y := STACK_HEIGHT - 2.0 - k * 4.0
+		var r := lerpf(2.4, 1.5, y / STACK_HEIGHT) + 0.05
+		_add_tapered(body, "Band", 2.0, r, r, y - 1.0, MeshKit.flat(SIGN_RED if k % 2 == 0 else SIGN_WHITE))
+	_add_tapered(body, "Soot", 0.6, 1.56, 1.56, STACK_HEIGHT, MeshKit.flat(Color("1e1c1a")))
+	var shape := CollisionShape3D.new()
+	var c := CylinderShape3D.new()
+	c.height = STACK_HEIGHT
+	c.radius = 2.4
+	shape.shape = c
+	shape.position = Vector3(0, STACK_HEIGHT / 2.0, 0)
+	body.add_child(shape)
+
+
+## An open tapered tube of `height` standing on `y0`.
+static func _add_tapered(body: StaticBody3D, name: String, height: float, bottom: float, top: float, y0: float, mat: Material) -> void:
+	var cyl := CylinderMesh.new()
+	cyl.height = height
+	cyl.bottom_radius = bottom
+	cyl.top_radius = top
+	cyl.radial_segments = 12
+	cyl.rings = 1
+	cyl.material = mat
+	MeshKit.add_mesh(body, name, cyl, Vector3(0, y0 + height / 2.0, 0))
+
+
+## A yellow gantry crane spanning CRANE_SPAN along X: legs on rails, a box girder, the
+## trolley, the driver's cab and the hook block.
+static func _gantry_crane(body: StaticBody3D) -> void:
+	var yellow := MeshKit.flat(Color("c8a020"))
+	var dark := MeshKit.flat(Color("3a3a38"))
+	var height := 14.0
+	for x: float in [-CRANE_SPAN / 2.0, CRANE_SPAN / 2.0]:
+		for z: float in [-1.2, 1.2]:
+			MeshKit.add_box(body, "Leg", Vector3(0.6, height, 0.6), Vector3(x, 0, z), yellow)
+		MeshKit.add_box(body, "Brace", Vector3(0.4, 0.4, 3.0), Vector3(x, height * 0.5, 0), yellow)
+		MeshKit.add_box_shape(body, Vector3(0.8, height, 3.0), Vector3(x, 0, 0))
+		MeshKit.add_box(body, "Bogie", Vector3(1.2, 0.8, 4.0), Vector3(x, 0, 0), dark)
+		MeshKit.add_box(body, "Rail", Vector3(0.2, 0.15, 40.0), Vector3(x, 0, 0), MeshKit.flat(METAL))
+	MeshKit.add_box(body, "Girder", Vector3(CRANE_SPAN + 6.0, 1.6, 1.4), Vector3(0, height, 0), yellow)
+	MeshKit.add_box(body, "Walkway", Vector3(CRANE_SPAN + 6.0, 0.1, 0.8), Vector3(0, height + 1.6, 0.9), dark)
+	MeshKit.add_box(body, "Trolley", Vector3(3.0, 1.4, 2.4), Vector3(4.0, height + 1.6, 0), yellow)
+	MeshKit.add_box(body, "Cab", Vector3(2.0, 2.0, 2.0), Vector3(-CRANE_SPAN / 2.0 + 3.0, height - 2.0, 1.2), MeshKit.flat(Color("8a8e88")))
+	MeshKit.add_box(body, "Cable", Vector3(0.06, 6.0, 0.06), Vector3(4.0, height - 6.0, 0), dark)
+	MeshKit.add_box(body, "Hook", Vector3(0.8, 0.9, 0.5), Vector3(4.0, height - 6.9, 0), dark)
+
+
+## A rusty four-axle freight wagon, open (look 0) or a covered van (look 1), standing on
+## a railway bed with its body centred on the track.
+static func _wagon(body: StaticBody3D, look: int) -> void:
+	var dark := MeshKit.flat(Color("262626"))
+	var paint := MeshKit.flat(Color("6a3a2a") if look == 0 else Color("4a5a48"))
+	var deck := GroundBuilder.RAIL_BED.y + 1.1
+	for x: float in [-4.8, 4.8]:
+		MeshKit.add_box(body, "Bogie", Vector3(2.6, 0.7, 2.0), Vector3(x, GroundBuilder.RAIL_BED.y + 0.2, 0), dark)
+	MeshKit.add_box(body, "Frame", Vector3(WAGON_LENGTH, 0.3, 2.7), Vector3(0, deck - 0.3, 0), dark)
+	if look == 0:
+		for side: float in [-1.0, 1.0]:
+			MeshKit.add_box(body, "Side", Vector3(WAGON_LENGTH, 1.9, 0.08), Vector3(0, deck, side * 1.38), paint)
+			for k in 7:
+				MeshKit.add_box(body, "Rib", Vector3(0.12, 1.9, 0.08), Vector3(-6.0 + k * 2.0, deck, side * 1.44), paint)
+		for end: float in [-1.0, 1.0]:
+			MeshKit.add_box(body, "End", Vector3(0.08, 1.9, 2.8), Vector3(end * WAGON_LENGTH / 2.0, deck, 0), paint)
+		MeshKit.add_box(body, "Load", Vector3(WAGON_LENGTH - 0.4, 1.2, 2.6), Vector3(0, deck, 0), MeshKit.flat(Color("2e2a26")))
+	else:
+		MeshKit.add_box(body, "Van", Vector3(WAGON_LENGTH, 2.6, 2.8), Vector3(0, deck, 0), paint)
+		MeshKit.add_box(body, "Roof", Vector3(WAGON_LENGTH + 0.1, 0.25, 2.9), Vector3(0, deck + 2.6, 0), MeshKit.flat(Color("7a7a74")))
+		MeshKit.add_box(body, "Door", Vector3(2.6, 2.3, 2.9), Vector3(0, deck + 0.1, 0), MeshKit.flat(Color("3e4a3c")))
+	MeshKit.add_box_shape(body, Vector3(WAGON_LENGTH, deck + 1.9 - GroundBuilder.RAIL_BED.y, 2.9), Vector3(0, GroundBuilder.RAIL_BED.y, 0))
+
+
+static var _chain_material: StandardMaterial3D
+
+
+## A fence panel along X: chain-link between pipe posts (look 2 sags and leans), or
+## precast concrete panels between posts (look 1).
+static func _fence(body: StaticBody3D, look: int) -> void:
+	var half := FENCE_PANEL / 2.0
+	if look == 1:
+		var concrete := BuildingBuilder.wall_concrete()
+		for x: float in [-half, half]:
+			MeshKit.add_box(body, "Post", Vector3(0.22, 2.2, 0.22), Vector3(x, 0, 0), concrete)
+		for k in 4:
+			MeshKit.add_box(body, "Panel", Vector3(FENCE_PANEL - 0.2, 0.48, 0.07), Vector3(0, k * 0.5, 0), concrete)
+		MeshKit.add_box_shape(body, Vector3(FENCE_PANEL, 2.0, 0.25), Vector3.ZERO)
+		return
+	if _chain_material == null:
+		_chain_material = TexCache.material(&"chain_link", 0, Vector3(FENCE_PANEL / 0.5, 2.0 / 0.5, 1))
+		_chain_material.vertex_color_use_as_albedo = false
+		_chain_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		_chain_material.alpha_scissor_threshold = 0.5
+		_chain_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+		_chain_material.metallic = 0.6
+	var pipe := MeshKit.flat(Color("6a6e68"))
+	for x: float in [-half, half]:
+		var post := MeshKit.add_box(body, "Post", Vector3(0.06, 2.1, 0.06), Vector3(x, 0, 0), pipe)
+		if look == 2 and x > 0:
+			post.rotation.x = 0.35
+	MeshKit.add_box(body, "TopRail", Vector3(FENCE_PANEL, 0.05, 0.05), Vector3(0, 2.0, 0), pipe)
+	var mesh := QuadMesh.new()
+	mesh.size = Vector2(FENCE_PANEL, 2.0)
+	mesh.material = _chain_material
+	var net := MeshKit.add_mesh(body, "Net", mesh, Vector3(0, 1.0, 0))
+	if look == 2:
+		net.rotation.x = 0.25
+		net.position = Vector3(0, 0.9, 0.25)
+	MeshKit.add_box_shape(body, Vector3(FENCE_PANEL, 2.0, 0.1), Vector3.ZERO)
+
+
+## A pennant on a pole outside the car bazaar, its cloth flapping in the wind.
+static func _flag(body: StaticBody3D, look: int) -> void:
+	_cylinder(body, "Pole", 6.5, 0.05, Vector3.ZERO, MeshKit.flat(Color("c8c8c0")), true)
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	# A long triangle; UV.y runs from the pole (0) to the tip (1) so the tip flaps most.
+	var corners := [Vector3(0, 6.4, 0), Vector3(2.2, 5.95, 0), Vector3(0, 5.5, 0)]
+	var fly := [0.0, 1.0, 0.0]
+	for k in 3:
+		st.set_color(FLAG_COLOURS[look])
+		st.set_normal(Vector3.BACK)
+		st.set_uv(Vector2(0, fly[k]))
+		st.add_vertex(corners[k])
+	var mesh := st.commit()
+	mesh.surface_set_material(0, Wind.cloth_material())
+	MeshKit.add_mesh(body, "Cloth", mesh, Vector3.ZERO)
+
+
+## A white board on legs with a price chalked on, as stood by every car for sale.
+static func _price_board(body: StaticBody3D) -> void:
+	MeshKit.add_box(body, "Board", Vector3(0.9, 0.6, 0.04), Vector3(0, 0.7, 0), MeshKit.flat(SIGN_WHITE))
+	for x: float in [-0.35, 0.35]:
+		MeshKit.add_box(body, "Leg", Vector3(0.04, 0.7, 0.04), Vector3(x, 0, 0), MeshKit.flat(Color("4a3424")))
+	var ink := MeshKit.flat(Color("1a1a1a"))
+	for k in 4:
+		MeshKit.add_box(body, "Numeral", Vector3(0.1, 0.22, 0.02), Vector3(-0.27 + k * 0.15, 0.95, 0.03), ink)
+	MeshKit.add_box(body, "Line", Vector3(0.7, 0.03, 0.02), Vector3(0, 0.82, 0.03), MeshKit.flat(SIGN_RED))
+
+
+## The end of a siding: a steel frame with a red and white beam.
+static func _buffer_stop(body: StaticBody3D) -> void:
+	var steel := MeshKit.flat(Color("4a4a48"))
+	for z: float in [-0.75, 0.75]:
+		var strut := MeshKit.add_box(body, "Strut", Vector3(1.8, 0.2, 0.2), Vector3(0.6, 0.6, z), steel)
+		strut.rotation.z = 0.5
+	_solid(body, "Beam", Vector3(0.4, 0.5, 2.6), Vector3(0, 0.8, 0), MeshKit.flat(SIGN_RED))
+	MeshKit.add_box(body, "Stripe", Vector3(0.42, 0.16, 0.6), Vector3(0, 0.97, 0), MeshKit.flat(SIGN_WHITE))
+
+
+## A heap of rusting scrap: girders, drums and plate, in one of three heaps.
+static func _scrap(body: StaticBody3D, look: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 40 + look
+	var rust := MeshKit.flat(RUST)
+	var dark := MeshKit.flat(RUST.darkened(0.4))
+	for i in 14:
+		var size := Vector3(rng.randf_range(0.3, 3.5), rng.randf_range(0.2, 0.8), rng.randf_range(0.3, 1.5))
+		var piece := MeshKit.add_box(body, "Piece", size, Vector3(rng.randf_range(-2.5, 2.5), rng.randf_range(0.0, 1.5), rng.randf_range(-2.0, 2.0)), rust if i % 3 else dark)
+		piece.rotation = Vector3(rng.randf_range(-0.4, 0.4), rng.randf() * TAU, rng.randf_range(-0.4, 0.4))
+	for i in 3:
+		_cylinder(body, "Drum", 0.9, 0.3, Vector3(rng.randf_range(-3, 3), 0, rng.randf_range(-2.5, 2.5)), dark, false)
+	MeshKit.add_box_shape(body, Vector3(6.0, 1.6, 4.5), Vector3.ZERO)
