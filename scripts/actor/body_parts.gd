@@ -5,9 +5,9 @@ extends RefCounted
 ## knees and elbows bend without gaps. Units are metres, feet at y = 0, facing -Z.
 ##
 ## A body mesh is built once per look (sex, build and outfit) and shared by everyone
-## who wears it. Triangle budget per person, nearest LOD: body about 5,900 (head 2,200,
-## hands 2 x 330, shoes 2 x 300), hair up to 1,500, skirt or cap up to 400; the
-## automatic LODs halve that roughly every doubling of distance.
+## who wears it. Triangle budget per person, nearest LOD: body about 6,000 (head 2,200,
+## hands 2 x 330, shoes 2 x 280), hair up to 900, skirt or cap about 350, so 7,400 at
+## most; the automatic LODs halve that roughly every doubling of distance.
 
 enum Bone {
 	PELVIS, SPINE, CHEST, NECK, HEAD,
