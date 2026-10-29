@@ -104,6 +104,8 @@ func _physics_process(delta: float) -> void:
 		_set_aim(false)
 		return
 	_set_aim(Input.is_action_pressed("aim"))
+	if aiming:
+		_player.set_aim_pitch(_camera.pitch)
 	if Input.is_action_just_pressed("reload"):
 		states[current].start_reload()
 	if Input.is_action_pressed("fire") and states[current].fire():
@@ -125,11 +127,13 @@ func _attack() -> void:
 	var spec: Dictionary = states[current].spec
 	var exclude: Array[RID] = [_player.get_rid()]
 	if spec.kind == &"melee":
+		_player.strike(current)
 		var hits := Combat.melee_hits(_player.get_world_3d(), _player.global_position, _player.facing(), spec.reach, exclude)
 		for target in hits:
 			target.take_damage(spec.damage, _player)
 		fired.emit(current, {hit = hits[0] if not hits.is_empty() else null})
 		return
+	_player.shot()
 	var muzzle := _safe_muzzle(exclude)
 	var aim_point := _crosshair_point(spec.range, exclude)
 	var dir := _spread((aim_point - muzzle).normalized(), spec)
@@ -178,6 +182,7 @@ func _show_held() -> void:
 	if _held:
 		_held.queue_free()
 		_held = null
+	_player.set_held(current)
 	_held = WeaponMeshes.held(current)
 	if _held:
 		_player.right_hand().add_child(_held)

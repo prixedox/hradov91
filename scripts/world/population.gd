@@ -71,6 +71,7 @@ func hear(at: Vector3, radius: float) -> void:
 func _add_pedestrian(node: int) -> void:
 	var p := Pedestrian.spawn(_walk, node, _rng.randi())
 	p.crime_log = _crime_log
+	p.onlooked = _player
 	p.name = "Pedestrian%d" % _spawned
 	_spawned += 1
 	add_child(p)

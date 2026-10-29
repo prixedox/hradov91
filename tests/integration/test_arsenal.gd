@@ -104,6 +104,17 @@ func test_bat_hits_close_not_far() -> void:
 	assert_eq(far.health.hp, 100.0)
 
 
+func test_attacks_play_on_the_body() -> void:
+	await _pull_trigger()
+	assert_true(_player._body.is_striking(), "a punch swings the arm")
+	_arsenal.give(&"pistol", 12)
+	_arsenal.select(&"pistol")
+	assert_eq(_player._body.held, &"pistol", "the body knows what it holds")
+	await wait_physics_frames(40)
+	await _pull_trigger()
+	assert_lt(_player._body._shot_t, BodyMesh.RECOIL_S, "a shot kicks")
+
+
 func test_no_fire_while_driving_or_disabled() -> void:
 	watch_signals(_arsenal)
 	_arsenal.set_enabled(false)
