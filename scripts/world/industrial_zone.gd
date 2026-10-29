@@ -122,7 +122,7 @@ static func _wear(l: EstateLayout, rng: RandomNumberGenerator) -> void:
 		var at := Vector2(rng.randf_range(WEST + 6.0, EAST - 6.0), rng.randf_range(NORTH_Z + 6.0, OldTown.SOUTH_Z - 6.0))
 		var roll := rng.randf()
 		var kind: StringName = &"puddle" if roll < 0.35 else (&"oil" if roll < 0.6 else (&"crack" if roll < 0.85 else &"litter"))
-		var size := Vector2.ONE * rng.randf_range(1.2, 3.5)
+		var size := Vector2.ONE * rng.randf_range(1.0, 2.4)
 		l.decals.append({kind = kind, pos = at, rot = rng.randf() * TAU, size = size, seed = l.decals.size()})
 
 

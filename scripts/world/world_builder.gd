@@ -32,7 +32,7 @@ static func build(layout: EstateLayout) -> Node3D:
 
 
 ## Everything that stays loaded while cells stream: Ground, Far (block impostors),
-## Cars, Pickups, Pigeons, Boundary and an empty Cells for a WorldStreamer to fill.
+## Skyline (far old town and works), Cars, Pickups, Pigeons, Boundary and an empty Cells for a WorldStreamer to fill.
 ## Null after a push_error when the layout does not validate.
 static func build_streamed(layout: EstateLayout) -> Node3D:
 	var world := _base(layout)
@@ -43,6 +43,7 @@ static func build_streamed(layout: EstateLayout) -> Node3D:
 		var imp := BuildingBuilder.impostor(layout.blocks[i])
 		imp.name = "Impostor%d" % i
 		far.add_child(imp)
+	world.add_child(Skyline.build(layout))
 	_add_dynamic(world, layout)
 	_group(world, "Cells")
 	return world

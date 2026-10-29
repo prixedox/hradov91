@@ -90,6 +90,8 @@ static func row(spec: Dictionary) -> StaticBody3D:
 		body.add_child(shape)
 		x += width
 	MeshKit.add_mesh(body, "Mesh", commit(tools), Vector3.ZERO)
+	# Beyond this the Skyline's plain box stands in.
+	MeshKit.show_within(body, BuildingBuilder.DETAIL_RANGE)
 	return body
 
 

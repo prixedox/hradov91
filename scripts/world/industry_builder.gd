@@ -39,6 +39,8 @@ static func build(spec: Dictionary) -> StaticBody3D:
 		&"furnace": _furnace(tools, size, height)
 		&"hut": _hut(tools, spec, size, height)
 	MeshKit.add_mesh(body, "Mesh", TownBuilder.commit(tools), Vector3.ZERO)
+	# Beyond this the Skyline's plain box stands in.
+	MeshKit.show_within(body, BuildingBuilder.DETAIL_RANGE)
 	return body
 
 
