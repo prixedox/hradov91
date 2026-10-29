@@ -40,6 +40,12 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
 - 2026-10-29: Story characters added (`MissionActors`: spawn, spawn_car, defeat, board, leave)
   and mission 1, **Poslední směna**, is playable with a playthrough test and render-checked.
 
-  Next: mission 2 (Výběrčí: collect protection money; talk/intimidate prompts, the bat, a
-  wanted level), then 3 (Zahraniční objednávka: steal three cars) and 4 (Kotel: defend the pub
-  with the pistol).
+- 2026-10-29: Mission 2, **Výběrčí**, is playable:
+  - new steps: meet (E), give, pay, wanted;
+  - playthrough test and render check;
+  - mission 1's pub stop moved to the shop fronts.
+
+  Known: the camera can slip under shop awnings, which have no collision.
+
+  Next: mission 3 (Zahraniční objednávka: steal three cars to order at night) and mission 4
+  (Kotel: defend the pub with the pistol).
