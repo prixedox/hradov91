@@ -267,7 +267,11 @@ func _environment() -> WorldEnvironment:
 	env.adjustment_contrast = 1.06
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
-	env.fog_density = 0.004
+	# Thin haze everywhere plus a thicker layer hugging the ground: streets keep their depth
+	# while aerial shots and views from high ground stay clear.
+	env.fog_density = 0.0025
+	env.fog_height = 15.0
+	env.fog_height_density = 0.02
 	env.fog_light_color = FOG
 	env.fog_sky_affect = 0.3
 	var we := WorldEnvironment.new()
