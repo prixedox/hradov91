@@ -21,6 +21,7 @@ const PEOPLE := {
 	&"hernik": {name = "Herník", color = Color("b090d0"), seed = 1367},
 	&"vyhazovac": {name = "Vyhazovač", color = Color("909090"), seed = 1101},
 	&"bazarnik": {name = "Mirek z bazaru", color = Color("d8c070"), seed = 1037},
+	&"hlidac": {name = "Hlídač", color = Color("a0a0b8"), seed = 1405},
 	&"reditel": {name = "Ředitel banky", color = Color("b8c8d8"), seed = 1402},
 	&"svedek": {name = "Svědek", color = Color("c8c8a0"), seed = 1430},
 	&"uklizecka": {name = "Uklízečka", color = Color("c8c0d8"), seed = 1007},

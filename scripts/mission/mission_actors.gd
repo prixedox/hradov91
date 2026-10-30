@@ -198,6 +198,25 @@ func distance_to_car(id: StringName) -> float:
 	return c.global_position.distance_to(from) if c and is_instance_valid(c) else INF
 
 
+## True on the tick the player, on foot within MEET_REACH of `at`, presses E.
+func try_interact(at: Vector3) -> bool:
+	return not _player.is_driving() and Input.is_action_just_pressed("use") and _player.global_position.distance_to(at) <= MEET_REACH
+
+
+## Sends `id` round `points` in a loop.
+func patrol(id: StringName, points: Array) -> void:
+	_people[id].beat = PackedVector3Array(points)
+
+
+## Whether anyone tagged `tag`, still on their feet, has the player in sight.
+func any_sees_player(tag: StringName) -> bool:
+	for id: StringName in _tagged(tag):
+		var p: Pedestrian = _people[id]
+		if is_instance_valid(p) and not _beaten.has(id) and p.is_inside_tree() and p.can_see(_player, MissionStep.SIGHT_REACH, MissionStep.SIGHT_HALF_ANGLE):
+			return true
+	return false
+
+
 ## True once the player, on foot at the ignite step's spot, presses E; the fire starts then.
 func try_ignite(step: Dictionary) -> bool:
 	if _player.is_driving() or not Input.is_action_just_pressed("use"):

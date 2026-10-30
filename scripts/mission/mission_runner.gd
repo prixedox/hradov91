@@ -18,6 +18,7 @@ var _actors: MissionActors
 var _marker: MissionMarker
 var _step_s := 0.0
 var _protected: Array[StringName] = []
+var _watchers: Array[StringName] = []
 var _shown_countdown := -1
 var _lost_s := 0.0
 
@@ -73,6 +74,10 @@ func _physics_process(delta: float) -> void:
 		if p == null or not is_instance_valid(p) or p.is_dead():
 			fail("%s je po smrti." % Cast.speaker_name(p.get_meta("who") if is_instance_valid(p) else id))
 			return
+	for tag: StringName in _watchers:
+		if _actors.any_sees_player(tag):
+			fail("Viděli tě.")
+			return
 	if MissionStep.is_done(current_step(), _state()):
 		_advance()
 		return
@@ -103,6 +108,7 @@ func _state() -> Dictionary:
 		arrived = _actors.has_arrived,
 		caught = _actors.is_caught,
 		lit = _actors.try_ignite,
+		used = _actors.try_interact,
 	}
 
 
@@ -153,6 +159,10 @@ func _advance() -> void:
 			_actors.drive(step.id, step.to, step.get("who", &""), _ctx.lanes)
 		&"flee":
 			_actors.flee(step.id, step.get("who", &""), _ctx.lanes)
+		&"patrol":
+			_actors.patrol(step.id, step.points)
+		&"watch":
+			_watchers.append(step.tag)
 	# Instant steps chain straight on, so a mission can set its stage in one tick.
 	if step.type in MissionStep.INSTANT:
 		_advance()
@@ -178,7 +188,7 @@ func claims_use() -> bool:
 	match StringName(step.type):
 		&"meet":
 			return _actors.in_meet_reach(step.id)
-		&"ignite":
+		&"ignite", &"interact":
 			return _ctx.player.global_position.distance_to(step.at) <= MissionActors.MEET_REACH
 	return false
 
@@ -196,6 +206,7 @@ func _show_countdown(seconds: int) -> void:
 
 func _stop() -> void:
 	_protected.clear()
+	_watchers.clear()
 	_show_countdown(-1)
 	_actors.release()
 	mission = {}

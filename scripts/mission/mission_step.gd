@@ -31,6 +31,9 @@ extends RefCounted
 ##   for FOLLOW_LOST_S fails the mission.
 ## - stop_car {id}: wreck car `id`, or bring it to a standstill with the player beside it.
 ## - ignite {at, fire_at, size}: on foot at `at`, E sets a `size` fire burning at `fire_at`.
+## - interact {at}: on foot at `at`, press E (search a boot, open a drawer).
+## - patrol {id, points}: `id` walks the points in a loop (instant).
+## - watch {tag}: from now on the mission fails if anyone tagged `tag` sees the player (instant).
 ##
 ## Any waiting step may carry `limit` (seconds): run out of time and the mission fails.
 
@@ -38,10 +41,13 @@ const TYPES: Array[StringName] = [
 	&"go_to", &"enter_car", &"drive_to", &"lose_wanted", &"wait", &"talk",
 	&"spawn", &"spawn_car", &"defeat", &"board", &"leave", &"meet",
 	&"give", &"pay", &"wanted", &"exit_car", &"time", &"protect",
-	&"drive", &"flee", &"follow", &"stop_car", &"ignite",
+	&"drive", &"flee", &"follow", &"stop_car", &"ignite", &"interact", &"patrol", &"watch",
 ]
 ## Steps that happen at once and never wait for the player.
-const INSTANT: Array[StringName] = [&"spawn", &"spawn_car", &"give", &"pay", &"wanted", &"time", &"protect", &"drive", &"flee"]
+const INSTANT: Array[StringName] = [&"spawn", &"spawn_car", &"give", &"pay", &"wanted", &"time", &"protect", &"drive", &"flee", &"patrol", &"watch"]
+## A watcher sees this far ahead, within this half-angle either side of where they face.
+const SIGHT_REACH := 13.0
+const SIGHT_HALF_ANGLE := 0.9
 const FOLLOW_FAR := 45.0
 const FOLLOW_LOST_S := 6.0
 ## Caught: the car stands, and the player is this close to it.
@@ -60,13 +66,19 @@ static func validate(step: Dictionary) -> String:
 		return "mission step wait needs 'seconds' as a number"
 	if type == &"ignite" and not (step.get("at") is Vector3 and step.get("fire_at") is Vector3 and step.get("size") is Vector3):
 		return "mission step ignite needs 'at', 'fire_at' and 'size' as Vector3s"
+	if type == &"interact" and not step.get("at") is Vector3:
+		return "mission step interact needs 'at' as a Vector3"
+	if type == &"patrol" and not (step.get("points") is Array and step.points.size() >= 2):
+		return "mission step patrol needs two or more 'points'"
+	if type == &"watch" and not step.has("tag"):
+		return "mission step watch needs a 'tag'"
 	if type == &"drive" and not step.get("to") is Vector3:
 		return "mission step drive needs 'to' as a Vector3"
 	if type in [&"spawn", &"spawn_car"] and not step.get("at") is Vector3:
 		return "mission step %s needs 'at' as a Vector3" % type
 	if step.has("limit") and not ((step.limit is int or step.limit is float) and step.limit > 0):
 		return "mission step %s has a 'limit' that is not a positive number of seconds" % type
-	if type in [&"spawn", &"spawn_car", &"board", &"leave", &"meet", &"protect", &"drive", &"flee", &"follow", &"stop_car"] and not step.has("id"):
+	if type in [&"spawn", &"spawn_car", &"board", &"leave", &"meet", &"protect", &"drive", &"flee", &"follow", &"stop_car", &"patrol"] and not step.has("id"):
 		return "mission step %s needs an 'id'" % type
 	if type == &"spawn" and not (Cast.PEOPLE.has(step.get("who", &"")) and Cast.PEOPLE[step.who].has("seed")):
 		return "mission step spawn: '%s' is not a cast member with a look" % step.get("who")
@@ -102,7 +114,7 @@ static func marker_at(step: Dictionary) -> Variant:
 ## foot), stars: int, step_s: seconds since the step began, talking: bool, standing:
 ## Callable(tag) -> int, boarded: Callable(id) -> bool, left: Callable(id) -> bool,
 ## met: Callable(id) -> bool, arrived: Callable(id) -> bool, caught: Callable(id) -> bool,
-## lit: Callable(step) -> bool}.
+## lit: Callable(step) -> bool, used: Callable(at) -> bool}.
 static func is_done(step: Dictionary, state: Dictionary) -> bool:
 	var radius: float = step.get("radius", DEFAULT_RADIUS)
 	match StringName(step.type):
@@ -118,8 +130,10 @@ static func is_done(step: Dictionary, state: Dictionary) -> bool:
 			return state.step_s >= float(step.seconds)
 		&"talk":
 			return state.step_s > 0.0 and not state.talking
-		&"spawn", &"spawn_car", &"give", &"pay", &"wanted", &"time", &"protect", &"drive", &"flee":
+		&"spawn", &"spawn_car", &"give", &"pay", &"wanted", &"time", &"protect", &"drive", &"flee", &"patrol", &"watch":
 			return true
+		&"interact":
+			return state.used.call(step.at)
 		&"follow":
 			return state.arrived.call(step.id)
 		&"stop_car":

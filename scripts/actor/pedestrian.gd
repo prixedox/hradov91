@@ -38,6 +38,9 @@ var crime_log: CrimeLog
 var onlooked: Node3D
 ## Stands where placed instead of walking the graph (story characters waiting for the player).
 var hold := false
+## Walks these points in a loop instead of the graph (a watchman's beat); empty for none.
+var beat: PackedVector3Array = []
+var _beat_index := 0
 
 var _foe: Node3D
 var _gun: Node3D
@@ -312,6 +315,8 @@ func _watch_onlooked() -> bool:
 
 
 func _wish_dir() -> Vector3:
+	if not beat.is_empty():
+		return _beat_dir()
 	if hold or brain.is_loitering():
 		return Vector3.ZERO
 	var target := brain.graph.points[brain.target]
@@ -342,3 +347,23 @@ func _hit_by_car() -> bool:
 		if car and car.linear_velocity.length() > KNOCK_SPEED:
 			return true
 	return false
+
+
+func _beat_dir() -> Vector3:
+	var to := (beat[_beat_index] - global_position) * Vector3(1, 0, 1)
+	if to.length() < ARRIVE_RADIUS:
+		_beat_index = (_beat_index + 1) % beat.size()
+		to = (beat[_beat_index] - global_position) * Vector3(1, 0, 1)
+	return to.normalized() if to.length() > 0.01 else Vector3.ZERO
+
+
+## Whether this person, looking where their body faces, can see `target`: near enough,
+## within a cone ahead, and nothing solid between.
+func can_see(target: Node3D, reach: float, half_angle: float) -> bool:
+	var to := target.global_position - global_position
+	if to.length() > reach:
+		return false
+	var ahead := -_body.global_basis.z
+	if absf(Vector2(ahead.x, ahead.z).angle_to(Vector2(to.x, to.z))) > half_angle:
+		return false
+	return Officer.clear_line(get_world_3d(), global_position + Vector3.UP * 1.6, target.global_position + Vector3.UP * 1.4)
