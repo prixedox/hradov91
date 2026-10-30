@@ -186,3 +186,5 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
     is full.
 
   Suites: unit 293/293, integration 286/286.
+- 2026-10-30: The Večerka's window sells a snack (`SnackCounter`): 40 Kčs for +50 health,
+  refused at full health or without the money. Suites: unit 293/293, integration 288/288.
