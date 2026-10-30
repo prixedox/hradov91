@@ -17,6 +17,9 @@ var main: Main
 var _camera := Camera3D.new()
 var _ui := CanvasLayer.new()
 var _continue := Button.new()
+var _chapters := Button.new()
+var _menu := VBoxContainer.new()
+var _chapter_list := GridContainer.new()
 var _angle := 0.4
 
 
@@ -32,6 +35,22 @@ func _ready() -> void:
 	main.streamer.follow(_camera)
 	_freeze(true)
 	_build_menu()
+
+
+## How many chapters the save has reached: the ones the player may replay.
+func chapters_reached() -> int:
+	var saved := SaveGame.read(main.save_path) if FileAccess.file_exists(main.save_path) else {}
+	return mini(int(saved.get("story", 0)) + 1, main.campaign.missions.size())
+
+
+## Loads the save, then sets the story back to chapter `index` (0-based) and puts the
+## player a few steps from its beacon.
+func replay_chapter(index: int) -> void:
+	main.continue_saved()
+	main.campaign.set_progress(index)
+	var start: Vector3 = main.campaign.next_mission().start
+	main.player.teleport(start + Vector3(0, 0.1, 4))
+	_enter()
 
 
 ## Starts the story from the beginning, ignoring any save until the next one is written.
@@ -77,7 +96,7 @@ func _freeze(on: bool) -> void:
 
 func _build_menu() -> void:
 	add_child(_ui)
-	var root := VBoxContainer.new()
+	var root := _menu
 	root.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT, Control.PRESET_MODE_MINSIZE, 90)
 	root.add_theme_constant_override("separation", 14)
 	_ui.add_child(root)
@@ -94,12 +113,44 @@ func _build_menu() -> void:
 	_continue.disabled = not FileAccess.file_exists(main.save_path)
 	_continue.pressed.connect(continue_game)
 	var fresh := _button("Nová hra", new_game)
-	for b: Button in [_continue, fresh, _button("Konec", func() -> void: get_tree().quit())]:
+	_chapters.text = "Kapitoly"
+	_chapters.disabled = _continue.disabled
+	_chapters.pressed.connect(_show_chapters)
+	for b: Button in [_continue, fresh, _chapters, _button("Konec", func() -> void: get_tree().quit())]:
 		b.custom_minimum_size = Vector2(320, 48)
 		b.add_theme_font_size_override("font_size", 26)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		root.add_child(b)
 	(_continue if not _continue.disabled else fresh).grab_focus.call_deferred()
+
+
+## Swaps the menu for the list of chapters reached, each with its title card's first line.
+func _show_chapters() -> void:
+	_menu.visible = false
+	# Two columns, so all fifteen chapters fit on a 900-pixel-high screen.
+	_chapter_list.columns = 2
+	_chapter_list.add_theme_constant_override("h_separation", 12)
+	_chapter_list.add_theme_constant_override("v_separation", 6)
+	_chapter_list.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT, Control.PRESET_MODE_MINSIZE, 90)
+	_chapter_list.grow_vertical = Control.GROW_DIRECTION_BOTH
+	if not _chapter_list.is_inside_tree():
+		_ui.add_child(_chapter_list)
+	for child in _chapter_list.get_children():
+		child.queue_free()
+	for i in chapters_reached():
+		var title: String = main.campaign.missions[i].title.get_slice("\n", 0)
+		var b := _button("%d. %s" % [i + 1, title.left(1) + title.substr(1).to_lower()], replay_chapter.bind(i))
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.custom_minimum_size = Vector2(320, 0)
+		b.add_theme_font_size_override("font_size", 20)
+		_chapter_list.add_child(b)
+	var back := _button("Zpět", func() -> void:
+		_chapter_list.visible = false
+		_menu.visible = true)
+	back.add_theme_font_size_override("font_size", 20)
+	_chapter_list.add_child(back)
+	_chapter_list.visible = true
+	_chapter_list.get_child(0).grab_focus.call_deferred()
 
 
 func _button(text: String, action: Callable) -> Button:

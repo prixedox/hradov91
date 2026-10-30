@@ -47,3 +47,17 @@ func test_continue_loads_the_save_and_without_one_does_nothing() -> void:
 	assert_eq(t.main.wallet.money, 4321)
 	assert_eq(t.main.campaign.progress, 2, "the story picks up where it was saved")
 	assert_true(t.main.player._input_enabled)
+
+
+func test_chapters_reached_can_be_replayed() -> void:
+	var t := await _boot()
+	var data := SaveGame.capture(t.main)
+	data.story = 3
+	SaveGame.write(PATH, data)
+	assert_eq(t.chapters_reached(), 4, "the three won and the one in progress")
+	t.replay_chapter(1)
+	await wait_physics_frames(3)
+	assert_eq(t.main.campaign.progress, 1)
+	assert_true(t.main.player._input_enabled)
+	var start: Vector3 = t.main.campaign.next_mission().start
+	assert_lt(t.main.player.global_position.distance_to(start), 6.0, "a few steps from the chapter's beacon")

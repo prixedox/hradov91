@@ -89,3 +89,10 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
 
   Next: polish passes (pacing, difficulty, a mission-retry prompt, the remembered choices in
   the epilogue, a chapter menu), then graphics passes.
+- 2026-10-30: Polish:
+  - quick retry after a failure ([E] puts Pavel back on the beacon);
+  - a ground-hugging haze so aerial views stay clear;
+  - the title's aerial pass flies the whole city with streaming following it;
+  - a chapter select (Kapitoly) for every chapter the save has reached.
+
+  Procedural audio is being built in parallel.
