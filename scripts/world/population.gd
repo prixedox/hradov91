@@ -9,6 +9,11 @@ const CLEAR_OF_SPAWN := 25.0
 const TRAFFIC_GAP := 30.0
 ## Replacements for the dead appear at least this far from the player.
 const REFILL_CLEAR_OF := 60.0
+## Townspeople this far from the player are moved to a pavement nearer, out of the camera's
+## view, so the streets around the player stay alive without more people in the city.
+const RECYCLE_FAR := 220.0
+const RECYCLE_TO := Vector2(70.0, 150.0)
+const RECYCLE_EVERY_S := 2.0
 ## Where a seller stands in a market stall's own frame: behind the counter, beside the crates.
 const STALLHOLDER_SPOT := Vector3(0.8, 0, -0.2)
 
@@ -23,6 +28,7 @@ var _player: Node3D
 var _crime_log: CrimeLog
 var _rng := RandomNumberGenerator.new()
 var _spawned := 0
+var _recycle_s := 0.0
 
 
 ## `player` keeps stuck traffic from being recycled where it can be seen.
@@ -66,6 +72,48 @@ static func spawn(layout: EstateLayout, walk: WalkGraph, lanes: LaneGraph, seed:
 		pop.traffic.append(car)
 		placed.append(at)
 	return pop
+
+
+func _physics_process(delta: float) -> void:
+	_recycle_s += delta
+	if _recycle_s >= RECYCLE_EVERY_S:
+		_recycle_s = 0.0
+		recycle_one()
+
+
+## Moves one far-off townsperson to a pavement near the player and behind the camera;
+## false when nobody is that far or no spot fits.
+func recycle_one() -> bool:
+	if _player == null:
+		return false
+	var here := Vector2(_player.global_position.x, _player.global_position.z)
+	for p: Pedestrian in pedestrians:
+		if p.is_dead() or Vector2(p.global_position.x, p.global_position.z).distance_to(here) <= RECYCLE_FAR:
+			continue
+		var node := _node_out_of_view(here)
+		if node < 0:
+			return false
+		var at := _walk.points[node]
+		p.global_position = Vector3(at.x, GroundBuilder.KERB_HEIGHT + 0.05, at.y)
+		p.velocity = Vector3.ZERO
+		p.brain = PedBrain.new(_walk, node, _rng.randi())
+		return true
+	return false
+
+
+func _node_out_of_view(here: Vector2) -> int:
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	var look := Vector2.ZERO
+	if cam:
+		var f := -cam.global_basis.z
+		look = Vector2(f.x, f.z).normalized()
+	var fits: Array[int] = []
+	for i in _walk.points.size():
+		var to := _walk.points[i] - here
+		var d := to.length()
+		if d >= RECYCLE_TO.x and d <= RECYCLE_TO.y and to.dot(look) <= 0.0:
+			fits.append(i)
+	return fits[_rng.randi() % fits.size()] if not fits.is_empty() else -1
 
 
 ## A loud noise at `at`: everyone within `radius` reacts.

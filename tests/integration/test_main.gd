@@ -249,3 +249,18 @@ func test_respawn_loads_home_first() -> void:
 	assert_lt(main.player.global_position.distance_to(home), 1.0, "back home")
 	assert_true(main.streamer.is_loaded(WorldCells.cell_of(Vector2(home.x, home.z))), "home is built before the player lands in it")
 	main.streamer.set_physics_process(true)
+
+
+func test_far_townspeople_come_back_behind_the_camera() -> void:
+	var main: Node = await _boot()
+	var ped: Pedestrian = main.population.pedestrians[0]
+	ped.global_position = main.player.global_position + Vector3(600, 0, 0)
+	for p: Pedestrian in main.population.pedestrians:
+		if p != ped and p.global_position.distance_to(main.player.global_position) > Population.RECYCLE_FAR:
+			p.global_position = main.player.global_position + Vector3(10, 0, 0)
+	assert_true(main.population.recycle_one())
+	var d := Vector2(ped.global_position.x - main.player.global_position.x, ped.global_position.z - main.player.global_position.z)
+	assert_between(d.length(), Population.RECYCLE_TO.x - 1.0, Population.RECYCLE_TO.y + 1.0, "back near the player")
+	var cam := main.get_viewport().get_camera_3d()
+	var look := -cam.global_basis.z
+	assert_lte(d.dot(Vector2(look.x, look.z)), 0.1, "behind the camera, not popping in ahead")

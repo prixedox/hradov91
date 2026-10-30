@@ -208,3 +208,9 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
   Suites: unit 293/293, integration 290/290.
 - 2026-10-30: The title menu has an "Ovládání" panel listing the keys. Suites: unit
   293/293, integration 291/291.
+- 2026-10-30: Townspeople more than 220 m from the player are moved, one every 2 s, to a
+  pavement 70–150 m away behind the camera.
+  - With the player standing in the old town, those within 150 m went from 9 to 22 of 32
+    in 40 s.
+
+  Suites: unit 293/293, integration 292/292.
