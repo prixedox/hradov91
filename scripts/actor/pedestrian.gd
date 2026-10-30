@@ -272,6 +272,7 @@ func _fight(delta: float) -> void:
 		_punch_s = PUNCH_EVERY
 		_body.strike(&"fists")
 		_foe.take_damage(PUNCH_DAMAGE, self)
+		Sfx.at(&"hit_punch", _foe.global_position + Vector3.UP * Combat.CHEST_HEIGHT)
 
 
 ## Closes to the gun's keeping distance, then stands and fires (in bursts, for an
@@ -301,7 +302,7 @@ func _gunfight(to: Vector3, delta: float) -> void:
 		_body.shot()
 		var muzzle := global_position + _body.global_basis * Player.MUZZLE_OFFSET
 		var damage: float = use.damage * WeaponSpecs.falloff(_weapon, muzzle.distance_to(chest))
-		Combat.fire_at(self, muzzle, _foe, damage, use.hit_chance, _rng)
+		Combat.fire_at(self, _weapon.id, muzzle, _foe, damage, use.hit_chance, _rng)
 
 
 ## Points the head at `onlooked` while they are near; false when nobody is.

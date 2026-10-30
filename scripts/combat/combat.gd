@@ -42,10 +42,10 @@ static func shoot(world: World3D, from: Vector3, to: Vector3, exclude: Array[RID
 	return {hit = body if body and body.has_method("take_damage") else null, point = r.position, normal = r.normal}
 
 
-## A shot fired by someone the game controls at `target`'s chest from `muzzle`: hits with
-## `hit_chance` (less with distance), and always shows the flash and a tracer, so misses
-## still read as shots. Returns whether it hit.
-static func fire_at(shooter: Node3D, muzzle: Vector3, target: Node3D, damage: float, hit_chance: float, rng: RandomNumberGenerator) -> bool:
+## A shot from `gun` (a WeaponSpecs id) fired by someone the game controls at `target`'s
+## chest from `muzzle`: hits with `hit_chance` (less with distance), and always shows the
+## flash and a tracer and sounds the report, so misses still read as shots. Returns whether it hit.
+static func fire_at(shooter: Node3D, gun: StringName, muzzle: Vector3, target: Node3D, damage: float, hit_chance: float, rng: RandomNumberGenerator) -> bool:
 	var aim: Vector3 = target.chest() if target.has_method("chest") else target.global_position + Vector3.UP * CHEST_HEIGHT
 	var hit := rng.randf() < hit_chance - muzzle.distance_to(aim) / 100.0
 	var parent := shooter.get_parent()
@@ -55,5 +55,6 @@ static func fire_at(shooter: Node3D, muzzle: Vector3, target: Node3D, damage: fl
 	else:
 		aim += Vector3(rng.randf_range(-1, 1), rng.randf_range(-0.5, 0.8), rng.randf_range(-1, 1))
 	ImpactFx.muzzle(parent, muzzle, aim - muzzle)
+	Sfx.at(StringName("shot_%s" % gun), muzzle)
 	WeaponMeshes.tracer(parent, muzzle, aim, Arsenal.TRACER_S)
 	return hit

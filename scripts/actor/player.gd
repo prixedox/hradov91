@@ -38,6 +38,8 @@ func _init() -> void:
 	shape.position.y = HEIGHT / 2.0
 	add_child(shape)
 	_body = BodyMesh.build(BODY_SEED)
+	# The player's own steps are the ones to hear.
+	_body.step_db = 0.0
 	add_child(_body)
 
 

@@ -154,6 +154,30 @@ func test_pause_slider_changes_camera() -> void:
 	assert_almost_eq(reread.mouse_sensitivity, 2.0, 0.001, "saved when the menu closes")
 
 
+func test_volume_slider_sets_the_mixer_and_is_saved() -> void:
+	var main: Node = await _boot()
+	main.pause_menu.open()
+	main.pause_menu.volume_slider().value = 0.25
+	assert_almost_eq(db_to_linear(AudioServer.get_bus_volume_db(0)), 0.25, 0.001)
+	main.pause_menu.close()
+	var reread := Settings.new()
+	assert_eq(reread.load(main.settings_path), OK)
+	assert_almost_eq(reread.master_volume, 0.25, 0.001, "saved when the menu closes")
+	main.pause_menu.open()
+	main.pause_menu.volume_slider().value = 0.8
+	main.pause_menu.close()
+
+
+func test_night_brings_out_the_crickets() -> void:
+	var main: Node = await _boot()
+	assert_gt(main.ambience.gain(&"traffic"), 0.0, "the city hums by day")
+	var day_traffic: float = main.ambience.gain(&"traffic")
+	main.clock.minutes = 23 * 60.0
+	await wait_seconds(2.5)
+	assert_gt(main.ambience.gain(&"crickets"), 0.9)
+	assert_lt(main.ambience.gain(&"traffic"), day_traffic)
+
+
 func test_clock_pauses() -> void:
 	var main: Node = await _boot()
 	main.pause_menu.open()

@@ -1,7 +1,8 @@
 class_name ImpactFx
 extends RefCounted
 ## One-shot effects where a shot lands or leaves the barrel: blood on people, sparks on
-## cars, dust and a bullet hole on everything else, and a muzzle flash with a light pop.
+## cars, dust and a bullet hole on everything else (each with its tick of sound), and a
+## muzzle flash with a light pop.
 
 enum Kind { BLOOD, SPARKS, DUST }
 
@@ -11,6 +12,7 @@ const MUZZLE_S := 0.06
 const MAX_HOLES := 48
 const HOLE_SIZE := 0.12
 
+const SOUNDS := {Kind.BLOOD: &"impact_flesh", Kind.SPARKS: &"impact_metal", Kind.DUST: &"impact_dust"}
 const LOOKS := {
 	Kind.BLOOD: {color = Color("7a0e0e"), count = 22, speed = 2.6, gravity = 9.8, size = 0.08, glow = false},
 	Kind.SPARKS: {color = Color("ffd27a"), count = 24, speed = 7.0, gravity = 9.8, size = 0.04, glow = true},
@@ -39,6 +41,7 @@ static func hit(parent: Node, point: Vector3, normal: Vector3, target: Node3D) -
 	parent.add_child(spray)
 	spray.global_position = point
 	spray.emitting = true
+	Sfx.at(SOUNDS[kind], point)
 	# A timer, not `finished`: GPU particles never report finishing without a real renderer.
 	parent.get_tree().create_timer(LIFETIME + 0.2, false, true).timeout.connect(spray.queue_free)
 	if kind == Kind.DUST and normal != Vector3.ZERO:

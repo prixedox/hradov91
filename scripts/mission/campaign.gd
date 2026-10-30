@@ -14,6 +14,9 @@ signal advanced(progress: int)
 const START_RADIUS := 2.5
 ## Shown when the last chapter is won; the city stays open to roam.
 const THE_END := "KONEC\nHradov '91 — Kupóny"
+const WON := "MISE SPLNĚNA"
+## A failure is announced as this, a line break and why.
+const FAILED := "MISE NEÚSPĚŠNÁ"
 ## After a failure E puts the player back on the start beacon for this long, so a retry
 ## does not mean driving across the city again.
 const RETRY_S := 12.0
@@ -79,13 +82,13 @@ func _physics_process(delta: float) -> void:
 
 func _on_completed(_id: StringName) -> void:
 	progress += 1
-	announced.emit(THE_END if is_finished() else "MISE SPLNĚNA")
+	announced.emit(THE_END if is_finished() else WON)
 	_show_start()
 	advanced.emit(progress)
 
 
 func _on_failed(_id: StringName, why: String) -> void:
-	announced.emit("MISE NEÚSPĚŠNÁ\n" + why)
+	announced.emit(FAILED + "\n" + why)
 	_show_start()
 	_retry_s = RETRY_S
 	retry_offered.emit(RETRY_S)

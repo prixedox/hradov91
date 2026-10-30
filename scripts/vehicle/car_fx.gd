@@ -11,6 +11,8 @@ const SKID_MIN_SPEED := 3.0
 const MARK_STEP := 0.3
 
 var car: Car
+## How hard the worst wheel slides: 0 gripping, 1 no grip at all. CarAudio squeals with it.
+var slip := 0.0
 var exhaust: CPUParticles3D
 var tyre_smoke: CPUParticles3D
 var _exhaust_tint: Color
@@ -71,6 +73,7 @@ func _physics_process(_delta: float) -> void:
 		if tyre_smoke.emitting:
 			tyre_smoke.emitting = false
 			_mark_from.fill(null)
+		slip = 0.0
 		return
 	if driving:
 		var t := car.throttle_input()
@@ -91,6 +94,7 @@ func _physics_process(_delta: float) -> void:
 			worst = i
 			worst_grip = w.get_skidinfo()
 	tyre_smoke.emitting = worst >= 0
+	slip = 1.0 - worst_grip / SKID_GRIP if worst >= 0 else 0.0
 	if worst >= 0:
 		tyre_smoke.global_position = car.wheels[worst].get_contact_point()
 

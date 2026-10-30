@@ -41,6 +41,8 @@ var weather := Weather.new()
 var day_cycle: DayCycle
 var save_point: SavePoint
 var minimap: Minimap
+var sfx: Sfx
+var ambience: Ambience
 ## Where the game is saved. HRADOV91_SAVE_PATH (set by tools/test.sh) keeps test runs
 ## away from the player's real save; tests may also set this before _ready.
 var save_path := OS.get_environment("HRADOV91_SAVE_PATH") if OS.has_environment("HRADOV91_SAVE_PATH") else "user://save.json"
@@ -55,8 +57,12 @@ var _shots := 0
 
 func _ready() -> void:
 	NightLights.clear()
+	AudioBuses.ensure()
+	# Synthesis (~0.7 s) runs on a worker while the city builds; nothing plays a sound before the wait.
+	var sounds := WorkerThreadPool.add_task(SoundBank.warm)
 	layout = layout_factory.call()
 	world = WorldBuilder.build_streamed(layout)
+	WorkerThreadPool.wait_for_task_completion(sounds)
 	if world == null:
 		push_error("main: the estate layout did not build; see the WorldBuilder error above")
 		return
@@ -76,6 +82,12 @@ func _ready() -> void:
 	rain.setup(weather)
 	add_child(world)
 	world.add_child(SkidMarks.new())
+	sfx = Sfx.new()
+	add_child(sfx)
+	sfx.setup(func(pos: Vector3) -> StringName: return GroundBuilder.footing(layout, pos))
+	ambience = Ambience.new()
+	add_child(ambience)
+	ambience.setup(clock, weather, layout)
 	camera = FollowCamera.new()
 	add_child(camera)
 	streamer = WorldStreamer.new()
@@ -155,6 +167,7 @@ func _ready() -> void:
 	add_child(campaign)
 	campaign.setup(missions, player, world, Story.missions(layout))
 	campaign.announced.connect(cutscene.announce)
+	campaign.announced.connect(_sting)
 	campaign.advanced.connect(func(_progress: int) -> void: autosave())
 	campaign.retry_offered.connect(func(seconds: float) -> void: hud.flash_message("[E] Zkusit misi znovu", seconds))
 	seat.e_claimed = func() -> bool: return missions.claims_use() or campaign.retry_pending()
@@ -169,6 +182,7 @@ func _ready() -> void:
 	if settings_err != OK and settings_err != ERR_FILE_NOT_FOUND:
 		push_error("main: could not read settings %s (%s); using defaults" % [settings_path, error_string(settings_err)])
 	camera.sensitivity = settings.mouse_sensitivity
+	AudioBuses.set_master_volume(settings.master_volume)
 	pause_menu.setup(settings, settings_path, camera)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -187,6 +201,16 @@ func continue_saved() -> bool:
 		return false
 	SaveGame.apply(saved, self)
 	return true
+
+
+## A musical sting under each big announcement: a chapter title, a win, a failure.
+func _sting(text: String) -> void:
+	if text.begins_with(Campaign.FAILED):
+		Sfx.ui(&"sting_failed")
+	elif text == Campaign.WON or text == Campaign.THE_END:
+		Sfx.ui(&"sting_won")
+	else:
+		Sfx.ui(&"sting_title")
 
 
 ## Guns kick the view; a fist or bat only jolts it when it connects.

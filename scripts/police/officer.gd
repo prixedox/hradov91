@@ -233,7 +233,7 @@ func _shoot() -> void:
 	_shot_s = SHOT_EVERY
 	shots_fired += 1
 	_body.shot()
-	Combat.fire_at(self, global_position + _body.global_basis * Player.MUZZLE_OFFSET, _player, SHOT_DAMAGE, HIT_CHANCE, _rng)
+	Combat.fire_at(self, &"pistol", global_position + _body.global_basis * Player.MUZZLE_OFFSET, _player, SHOT_DAMAGE, HIT_CHANCE, _rng)
 
 
 func _return(delta: float) -> void:

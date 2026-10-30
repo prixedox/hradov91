@@ -3,7 +3,7 @@
 Open-world free roam in a fictional Czech/Slovak city in the wild early 1990s.
 Godot **4.7.2-stable** (standard build) · GDScript · GUT **9.7.1** (vendored in `addons/gut/`).
 
-Every texture and mesh is generated in code: there are no image, model or sound files.
+Every texture, mesh and sound is generated in code: there are no image, model or sound files.
 
 ## Run
 
@@ -40,7 +40,7 @@ home.
 In a car: E get in / out (from either door) · W throttle · S brake, then reverse · A/D steer ·
 Space handbrake
 
-Any time: Esc pause (with a mouse sensitivity slider) · F12 screenshot (saved to `user://`, i.e. `~/.local/share/godot/app_userdata/Hradov 91/`)
+Any time: Esc pause (with mouse sensitivity and volume sliders) · F12 screenshot (saved to `user://`, i.e. `~/.local/share/godot/app_userdata/Hradov 91/`)
 
 ## The city
 
@@ -75,6 +75,17 @@ light to start the next mission; the radar's yellow diamond and the line at the 
 screen say what to do next, and E talks to people or skips a line in a scene. Story progress is
 saved at home with the rest. Act I (four missions in Družba) is playable. Everyone and
 everything in the story is fictional.
+
+## Sound
+
+Every sound is synthesised at boot (`scripts/audio/`: noise, oscillators, envelopes and
+filters into 16-bit PCM, about 0.7 s on a laptop) and cached. Shots, blows, impacts,
+crashes, doors and footsteps play from a pool of 24 positional voices and are culled by
+distance; only the six nearest running car engines sound, their pitch following a
+simulated gearbox. The ambience follows the clock and the weather: traffic hum, birds by
+day, crickets and dogs at night, rain, the tram's bell and trains on the main line. Buses
+(Master with a limiter, SFX, Ambience, UI) are set up in code; the volume lives in
+`user://settings.cfg`.
 
 ## Day, night and saving
 

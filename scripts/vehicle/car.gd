@@ -77,15 +77,18 @@ func throttle_input() -> float:
 	return _throttle if occupied and not is_wrecked() else 0.0
 
 
-## Swings the front door on `side` open and shut again, as someone gets in or out. Visual only.
+## Swings the front door on `side` open and shut again, as someone gets in or out, with
+## the click of the handle and the slam.
 func swing_door(side: int) -> void:
 	var door := doors[0 if side == LEFT else 1]
 	if _door_tweens.has(side):
 		(_door_tweens[side] as Tween).kill()
 	var tween := create_tween()
+	Sfx.at(&"door_open", door.global_position)
 	tween.tween_property(door, "rotation:y", side * CarBuilder.DOOR_OPEN, 0.3).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	tween.tween_interval(0.4)
 	tween.tween_property(door, "rotation:y", 0.0, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tween.tween_callback(func() -> void: Sfx.at(&"door_close", door.global_position))
 	_door_tweens[side] = tween
 
 

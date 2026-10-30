@@ -19,7 +19,7 @@ slice for 30 minutes and calls it a fun toy.
 | M2 | Life | Pedestrians on pavement waypoints (procedural tracksuits, coats, mullets), ambient traffic on a lane graph that stops for obstacles, the player can be pulled out of / pull NPCs out of cars | 10-minute headless soak: no stuck traffic jam lasting > 30 s, no NPC leaves the walkable area |
 | M3 | Combat | Fists, baseball bat, "Pistole 75" (fictional service pistol); health and armour; NPC flee/fight reactions; death and respawn at the player's flat with a money penalty | Melee and pistol hit-registration tests green; respawn always lands at home with clean state |
 | M4 | Police | Wanted level 1–2 stars from crimes (assault, car theft, shooting, killing); white-and-green police cars dispatched from the edge; officers chase on foot and arrest/shoot; stars decay out of sight | Soak: police reach the player at any point of the map within 60 s; escaping line-of-sight clears 1 star in 30 s |
-| M5 | Slice polish | Day/night cycle with lit windows, HUD (health, armour, money, wanted stars, weapon/ammo, clock), minimap from the layout data, save/load at home, settings (mouse sensitivity; **ruling:** volume is out of scope until the game has audio) | The user plays 30 minutes and calls it a fun toy |
+| M5 | Slice polish | Day/night cycle with lit windows, HUD (health, armour, money, wanted stars, weapon/ammo, clock), minimap from the layout data, save/load at home, settings (mouse sensitivity; **ruling:** volume is out of scope until the game has audio. Audio has since been added, with a master volume slider) | The user plays 30 minutes and calls it a fun toy |
 
 ## Phase 2 — The city opens up
 

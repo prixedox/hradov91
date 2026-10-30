@@ -51,7 +51,7 @@ static func build(kind: StringName, seed: int) -> Car:
 	_add_trim(car, seed)
 	_add_wheels(car, spec)
 	_add_smoke(car, spec)
-	CarFx.attach(car)
+	CarAudio.attach(car, CarFx.attach(car))
 	apply_paint(car, _paint(seed))
 	return car
 
