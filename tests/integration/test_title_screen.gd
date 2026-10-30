@@ -105,3 +105,15 @@ func test_controls_panel_lists_the_keys_and_goes_back() -> void:
 	(t._controls.get_child(-1) as Button).pressed.emit()
 	assert_true(t._menu.visible, "back to the menu")
 	assert_false(t._controls.visible)
+
+
+func test_continue_names_the_chapter_the_save_reached() -> void:
+	var t := await _boot()
+	assert_eq(t.continue_label(), "Pokračovat", "no save")
+	var data := SaveGame.capture(t.main)
+	data.story = 6
+	SaveGame.write(PATH, data)
+	assert_eq(t.continue_label(), "Pokračovat — 7. Vekslák")
+	data.story = t.main.campaign.missions.size()
+	SaveGame.write(PATH, data)
+	assert_eq(t.continue_label(), "Pokračovat — volné město", "the story is over")

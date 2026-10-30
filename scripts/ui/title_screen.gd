@@ -51,6 +51,22 @@ const CONTROLS: Array[Array] = [
 
 
 ## How many chapters the save has reached: the ones the player may replay.
+## The Continue button's text: where the save picks the story up.
+func continue_label() -> String:
+	if not FileAccess.file_exists(main.save_path):
+		return "Pokračovat"
+	var story := int(SaveGame.read(main.save_path).get("story", 0))
+	if story >= main.campaign.missions.size():
+		return "Pokračovat — volné město"
+	return "Pokračovat — " + chapter_name(story)
+
+
+## "7. Vekslák": chapter `index` (0-based) as the menus show it.
+func chapter_name(index: int) -> String:
+	var title: String = main.campaign.missions[index].title.get_slice("\n", 0)
+	return "%d. %s" % [index + 1, title.left(1) + title.substr(1).to_lower()]
+
+
 func chapters_reached() -> int:
 	var saved := SaveGame.read(main.save_path) if FileAccess.file_exists(main.save_path) else {}
 	return mini(int(saved.get("story", 0)) + 1, main.campaign.missions.size())
@@ -126,7 +142,7 @@ func _build_menu() -> void:
 	_style(tagline, 24, Color("d8cfb0"))
 	root.add_child(tagline)
 	root.add_child(Control.new())
-	_continue.text = "Pokračovat"
+	_continue.text = continue_label()
 	_continue.disabled = not FileAccess.file_exists(main.save_path)
 	_continue.pressed.connect(continue_game)
 	var fresh := _button("Nová hra", new_game)
@@ -156,8 +172,7 @@ func _show_chapters() -> void:
 	for child in _chapter_list.get_children():
 		child.queue_free()
 	for i in chapters_reached():
-		var title: String = main.campaign.missions[i].title.get_slice("\n", 0)
-		var b := _button("%d. %s" % [i + 1, title.left(1) + title.substr(1).to_lower()], replay_chapter.bind(i))
+		var b := _button(chapter_name(i), replay_chapter.bind(i))
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.custom_minimum_size = Vector2(320, 0)
 		b.add_theme_font_size_override("font_size", 20)
