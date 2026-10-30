@@ -58,9 +58,11 @@ var _shots := 0
 func _ready() -> void:
 	NightLights.clear()
 	AudioBuses.ensure()
-	SoundBank.warm()
+	# Synthesis (~0.7 s) runs on a worker while the city builds; nothing plays a sound before the wait.
+	var sounds := WorkerThreadPool.add_task(SoundBank.warm)
 	layout = layout_factory.call()
 	world = WorldBuilder.build_streamed(layout)
+	WorkerThreadPool.wait_for_task_completion(sounds)
 	if world == null:
 		push_error("main: the estate layout did not build; see the WorldBuilder error above")
 		return

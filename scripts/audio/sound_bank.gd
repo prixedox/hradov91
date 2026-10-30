@@ -9,7 +9,8 @@ const SEED := 1991
 static var _streams: Dictionary = {}
 
 
-## Builds every sound now, so nothing is synthesised mid-game.
+## Builds every sound now, so nothing is synthesised mid-game. Safe on a worker thread
+## as long as nothing else asks for a stream until it is done.
 static func warm() -> void:
 	for name in SoundGen.NAMES:
 		for v in variants(name):
