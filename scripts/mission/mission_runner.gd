@@ -163,6 +163,8 @@ func _advance() -> void:
 			_actors.patrol(step.id, step.points)
 		&"watch":
 			_watchers.append(step.tag)
+		&"set_piece":
+			_actors.place_set_piece(step.kind, step.at, step.get("facing", 0.0))
 	# Instant steps chain straight on, so a mission can set its stage in one tick.
 	if step.type in MissionStep.INSTANT:
 		_advance()

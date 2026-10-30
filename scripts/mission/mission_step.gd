@@ -34,6 +34,8 @@ extends RefCounted
 ## - interact {at}: on foot at `at`, press E (search a boot, open a drawer).
 ## - patrol {id, points}: `id` walks the points in a loop (instant).
 ## - watch {tag}: from now on the mission fails if anyone tagged `tag` sees the player (instant).
+## - set_piece {kind, at, facing?}: one-off scenery from SetPieces stands there until the
+##   mission ends (instant); kinds are in SET_PIECES.
 ##
 ## Any waiting step may carry `limit` (seconds): run out of time and the mission fails.
 
@@ -42,9 +44,11 @@ const TYPES: Array[StringName] = [
 	&"spawn", &"spawn_car", &"defeat", &"board", &"leave", &"meet",
 	&"give", &"pay", &"wanted", &"exit_car", &"time", &"protect",
 	&"drive", &"flee", &"follow", &"stop_car", &"ignite", &"interact", &"patrol", &"watch",
+	&"set_piece",
 ]
+const SET_PIECES: Array[StringName] = [&"sludge_tank"]
 ## Steps that happen at once and never wait for the player.
-const INSTANT: Array[StringName] = [&"spawn", &"spawn_car", &"give", &"pay", &"wanted", &"time", &"protect", &"drive", &"flee", &"patrol", &"watch"]
+const INSTANT: Array[StringName] = [&"spawn", &"spawn_car", &"give", &"pay", &"wanted", &"time", &"protect", &"drive", &"flee", &"patrol", &"watch", &"set_piece"]
 ## A watcher sees this far ahead, within this half-angle either side of where they face.
 const SIGHT_REACH := 13.0
 const SIGHT_HALF_ANGLE := 0.9
@@ -70,6 +74,8 @@ static func validate(step: Dictionary) -> String:
 		return "mission step interact needs 'at' as a Vector3"
 	if type == &"patrol" and not (step.get("points") is Array and step.points.size() >= 2):
 		return "mission step patrol needs two or more 'points'"
+	if type == &"set_piece" and not (step.get("kind", &"") in SET_PIECES and step.get("at") is Vector3):
+		return "mission step set_piece needs a 'kind' from %s and 'at' as a Vector3" % [SET_PIECES]
 	if type == &"watch" and not step.has("tag"):
 		return "mission step watch needs a 'tag'"
 	if type == &"drive" and not step.get("to") is Vector3:
@@ -130,7 +136,7 @@ static func is_done(step: Dictionary, state: Dictionary) -> bool:
 			return state.step_s >= float(step.seconds)
 		&"talk":
 			return state.step_s > 0.0 and not state.talking
-		&"spawn", &"spawn_car", &"give", &"pay", &"wanted", &"time", &"protect", &"drive", &"flee", &"patrol", &"watch":
+		&"spawn", &"spawn_car", &"give", &"pay", &"wanted", &"time", &"protect", &"drive", &"flee", &"patrol", &"watch", &"set_piece":
 			return true
 		&"interact":
 			return state.used.call(step.at)

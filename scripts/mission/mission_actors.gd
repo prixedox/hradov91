@@ -27,6 +27,7 @@ var _cars: Dictionary = {}
 var _tags: Dictionary = {}
 var _beaten: Dictionary = {}
 var _aboard: Dictionary = {}
+var _set_pieces: Array[Node3D] = []
 
 
 func setup(ctx: MissionContext) -> void:
@@ -203,6 +204,18 @@ func try_interact(at: Vector3) -> bool:
 	return not _player.is_driving() and Input.is_action_just_pressed("use") and _player.global_position.distance_to(at) <= MEET_REACH
 
 
+## Puts down set piece `kind` at `at`, turned `facing`; it goes when the mission ends.
+func place_set_piece(kind: StringName, at: Vector3, facing: float) -> void:
+	var piece: Node3D
+	match kind:
+		&"sludge_tank":
+			piece = SetPieces.sludge_tank()
+	_world.add_child(piece)
+	piece.global_position = at
+	piece.rotation.y = facing
+	_set_pieces.append(piece)
+
+
 ## Sends `id` round `points` in a loop.
 func patrol(id: StringName, points: Array) -> void:
 	_people[id].beat = PackedVector3Array(points)
@@ -242,6 +255,10 @@ func release() -> void:
 		p.onlooked = null
 		# Bound to the person, not a lambda: freed early with the scene, the call just drops.
 		get_tree().create_timer(RELEASE_S, false, true).timeout.connect(p.queue_free)
+	for piece in _set_pieces:
+		if is_instance_valid(piece):
+			piece.queue_free()
+	_set_pieces.clear()
 	_people.clear()
 	_cars.clear()
 	_tags.clear()

@@ -60,3 +60,42 @@ func test_being_seen_by_the_watchman_fails() -> void:
 		if not main.missions.is_running():
 			break
 	assert_signal_emitted_with_parameters(main.missions, "failed", [&"prosperita", "Viděli tě."])
+
+
+func test_the_settling_tank_stands_on_open_ground() -> void:
+	var main: Node = await _boot()
+	var at := ActThree.tank_at(main.layout)
+	var h := SetPieces.TANK_SIZE / 2.0 + Vector3(2, 0, 2)
+	for corner: Vector2 in [Vector2(-h.x, -h.z), Vector2(h.x, -h.z), Vector2(-h.x, h.z), Vector2(h.x, h.z), Vector2.ZERO]:
+		assert_true(main.layout.is_walkable(Vector2(at.x, at.z) + corner), "tank ground %s is open" % corner)
+
+
+func test_wolf_hollow_plays_through() -> void:
+	var main: Node = await _boot()
+	await _start(main, &"wolf_hollow")
+	await _finish_talk(main)
+	assert_not_null(main.find_child("SludgeTank", true, false))
+	await _take_car(main, &"lidovka")
+	var van: Car = main.missions.actors().car(&"van")
+	for i in 60 * 150:
+		if main.missions.current_step().type != &"follow":
+			break
+		main.seat.car.global_position = van.global_position + van.global_basis.z * 20.0 + Vector3.UP * 0.5
+		main.seat.car.linear_velocity = Vector3.ZERO
+		await wait_physics_frames(1)
+	assert_ne(main.missions.current_step().type, &"follow", "the van reached the tank")
+	await _finish_talk(main)
+	for id: StringName in [&"exfizl", &"bratr", &"bratr2"]:
+		main.missions.actors().person(id).take_damage(500.0, main.player)
+	await wait_physics_frames(3)
+	if main.seat.car:
+		await wait_physics_frames(60)
+		main.seat.use()
+		await wait_physics_frames(5)
+	await _press_at(main, main.missions.current_step().at)
+	await _finish_talk(main)
+	main.wanted.clear()
+	await wait_physics_frames(3)
+	assert_false(main.missions.is_running())
+	assert_eq(main.campaign.missions[main.campaign.progress - 1].id, &"wolf_hollow")
+	assert_null(main.find_child("SludgeTank", true, false), "the tank goes with the mission")
