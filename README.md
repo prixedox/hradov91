@@ -73,8 +73,10 @@ The campaign *Kupóny* follows Pavel Konvička, a bus driver laid off in the sum
 into the crime family of a former black-market money changer. Walk into the golden column of
 light to start the next mission; the radar's yellow diamond and the line at the bottom of the
 screen say what to do next, and E talks to people or skips a line in a scene. Story progress is
-saved at home with the rest. Act I (four missions in Družba) is playable. Everyone and
-everything in the story is fictional.
+saved at home with the rest, and the title screen's Kapitoly list replays any chapter the save
+has reached. All three acts are playable: fourteen missions across Družba, the old town and
+the industrial zone, and the Bufet epilogue. A failed mission can be retried with E at the
+spot within 12 s. Everyone and everything in the story is fictional.
 
 ## Sound
 

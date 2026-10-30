@@ -96,3 +96,13 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
   - a chapter select (Kapitoly) for every chapter the save has reached.
 
   Procedural audio is being built in parallel.
+- 2026-10-30: Merged the procedural audio:
+  - synthesised shots, blows, crashes, doors and footsteps by surface;
+  - car engines that follow a simulated gearbox, and a two-tone siren;
+  - ambience beds that follow the clock and the weather;
+  - a volume slider in the pause menu.
+
+  Suites after the merge: unit 278/278, integration 272/272. The README's Story section now
+  covers the whole campaign.
+
+  Gaps: no music; a reload sound runs on after switching weapons; no Doppler.
