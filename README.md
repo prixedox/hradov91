@@ -36,7 +36,11 @@ pickups to take them: the bat by the garages, the sawn-off at the far end of the
 pistol behind the herna, the Vosa behind the pub, ammo (for the gun in hand) at the boiler house,
 armour by the playground. Past the west end of the garage row a dealer sells rounds for the gun
 in hand (150 Kčs) and vests (300 Kčs): stand on a mat and press E. The mat at the Večerka's
-window sells a roll and a lemonade for 40 Kčs, which puts back half your health. Dying costs 100 Kčs and every weapon but your fists; you wake up at
+window sells a roll and a lemonade for 40 Kčs, which puts back half your health.
+
+Short of money? Take a car from the taxi rank beside the station: fares come one after another
+while you stay at the wheel. Pick the passenger up at the beacon, drive them across town and
+get paid by the distance. Dying costs 100 Kčs and every weapon but your fists; you wake up at
 home.
 
 In a car: E get in / out (from either door) · W throttle · S brake, then reverse · A/D steer ·

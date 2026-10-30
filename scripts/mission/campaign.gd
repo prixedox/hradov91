@@ -82,7 +82,10 @@ func _physics_process(delta: float) -> void:
 		_runner.start(m, choices)
 
 
-func _on_completed(_id: StringName, made: Dictionary) -> void:
+func _on_completed(id: StringName, made: Dictionary) -> void:
+	# Side work such as taxi fares runs on the same runner and is not a chapter.
+	if id != next_mission().get("id"):
+		return
 	choices = made
 	progress += 1
 	announced.emit(THE_END if is_finished() else WON)
@@ -90,7 +93,9 @@ func _on_completed(_id: StringName, made: Dictionary) -> void:
 	advanced.emit(progress)
 
 
-func _on_failed(_id: StringName, why: String) -> void:
+func _on_failed(id: StringName, why: String) -> void:
+	if id != next_mission().get("id"):
+		return
 	announced.emit(FAILED + "\n" + why)
 	_show_start()
 	_retry_s = RETRY_S

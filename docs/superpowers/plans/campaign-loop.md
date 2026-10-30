@@ -190,3 +190,11 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
   refused at full health or without the money. Suites: unit 293/293, integration 288/288.
 - 2026-10-30: The radar marks the gun dealer and the Večerka mat with small white squares
   when they are in range. Suites: unit 293/293, integration 288/288.
+- 2026-10-30: Taxi fares (`TaxiFares`).
+  - A car taken from the station rank gets one generated fare after another while the
+    player stays at the wheel: pick up a kerbside passenger, drive them 200–600 m, and get
+    paid by the distance.
+  - The campaign now ignores missions that are not its chapters, so a fare never advances
+    the story or offers a story retry.
+
+  Suites: unit 293/293, integration 290/290.
