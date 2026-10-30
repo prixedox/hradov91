@@ -86,3 +86,11 @@ func test_theme_on_the_title_tension_in_a_mission_silence_between() -> void:
 	await wait_physics_frames(3)
 	assert_false(t.main.missions.is_running())
 	assert_eq(music.current(), &"", "a mission over, the cue fades")
+
+
+func test_menu_is_centred_on_screen_so_it_fits_small_windows() -> void:
+	var t := await _boot()
+	var screen := t.get_viewport().get_visible_rect()
+	var menu: Rect2 = t._menu.get_global_rect()
+	assert_almost_eq(menu.get_center().y, screen.get_center().y, 2.0, "centred, not hanging from the middle")
+	assert_lt(menu.size.y, 720.0, "short enough for a 720-pixel screen")

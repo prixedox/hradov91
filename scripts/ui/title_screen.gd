@@ -100,6 +100,8 @@ func _build_menu() -> void:
 	add_child(_ui)
 	var root := _menu
 	root.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT, Control.PRESET_MODE_MINSIZE, 90)
+	# Centred on the left edge's middle; growing only down ran off a 720-pixel screen.
+	root.grow_vertical = Control.GROW_DIRECTION_BOTH
 	root.add_theme_constant_override("separation", 14)
 	_ui.add_child(root)
 	var title := Label.new()
