@@ -143,6 +143,19 @@ func test_shooting_in_main_scatters_people() -> void:
 	assert_eq(calm.size(), 0, "everyone nearby who is not tough runs")
 
 
+func test_market_sellers_stay_put_until_a_shot() -> void:
+	var main: Node = await _boot()
+	var sellers: Array[Pedestrian] = main.population.stallholders
+	assert_eq(sellers.size(), main.layout.props.filter(func(p: Dictionary) -> bool: return p.kind == &"market_stall").size(), "one seller a stall")
+	var seller := sellers[0]
+	var spot := seller.global_position
+	main.player.teleport(spot + Vector3(0, 0.2, 5))
+	await wait_seconds(2.0)
+	assert_lt(seller.global_position.distance_to(spot), 0.3, "minds the stall")
+	main.population.hear(spot, 10.0)
+	assert_false(seller.hold, "a shot ends the trading")
+
+
 func test_pause_slider_changes_camera() -> void:
 	var main: Node = await _boot()
 	main.pause_menu.open()

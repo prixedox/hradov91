@@ -143,3 +143,5 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
   - The square no longer reads as an empty plaza.
 
   Suites: unit 288/288, integration 278/278.
+- 2026-10-30: A seller stands behind every market stall, facing the aisle, and runs at
+  the first gunshot. Suites: unit 288/288, integration 279/279.

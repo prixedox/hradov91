@@ -9,8 +9,12 @@ const CLEAR_OF_SPAWN := 25.0
 const TRAFFIC_GAP := 30.0
 ## Replacements for the dead appear at least this far from the player.
 const REFILL_CLEAR_OF := 60.0
+## Where a seller stands in a market stall's own frame: behind the counter, beside the crates.
+const STALLHOLDER_SPOT := Vector3(0.8, 0, -0.2)
 
 var pedestrians: Array[Pedestrian] = []
+## Sellers standing behind the market stalls; they stay put until something scares them.
+var stallholders: Array[Pedestrian] = []
 var traffic: Array[Car] = []
 var junction_locks := JunctionLocks.new()
 
@@ -34,6 +38,9 @@ static func spawn(layout: EstateLayout, walk: WalkGraph, lanes: LaneGraph, seed:
 	var nodes := range(walk.points.size()).filter(func(i: int) -> bool: return walk.points[i].distance_to(home) >= CLEAR_OF_SPAWN)
 	for k in PEDESTRIANS:
 		pop._add_pedestrian(nodes[rng.randi() % nodes.size()])
+	for prop: Dictionary in layout.props:
+		if prop.kind == &"market_stall":
+			pop._add_stallholder(prop)
 	var order := range(lanes.lanes.size())
 	for i in order.size():
 		var j := rng.randi_range(i, order.size() - 1)
@@ -63,8 +70,9 @@ static func spawn(layout: EstateLayout, walk: WalkGraph, lanes: LaneGraph, seed:
 
 ## A loud noise at `at`: everyone within `radius` reacts.
 func hear(at: Vector3, radius: float) -> void:
-	for p in pedestrians:
-		if p.global_position.distance_to(at) <= radius:
+	for p in pedestrians + stallholders:
+		if is_instance_valid(p) and p.global_position.distance_to(at) <= radius:
+			p.hold = false
 			p.hear_gunshot(at)
 
 
@@ -78,6 +86,21 @@ func _add_pedestrian(node: int) -> void:
 	pedestrians.append(p)
 	# The dead are removed after a while; someone new arrives out of the player's sight.
 	p.tree_exiting.connect(_on_pedestrian_gone.bind(p))
+
+
+## Someone behind the counter of market stall `prop`, facing the aisle.
+func _add_stallholder(prop: Dictionary) -> void:
+	var at := Vector3(prop.pos.x, 0, prop.pos.y) + STALLHOLDER_SPOT.rotated(Vector3.UP, prop.rot)
+	var p := Pedestrian.spawn(_walk, _walk.nearest(Vector2(at.x, at.z)), _rng.randi())
+	p.crime_log = _crime_log
+	p.onlooked = _player
+	p.hold = true
+	p.name = "Stallholder%d" % stallholders.size()
+	p.position = at + Vector3.UP * 0.05
+	add_child(p)
+	# A body's front is its -Z; the counter is on the stall's +Z side.
+	p.face(prop.rot + PI)
+	stallholders.append(p)
 
 
 func _on_pedestrian_gone(p: Pedestrian) -> void:
