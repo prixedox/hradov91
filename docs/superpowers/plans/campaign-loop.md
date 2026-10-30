@@ -147,3 +147,8 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
   the first gunshot. Suites: unit 288/288, integration 279/279.
 - 2026-10-30: Washing lines (`washing_line` prop) with sheets and shirts on the lawn
   behind every Družba block. Suites: unit 288/288, integration 279/279.
+- 2026-10-30: The steelworks at night:
+  - two sheds in three have their high glazing lit warm for the night shift;
+  - the blast furnace has a molten glow round its hearth, day and night.
+
+  Suites: unit 289/289, integration 279/279.

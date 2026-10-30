@@ -10,6 +10,12 @@ const KINDS: Array[StringName] = [&"shed", &"warehouse", &"furnace", &"hut"]
 const SHEETING: Array[Color] = [Color("a8aaa8"), Color("a86048"), Color("7a9478"), Color("8898a8")]
 const BASE_HEIGHT := 1.4
 const DOOR_WIDTH := 5.0
+## Sodium-warm light of the night shift behind the glazing, and the furnace's molten glow.
+const SHIFT_LIGHT := Color("ffb860")
+const SHIFT_ENERGY := 1.4
+const MOLTEN := Color("ff7a28")
+## The furnace never goes out, so its glow does not wait for dark.
+const MOLTEN_ENERGY := 2.2
 
 static var _materials: Dictionary = {}
 static var _meshes: Dictionary = {}
@@ -34,6 +40,8 @@ static func build(spec: Dictionary) -> StaticBody3D:
 	shape.position = Vector3(0, height / 2.0, 0)
 	body.add_child(shape)
 	MeshKit.add_mesh(body, "Mesh", mesh_for(spec), Vector3.ZERO)
+	# Meshes are cached across games, so the shift lights re-register with each build.
+	material(&"shift_glass")
 	# Beyond this the Skyline's plain box stands in.
 	MeshKit.show_within(body, BuildingBuilder.DETAIL_RANGE)
 	return body
@@ -58,8 +66,9 @@ static func _shed(tools: Dictionary, spec: Dictionary, size: Vector2, height: fl
 			[Vector2(0, 0), Vector2(length / 4.0, 0), Vector2(length / 4.0, (height - BASE_HEIGHT) / 4.0), Vector2(0, (height - BASE_HEIGHT) / 4.0)], wall_colour)
 		TownBuilder.quad(base, [c - r + Vector3.UP * BASE_HEIGHT, c + r + Vector3.UP * BASE_HEIGHT, c + r, c - r], n,
 			[Vector2(0, 0), Vector2(length / 4.0, 0), Vector2(length / 4.0, BASE_HEIGHT / 4.0), Vector2(0, BASE_HEIGHT / 4.0)], Color.WHITE)
-		# A band of grimy wired glass high up each wall.
-		TownBuilder.cbox(TownBuilder.tool_for(tools, TownBuilder.material(&"glass")), Vector3(absf(r.x) * 1.8 + 0.1, 1.4, absf(r.z) * 1.8 + 0.1),
+		# A band of grimy wired glass high up each wall; two sheds in three work a night shift.
+		var glass := material(&"shift_glass") if posmod(spec.seed, 3) != 0 else TownBuilder.material(&"glass")
+		TownBuilder.cbox(TownBuilder.tool_for(tools, glass), Vector3(absf(r.x) * 1.8 + 0.1, 1.4, absf(r.z) * 1.8 + 0.1),
 			c + n * 0.02 + Vector3.UP * (height - 2.4), Color("4a5458"))
 	var doors := TownBuilder.tool_for(tools, TownBuilder.material(&"wood"))
 	var count := maxi(1, floori(size.x / 18.0))
@@ -156,6 +165,8 @@ static func _furnace(tools: Dictionary, size: Vector2, height: float) -> void:
 	var pipe := TownBuilder.tool_for(tools, material(&"concrete"))
 	TownBuilder.cbox(pipe, Vector3(size.x * 0.55, 1.6, 1.6), Vector3(size.x * 0.05, height * 0.82, 0), Color("8a8078"))
 	TownBuilder.cbox(pipe, Vector3(size.x, 1.0, size.y), Vector3.ZERO, Color("a09888"))
+	# The cast house's tap hole: a band of molten light round the hearth.
+	_cylinder(TownBuilder.tool_for(tools, material(&"molten")), Vector3(-size.x * 0.2, height * 0.1, 0), r * 1.32, r * 1.32, 0.8, Color.WHITE)
 
 
 ## A site office: a timber cabin with a lean-to roof, a window and a sign board.
@@ -193,10 +204,25 @@ static func material(kind: StringName) -> StandardMaterial3D:
 	if not _materials.has(kind):
 		var mat: StandardMaterial3D
 		match kind:
+			&"shift_glass":
+				mat = StandardMaterial3D.new()
+				mat.vertex_color_use_as_albedo = true
+				mat.roughness = 0.15
+				mat.emission = SHIFT_LIGHT
+			&"molten":
+				mat = StandardMaterial3D.new()
+				mat.albedo_color = MOLTEN
+				mat.emission_enabled = true
+				mat.emission = MOLTEN
+				mat.emission_energy_multiplier = MOLTEN_ENERGY
 			&"sheet": mat = TexCache.material(&"corrugated", 0)
 			&"brick": mat = TexCache.material(&"brick", 5)
 			_: mat = TexCache.material(&"concrete", 7)
 		mat.vertex_color_is_srgb = true
-		mat.roughness = 0.75 if kind == &"sheet" else 0.9
+		if kind in [&"sheet", &"brick", &"concrete"]:
+			mat.roughness = 0.75 if kind == &"sheet" else 0.9
 		_materials[kind] = mat
+	# Every call, as the night list is cleared when a new game builds its city.
+	if kind == &"shift_glass":
+		NightLights.register(_materials[kind], SHIFT_ENERGY)
 	return _materials[kind]

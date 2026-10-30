@@ -67,3 +67,15 @@ func test_industrial_kinds_build_with_one_collider() -> void:
 		var shapes := b.get_children().filter(func(n: Node) -> bool: return n is CollisionShape3D)
 		assert_eq(shapes.size(), 1, "%s collides as one box" % kind)
 		assert_true(b.has_node("Mesh"), kind)
+
+
+func test_steelworks_shift_lights_survive_a_new_game() -> void:
+	var spec := {kind = &"shed", rect = Rect2(0, 0, 40, 20), height = 12.0, seed = 1}
+	autofree(IndustryBuilder.build(spec))
+	NightLights.clear()
+	autofree(IndustryBuilder.build(spec))
+	NightLights.apply(1.0)
+	assert_gt(IndustryBuilder.material(&"shift_glass").emission_energy_multiplier, 0.0, "the night shift is back on after the reset")
+	NightLights.apply(0.0)
+	assert_eq(IndustryBuilder.material(&"shift_glass").emission_energy_multiplier, 0.0, "and off by day")
+	assert_gt(IndustryBuilder.material(&"molten").emission_energy_multiplier, 0.0, "the furnace glows day and night")
