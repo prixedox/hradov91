@@ -183,6 +183,7 @@ func _ready() -> void:
 		push_error("main: could not read settings %s (%s); using defaults" % [settings_path, error_string(settings_err)])
 	camera.sensitivity = settings.mouse_sensitivity
 	AudioBuses.set_master_volume(settings.master_volume)
+	AudioBuses.set_music_volume(settings.music_volume)
 	pause_menu.setup(settings, settings_path, camera)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 

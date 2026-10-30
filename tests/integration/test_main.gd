@@ -168,6 +168,22 @@ func test_volume_slider_sets_the_mixer_and_is_saved() -> void:
 	main.pause_menu.close()
 
 
+func test_music_slider_sets_the_music_bus_and_is_saved() -> void:
+	var main: Node = await _boot()
+	var bus := AudioServer.get_bus_index(AudioBuses.MUSIC)
+	main.pause_menu.open()
+	main.pause_menu.music_slider().value = 0.3
+	assert_almost_eq(db_to_linear(AudioServer.get_bus_volume_db(bus)), 0.3, 0.001)
+	assert_almost_eq(db_to_linear(AudioServer.get_bus_volume_db(0)), main.settings.master_volume, 0.001, "the master volume is left alone")
+	main.pause_menu.close()
+	var reread := Settings.new()
+	assert_eq(reread.load(main.settings_path), OK)
+	assert_almost_eq(reread.music_volume, 0.3, 0.001, "saved when the menu closes")
+	main.pause_menu.open()
+	main.pause_menu.music_slider().value = 0.7
+	main.pause_menu.close()
+
+
 func test_night_brings_out_the_crickets() -> void:
 	var main: Node = await _boot()
 	assert_gt(main.ambience.gain(&"traffic"), 0.0, "the city hums by day")
