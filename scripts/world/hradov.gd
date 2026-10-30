@@ -5,6 +5,8 @@ extends RefCounted
 ## the tram road along the south. The main line runs along the north edge.
 
 const SIZE := Vector2(1200, 400)
+## The avenue carries Družba's east-west service road on through both districts.
+const AVENUE_Z := 200.0
 const AVENUE_WIDTH := 9.0
 const LINK_WIDTH := 8.0
 const TRAM_END := 792.0
@@ -16,7 +18,7 @@ static func build() -> EstateLayout:
 	l.size = SIZE
 	var first_road := l.roads.size()
 	# Družba's service road crosses its east ring and carries on as the avenue.
-	l.roads.append({from = Vector2(400.0 - EstateDruzba.RING_INSET, 200.0), to = Vector2(IndustrialZone.EAST, 200.0), width = AVENUE_WIDTH})
+	l.roads.append({from = Vector2(400.0 - EstateDruzba.RING_INSET, AVENUE_Z), to = Vector2(IndustrialZone.EAST, AVENUE_Z), width = AVENUE_WIDTH})
 	l.roads.append({from = Vector2(400.0 - EstateDruzba.RING_INSET, OldTown.SOUTH_Z), to = Vector2(IndustrialZone.EAST, OldTown.SOUTH_Z), width = LINK_WIDTH})
 	l.roads.append({from = Vector2(OldTown.EAST, IndustrialZone.NORTH_Z), to = Vector2(OldTown.EAST, OldTown.SOUTH_Z), width = LINK_WIDTH})
 	LayoutKit.add_lamps(l, range(first_road, l.roads.size()), &"lamp", 30.0)

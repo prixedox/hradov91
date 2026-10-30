@@ -7,7 +7,9 @@ extends Node
 signal arrived
 
 const LOOKAHEAD := 8.0
-const ARRIVE_RADIUS := 8.0
+## Story places stand off the road (inside a gate, on a square) but never more than this far
+## from a lane, so the car pulls up as near as the road allows.
+const ARRIVE_RADIUS := 35.0
 ## A followed car keeps to the speed limit; a fleeing one floors it.
 const ESCORT_CRUISE := 9.0
 const FLEE_CRUISE := 15.0
