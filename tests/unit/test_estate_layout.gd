@@ -135,7 +135,7 @@ func test_druzba_has_street_furniture_on_the_lawns() -> void:
 	var hard := GroundDetail.hard_rects(l)
 	var kinds := {}
 	for p: Dictionary in l.props:
-		if not p.kind in [&"bin", &"container_bay", &"phone_booth", &"poster_column", &"bike_rack", &"sign"]:
+		if not p.kind in [&"bin", &"container_bay", &"phone_booth", &"poster_column", &"bike_rack", &"sign", &"washing_line"]:
 			continue
 		kinds[p.kind] = kinds.get(p.kind, 0) + 1
 		for r: Rect2 in hard:
@@ -144,6 +144,7 @@ func test_druzba_has_street_furniture_on_the_lawns() -> void:
 		assert_gte(kinds.get(k, 0), 1, k)
 	assert_gte(kinds.get(&"sign", 0), 8, "signs at every junction")
 	assert_gte(kinds.get(&"container_bay", 0), l.blocks.size(), "a bin bay for every block")
+	assert_gte(kinds.get(&"washing_line", 0), l.blocks.size(), "a washing line behind every block")
 
 
 func test_tram_line_poles_hand_their_span_to_the_next() -> void:

@@ -71,6 +71,7 @@ static func build() -> EstateLayout:
 	_add_lamps(l)
 	_add_trees(l)
 	_add_street_furniture(l)
+	_add_washing_lines(l)
 	_add_catenary(l)
 	_add_decals(l)
 	return l
@@ -166,6 +167,24 @@ static func _add_street_furniture(l: EstateLayout) -> void:
 		var right := Vector2(-d.y, d.x)
 		var pos: Vector2 = approach[0] - d * (approach[3] / 2.0 + 4.0) + right * (approach[2] / 2.0 + GroundBuilder.PAVEMENT_WIDTH + 0.6)
 		_place(l, &"sign", pos, atan2(-d.x, -d.y), 0.3, approach[4])
+
+
+## Washing lines on the lawn behind each block, where the entrances do not face.
+static func _add_washing_lines(l: EstateLayout) -> void:
+	var n := 0
+	for b: Dictionary in l.blocks:
+		var rect: Rect2 = b.rect
+		var along_x := rect.size.x >= rect.size.y
+		var back := Vector2(0, -1) if along_x else Vector2(-1, 0)
+		var along := Vector2(1, 0) if along_x else Vector2(0, 1)
+		var depth := (rect.size.y if along_x else rect.size.x) / 2.0
+		for shift: float in [-12.0, 12.0]:
+			for out: float in [12.0, 16.0, 20.0]:
+				var count := l.props.size()
+				_place(l, &"washing_line", rect.get_center() + back * (depth + out) + along * shift, 0.0 if along_x else PI / 2.0, 3.5, n)
+				if l.props.size() > count:
+					n += 1
+					break
 
 
 ## Poles south of the tram track, each spanning its overhead line to the next.

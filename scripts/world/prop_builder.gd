@@ -52,6 +52,9 @@ const AWNING_WHITE := Color("e8e2d2")
 const CRATE_WOOD := Color("9a7448")
 ## Fruit and vegetables heaped in the crates: oranges, apples, cabbages, lemons, plums.
 const PRODUCE: Array[Color] = [Color("e8862a"), Color("b8302a"), Color("8ab04a"), Color("e8cc3a"), Color("5a2a5a")]
+## Shirts, sheets and towels on the estate washing lines.
+const LAUNDRY: Array[Color] = [Color("e8e4da"), Color("c84a3a"), Color("4a78b8"), Color("e0c050"), Color("7aa86a"), Color("d890a8")]
+const WASHING_LOOKS := 4
 const TRUNK_RADIUS := 0.22
 const CROWN_CLUSTERS := 12
 
@@ -140,6 +143,7 @@ static func build(prop: Dictionary) -> StaticBody3D:
 		&"buffer_stop": _buffer_stop(body)
 		&"scrap": _scrap(body, _look(prop))
 		&"market_stall": _market_stall(body, _look(prop))
+		&"washing_line": _washing_line(body, _look(prop))
 		_:
 			push_error("PropBuilder.build: unknown prop kind '%s' in %s" % [prop.kind, prop])
 	if prop.kind != &"tree":
@@ -165,6 +169,7 @@ static func _look(prop: Dictionary) -> int:
 		&"flag": return posmod(prop.seed, FLAG_COLOURS.size())
 		&"scrap": return posmod(prop.seed, 3)
 		&"market_stall": return posmod(prop.seed, AWNINGS.size())
+		&"washing_line": return posmod(prop.seed, WASHING_LOOKS)
 	return 0
 
 
@@ -764,6 +769,29 @@ static func _market_stall(body: StaticBody3D, look: int) -> void:
 		MeshKit.add_box(body, "Produce", Vector3(0.44, 0.08, 0.54), at + Vector3(0, 0.2, 0), MeshKit.flat(PRODUCE[(k + look) % PRODUCE.size()]))
 	for k in 3:
 		MeshKit.add_box(body, "Stacked", Vector3(0.5, 0.3, 0.6), Vector3(-1.0 + k * 0.55, 0.3 * (k % 2), -depth / 2.0 + 0.4), wood)
+
+
+## The estate's washing line: two T-posts with four lines between them, hung with
+## sheets, shirts and towels whose order and colours vary by look.
+static func _washing_line(body: StaticBody3D, look: int) -> void:
+	var span := 6.0
+	var paint := MeshKit.flat(Color("5a6a62"))
+	for x: float in [-span / 2.0, span / 2.0]:
+		_solid(body, "Post", Vector3(0.08, 1.9, 0.08), Vector3(x, 0, 0), paint)
+		MeshKit.add_box(body, "Arm", Vector3(0.06, 0.06, 1.4), Vector3(x, 1.84, 0), paint)
+	var rope := MeshKit.flat(Color("d8d4c8"))
+	var rng := RandomNumberGenerator.new()
+	rng.seed = look
+	for line in 4:
+		var z := -0.6 + line * 0.4
+		MeshKit.add_box(body, "Line", Vector3(span, 0.015, 0.015), Vector3(0, 1.86, z), rope)
+		var x := -span / 2.0 + 0.3
+		while x < span / 2.0 - 0.6:
+			var width := rng.randf_range(0.4, 1.3)
+			var drop := rng.randf_range(0.4, 1.0)
+			if rng.randf() < 0.7 and x + width < span / 2.0 - 0.2:
+				MeshKit.add_box(body, "Laundry", Vector3(width, drop, 0.02), Vector3(x + width / 2.0, 1.86 - drop, z), MeshKit.flat(LAUNDRY[rng.randi() % LAUNDRY.size()]))
+			x += width + rng.randf_range(0.1, 0.5)
 
 
 ## The end of a siding: a steel frame with a red and white beam.

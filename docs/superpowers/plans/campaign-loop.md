@@ -145,3 +145,5 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
   Suites: unit 288/288, integration 278/278.
 - 2026-10-30: A seller stands behind every market stall, facing the aisle, and runs at
   the first gunshot. Suites: unit 288/288, integration 279/279.
+- 2026-10-30: Washing lines (`washing_line` prop) with sheets and shirts on the lawn
+  behind every Družba block. Suites: unit 288/288, integration 279/279.
