@@ -17,7 +17,7 @@ const CONE_ENERGY := 0.06
 const SMALL_PROP_RANGE := 120.0
 const LARGE_PROP_RANGE := 300.0
 const LARGE_PROPS: Array[StringName] = [
-	&"tree", &"kiosk", &"tram_stop", &"catenary_pole", &"column", &"stack", &"gantry_crane", &"wagon",
+	&"tree", &"kiosk", &"tram_stop", &"catenary_pole", &"column", &"stack", &"gantry_crane", &"wagon", &"market_stall",
 ]
 ## Length of one fence prop along its local X.
 const FENCE_PANEL := 4.0
@@ -46,6 +46,12 @@ const BOOTH_CREAM := Color("d8cfa8")
 const BOOTH_BLUE := Color("2f4f8a")
 const BIN_GREEN := Color("3f5a3a")
 const GALVANISED := Color("9a9e9c")
+## Awning stripes of the market stalls, one colour per look, alternating with white.
+const AWNINGS: Array[Color] = [Color("b8342a"), Color("2f6a9a"), Color("3f7a44")]
+const AWNING_WHITE := Color("e8e2d2")
+const CRATE_WOOD := Color("9a7448")
+## Fruit and vegetables heaped in the crates: oranges, apples, cabbages, lemons, plums.
+const PRODUCE: Array[Color] = [Color("e8862a"), Color("b8302a"), Color("8ab04a"), Color("e8cc3a"), Color("5a2a5a")]
 const TRUNK_RADIUS := 0.22
 const CROWN_CLUSTERS := 12
 
@@ -133,6 +139,7 @@ static func build(prop: Dictionary) -> StaticBody3D:
 		&"price_board": _price_board(body)
 		&"buffer_stop": _buffer_stop(body)
 		&"scrap": _scrap(body, _look(prop))
+		&"market_stall": _market_stall(body, _look(prop))
 		_:
 			push_error("PropBuilder.build: unknown prop kind '%s' in %s" % [prop.kind, prop])
 	if prop.kind != &"tree":
@@ -157,6 +164,7 @@ static func _look(prop: Dictionary) -> int:
 		&"fence": return posmod(prop.seed, FENCE_LOOKS)
 		&"flag": return posmod(prop.seed, FLAG_COLOURS.size())
 		&"scrap": return posmod(prop.seed, 3)
+		&"market_stall": return posmod(prop.seed, AWNINGS.size())
 	return 0
 
 
@@ -731,6 +739,31 @@ static func _price_board(body: StaticBody3D) -> void:
 	for k in 4:
 		MeshKit.add_box(body, "Numeral", Vector3(0.1, 0.22, 0.02), Vector3(-0.27 + k * 0.15, 0.95, 0.03), ink)
 	MeshKit.add_box(body, "Line", Vector3(0.7, 0.03, 0.02), Vector3(0, 0.82, 0.03), MeshKit.flat(SIGN_RED))
+
+
+## A street-market stall of the early 1990s: a striped awning on poles over a plank
+## counter heaped with crates of fruit and vegetables, more crates stacked behind.
+static func _market_stall(body: StaticBody3D, look: int) -> void:
+	var width := 3.2
+	var depth := 2.2
+	var metal := MeshKit.flat(METAL)
+	for x: float in [-width / 2.0 + 0.05, width / 2.0 - 0.05]:
+		for z: float in [-depth / 2.0 + 0.05, depth / 2.0 - 0.05]:
+			MeshKit.add_box(body, "Pole", Vector3(0.05, 2.3, 0.05), Vector3(x, 0, z), metal)
+	var stripe := width / 8.0
+	for k in 8:
+		var mat := MeshKit.flat(AWNINGS[look] if k % 2 == 0 else AWNING_WHITE)
+		var x := -width / 2.0 + stripe * (k + 0.5)
+		MeshKit.add_box(body, "Awning", Vector3(stripe, 0.06, depth + 0.4), Vector3(x, 2.3, 0.1), mat)
+		MeshKit.add_box(body, "Valance", Vector3(stripe, 0.3, 0.03), Vector3(x, 2.0, depth / 2.0 + 0.3), mat)
+	_solid(body, "Counter", Vector3(width - 0.2, 0.85, 0.8), Vector3(0, 0, depth / 2.0 - 0.45), MeshKit.flat(CRATE_WOOD.darkened(0.25)))
+	var wood := MeshKit.flat(CRATE_WOOD)
+	for k in 5:
+		var at := Vector3(-1.2 + k * 0.6, 0.85, depth / 2.0 - 0.45)
+		MeshKit.add_box(body, "Crate", Vector3(0.5, 0.2, 0.6), at, wood)
+		MeshKit.add_box(body, "Produce", Vector3(0.44, 0.08, 0.54), at + Vector3(0, 0.2, 0), MeshKit.flat(PRODUCE[(k + look) % PRODUCE.size()]))
+	for k in 3:
+		MeshKit.add_box(body, "Stacked", Vector3(0.5, 0.3, 0.6), Vector3(-1.0 + k * 0.55, 0.3 * (k % 2), -depth / 2.0 + 0.4), wood)
 
 
 ## The end of a siding: a steel frame with a red and white beam.

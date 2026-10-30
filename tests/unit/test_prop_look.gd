@@ -43,7 +43,7 @@ func test_same_seed_same_tree() -> void:
 
 func test_street_furniture_is_one_mesh_with_a_surface_per_material() -> void:
 	for kind: StringName in [&"lamp", &"bench", &"climbing_frame", &"carpet_beater", &"kiosk", &"tram_stop",
-			&"bin", &"container_bay", &"phone_booth", &"poster_column", &"bike_rack", &"sign"]:
+			&"bin", &"container_bay", &"phone_booth", &"poster_column", &"bike_rack", &"sign", &"market_stall"]:
 		var prop := PropBuilder.build({kind = kind, pos = Vector2.ZERO, rot = 0.0, seed = 0})
 		autofree(prop)
 		var meshes := prop.get_children().filter(func(n: Node) -> bool: return n is MeshInstance3D)

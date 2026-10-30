@@ -137,3 +137,9 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
 
   Next for graphics: the squares and the estate lawns look empty (market stalls, kiosks,
   parked cars, people).
+- 2026-10-30: Graphics: a street market on the old town square.
+  - Ten stalls in two facing rows, each with a striped awning in red, blue or green over a
+    counter of fruit and vegetable crates (`market_stall` prop).
+  - The square no longer reads as an empty plaza.
+
+  Suites: unit 288/288, integration 278/278.

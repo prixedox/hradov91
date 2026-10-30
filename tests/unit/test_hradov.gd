@@ -86,7 +86,7 @@ func test_districts_have_their_landmarks() -> void:
 	var props := {}
 	for p: Dictionary in _city.props:
 		props[p.kind] = props.get(p.kind, 0) + 1
-	for k: StringName in [&"stack", &"gantry_crane", &"wagon", &"fence", &"flag", &"price_board", &"column", &"lantern"]:
+	for k: StringName in [&"stack", &"gantry_crane", &"wagon", &"fence", &"flag", &"price_board", &"column", &"lantern", &"market_stall"]:
 		assert_gt(props.get(k, 0), 0, k)
 	assert_gt(_city.rails.size(), 4, "the main line and the yard's sidings")
 	assert_gt(_city.tram_track.to.x, 700.0, "the tram runs on into the old town")
