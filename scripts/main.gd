@@ -43,6 +43,9 @@ var save_point: SavePoint
 var minimap: Minimap
 var sfx: Sfx
 var ambience: Ambience
+var music: Music
+## True while the title screen holds the game behind its menu.
+var on_title := false
 ## Where the game is saved. HRADOV91_SAVE_PATH (set by tools/test.sh) keeps test runs
 ## away from the player's real save; tests may also set this before _ready.
 var save_path := OS.get_environment("HRADOV91_SAVE_PATH") if OS.has_environment("HRADOV91_SAVE_PATH") else "user://save.json"
@@ -58,11 +61,13 @@ var _shots := 0
 func _ready() -> void:
 	NightLights.clear()
 	AudioBuses.ensure()
-	# Synthesis (~0.7 s) runs on a worker while the city builds; nothing plays a sound before the wait.
+	# Sounds (~0.7 s) and music (~1.5 s) synthesise on workers while the city builds; nothing plays before the waits.
 	var sounds := WorkerThreadPool.add_task(SoundBank.warm)
+	var score := WorkerThreadPool.add_task(SoundBank.warm_music)
 	layout = layout_factory.call()
 	world = WorldBuilder.build_streamed(layout)
 	WorkerThreadPool.wait_for_task_completion(sounds)
+	WorkerThreadPool.wait_for_task_completion(score)
 	if world == null:
 		push_error("main: the estate layout did not build; see the WorldBuilder error above")
 		return
@@ -88,6 +93,8 @@ func _ready() -> void:
 	ambience = Ambience.new()
 	add_child(ambience)
 	ambience.setup(clock, weather, layout)
+	music = Music.new()
+	add_child(music)
 	camera = FollowCamera.new()
 	add_child(camera)
 	streamer = WorldStreamer.new()
@@ -144,10 +151,12 @@ func _ready() -> void:
 	# Story scenes play clean, as in the genre: no radar, money or bars over them.
 	cutscene.started.connect(func() -> void:
 		hud.visible = false
-		minimap.visible = false)
+		minimap.visible = false
+		music.duck(true))
 	cutscene.finished.connect(func() -> void:
 		hud.visible = true
-		minimap.visible = true)
+		minimap.visible = true
+		music.duck(false))
 	missions = MissionRunner.new()
 	add_child(missions)
 	var ctx := MissionContext.new(player, world)
@@ -171,6 +180,7 @@ func _ready() -> void:
 	campaign.advanced.connect(func(_progress: int) -> void: autosave())
 	campaign.retry_offered.connect(func(seconds: float) -> void: hud.flash_message("[E] Zkusit misi znovu", seconds))
 	seat.e_claimed = func() -> bool: return missions.claims_use() or campaign.retry_pending()
+	music.choose = func() -> StringName: return Music.cue_for(on_title, missions.is_running())
 	minimap.mission_target = func() -> Variant: return missions.marker_position() if missions.is_running() else campaign.start_position()
 	save_point = SavePoint.build(self, layout.spawn)
 	add_child(save_point)

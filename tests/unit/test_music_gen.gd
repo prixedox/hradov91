@@ -79,3 +79,9 @@ func test_plucked_notes_are_in_tune() -> void:
 func test_unknown_cue_is_an_error() -> void:
 	assert_eq(MusicGen.make(&"polka").size(), 0)
 	assert_push_error("unknown cue 'polka'")
+
+
+func test_cue_follows_the_title_and_the_mission() -> void:
+	assert_eq(Music.cue_for(true, false), &"theme")
+	assert_eq(Music.cue_for(false, true), &"tension")
+	assert_eq(Music.cue_for(false, false), &"", "free roam leaves the city to its ambience")

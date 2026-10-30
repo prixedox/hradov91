@@ -83,8 +83,10 @@ func _process(delta: float) -> void:
 	_camera.look_at(ORBIT_CENTRE + Vector3(0, 10, 0))
 
 
-## Behind the title the player stands still, unarmed and unseen, and Esc does nothing.
+## Behind the title the player stands still, unarmed and unseen, and Esc does nothing;
+## the title theme plays.
 func _freeze(on: bool) -> void:
+	main.on_title = on
 	main.player.set_input_enabled(not on)
 	main.arsenal.set_enabled(not on)
 	main.hud.visible = not on
