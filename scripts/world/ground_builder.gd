@@ -58,6 +58,38 @@ static func surface_material(surface: StringName) -> StandardMaterial3D:
 	return _surfaces[surface]
 
 
+## What a foot at `pos` lands on, for its sound: &"asphalt", &"pavement" (slabs, setts,
+## concrete, and anything raised such as stairs or platforms) or &"grass" (and gravel).
+static func footing(layout: EstateLayout, pos: Vector3) -> StringName:
+	if pos.y > KERB_HEIGHT + 0.3:
+		return &"pavement"
+	var at := Vector2(pos.x, pos.z)
+	for road: Dictionary in layout.roads:
+		if EstateLayout.segment_rect(road).has_point(at):
+			return _footing_of(road.get("surface", &"asphalt"))
+	# Pavements after every carriageway: at a junction one road's kerb strip covers the other's road.
+	for road: Dictionary in layout.roads:
+		if EstateLayout.segment_rect(road, PAVEMENT_WIDTH).has_point(at):
+			return &"pavement"
+	for lot: Rect2 in layout.parking:
+		if lot.has_point(at):
+			return &"asphalt"
+	for path: Dictionary in layout.paths:
+		if EstateLayout.segment_rect(path).has_point(at):
+			return &"pavement"
+	for area: Dictionary in layout.areas:
+		if (area.rect as Rect2).has_point(at):
+			return _footing_of(area.surface)
+	return &"grass"
+
+
+static func _footing_of(surface: StringName) -> StringName:
+	match surface:
+		&"asphalt": return &"asphalt"
+		&"gravel": return &"grass"
+	return &"pavement"
+
+
 ## Texture repeats per metre, so setts and pebbles come out at their real size.
 static func surface_uv(surface: StringName) -> Vector2:
 	match surface:

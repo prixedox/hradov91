@@ -154,6 +154,16 @@ func test_pause_slider_changes_camera() -> void:
 	assert_almost_eq(reread.mouse_sensitivity, 2.0, 0.001, "saved when the menu closes")
 
 
+func test_night_brings_out_the_crickets() -> void:
+	var main: Node = await _boot()
+	assert_gt(main.ambience.gain(&"traffic"), 0.0, "the city hums by day")
+	var day_traffic: float = main.ambience.gain(&"traffic")
+	main.clock.minutes = 23 * 60.0
+	await wait_seconds(2.5)
+	assert_gt(main.ambience.gain(&"crickets"), 0.9)
+	assert_lt(main.ambience.gain(&"traffic"), day_traffic)
+
+
 func test_clock_pauses() -> void:
 	var main: Node = await _boot()
 	main.pause_menu.open()

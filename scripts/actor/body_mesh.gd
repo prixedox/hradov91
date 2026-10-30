@@ -93,6 +93,8 @@ var panic := false
 var look_at_point := Vector3.ZERO
 var looking := false
 var skeleton: Skeleton3D
+## Footsteps play this much louder (or quieter) than the usual; townspeople tread softly.
+var step_db := -6.0
 
 var _speed := 0.0
 var _shown_speed := 0.0
@@ -489,8 +491,12 @@ func _process(delta: float) -> void:
 	_shown_speed = lerpf(_shown_speed, _speed, 1.0 - exp(-SPEED_EASE * delta))
 	var s := _shown_speed
 	var run := clampf((s - FootMotor.WALK_SPEED) / (FootMotor.RUN_SPEED - FootMotor.WALK_SPEED), 0.0, 1.0)
+	var was := _phase
 	_phase = fmod(_phase + TAU * s / lerpf(WALK_STRIDE, RUN_STRIDE, run) * delta, TAU)
 	var moving := smoothstep(0.05, 0.9, s)
+	# A foot strikes at phase 0 and PI (see _add_gait); none while in the air.
+	if moving > 0.5 and _air_w < 0.5 and (_phase < was or (was < PI and _phase >= PI)):
+		Sfx.footstep(global_position, step_db + lerpf(-2.0, 2.0, run))
 	_rot.fill(Vector3.ZERO)
 	_add_idle(1.0 - moving)
 	_add_habit(1.0 - run)

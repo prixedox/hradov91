@@ -142,6 +142,9 @@ func _next_line() -> void:
 	if _line >= _lines.size():
 		_end()
 		return
+	# The first line arrives with the bars; each one after it with a soft tick.
+	if _line > 0:
+		Sfx.ui(&"click")
 	var speaker: StringName = _lines[_line][0]
 	var text: String = _lines[_line][1]
 	_speaker.text = Cast.speaker_name(speaker)

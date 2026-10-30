@@ -1,7 +1,8 @@
 class_name FateScreen
 extends Label
 ## The genre's "you died" / "you were caught" moment: the world slows down and drains
-## of colour while one big word fades in, until the trip home.
+## of colour while one big word fades in over a sting, until the trip home. The world's
+## sound slows and dulls with it (Sfx follows Engine.time_scale).
 
 const KILLED := "ZABIT"
 const CAUGHT := "ZATČEN"
@@ -40,6 +41,7 @@ func show_fate(killed: bool) -> void:
 	visible = true
 	modulate.a = 0.0
 	Engine.time_scale = SLOW_MOTION
+	Sfx.ui(&"sting_killed" if killed else &"sting_caught")
 	_tween = create_tween().set_ignore_time_scale(true).set_parallel(true)
 	_tween.tween_property(self, "modulate:a", 1.0, FADE_S)
 	_tween.tween_property(_env, "adjustment_saturation", GREY_SATURATION, FADE_S)

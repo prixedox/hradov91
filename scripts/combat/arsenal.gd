@@ -116,6 +116,7 @@ func _physics_process(delta: float) -> void:
 		changed.emit()
 	if state.is_reloading() and not was_reloading:
 		_player.reload_motion(current)
+		Sfx.at(StringName("reload_%s" % current), _player.chest())
 		changed.emit()
 
 
@@ -134,9 +135,12 @@ func _attack() -> void:
 	var exclude: Array[RID] = [_player.get_rid()]
 	if spec.kind == &"melee":
 		_player.strike(current)
+		Sfx.at(StringName("swing_%s" % current), _player.chest())
 		var hits := Combat.melee_hits(_player.get_world_3d(), _player.global_position, _player.facing(), spec.reach, exclude)
 		for target in hits:
 			target.take_damage(spec.damage, _player)
+		if not hits.is_empty():
+			Sfx.at(&"hit_bat" if current == &"bat" else &"hit_punch", hits[0].global_position + Vector3.UP * Combat.CHEST_HEIGHT)
 		fired.emit(current, {hit = hits[0] if not hits.is_empty() else null})
 		return
 	_player.shot()
@@ -146,6 +150,7 @@ func _attack() -> void:
 	var dir := _spread(aim_dir, spec, states[current].climb)
 	var result := _volley(spec, muzzle, aim_dir, dir, exclude)
 	ImpactFx.muzzle(_player.get_parent(), muzzle, dir)
+	Sfx.at(StringName("shot_%s" % current), muzzle)
 	fired.emit(current, result)
 	noise.emit(muzzle, GUNSHOT_RADIUS)
 	if _crime_log:
