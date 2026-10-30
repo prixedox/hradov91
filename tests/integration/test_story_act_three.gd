@@ -99,3 +99,23 @@ func test_wolf_hollow_plays_through() -> void:
 	assert_false(main.missions.is_running())
 	assert_eq(main.campaign.missions[main.campaign.progress - 1].id, &"wolf_hollow")
 	assert_null(main.find_child("SludgeTank", true, false), "the tank goes with the mission")
+
+
+func test_the_old_man_plays_through() -> void:
+	var main: Node = await _boot()
+	await _start(main, &"the_old_man")
+	await _finish_talk(main)
+	main.player.global_position = main.missions.current_step().at + Vector3.UP * 0.2
+	await wait_physics_frames(3)
+	await _finish_talk(main)
+	for id: StringName in [&"b1", &"b2", &"b3"]:
+		main.missions.actors().person(id).take_damage(500.0, main.player)
+	await wait_physics_frames(3)
+	assert_eq(main.missions.current_step().type, &"stop_car", "Šustr runs")
+	main.missions.actors().car(&"sustr_car").damage.wreck()
+	await wait_physics_frames(3)
+	await _finish_talk(main)
+	main.wanted.clear()
+	await wait_physics_frames(3)
+	assert_false(main.missions.is_running())
+	assert_eq(main.campaign.missions[main.campaign.progress - 1].id, &"the_old_man")

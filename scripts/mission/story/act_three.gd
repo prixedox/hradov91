@@ -88,3 +88,51 @@ static func wolf_hollow(layout: EstateLayout) -> Dictionary:
 			{type = &"lose_wanted", text = "Zmiz od ocelárny."},
 		],
 	}
+
+
+## Mission 13: Starý sends Pavel to kill Šustr, "the man who robbed your mother". At the rail
+## yard Mareš has sold them all to the Doctor; Šustr runs with the money and is run down.
+static func the_old_man(layout: EstateLayout) -> Dictionary:
+	var gate := func(local: Vector3) -> Vector3: return ActTwo.near(layout, &"bazaar_gate", local)
+	var yard := func(local: Vector3) -> Vector3: return ActTwo.near(layout, &"rail_yard", local)
+	return {
+		id = &"the_old_man",
+		title = "STARÝ\nHradov, listopad 1993",
+		start = gate.call(Vector3(0, 0, 6)),
+		steps = [
+			{type = &"time", minutes = 17 * 60 + 40},
+			{type = &"spawn", id = &"bures", who = &"bures", at = gate.call(Vector3(1.2, 0, 1.6)), facing = PI},
+			{type = &"talk", shot = {from = gate.call(Vector3(-2.4, 1.7, 5.0)), at = gate.call(Vector3(1.0, 1.5, 1.6))}, lines = [
+				[&"bures", "Vím, že víš o Kypru, Pavle. Šustr je neopatrnej. Ty taky."],
+				[&"bures", "Všichni jsme udělali chyby. Šustr tu svoji udělal moc velkou. Je v kolejišti a chystá se zmizet."],
+				[&"bures", "Ten, kdo okradl tvoji mámu. Vyřeš to."],
+				[&"pavel", "A Brko? Kdo vyřešil Brka?"],
+				[&"bures", "Zdeněk byl jako můj syn. Proto to musíš udělat ty, a ne někdo cizí."],
+			]},
+			{type = &"give", weapon = &"pistol", ammo = 48},
+			{type = &"go_to", at = yard.call(Vector3(0, 0, 6)), radius = 14.0, text = "Jeď do kolejiště."},
+			{type = &"spawn", id = &"sustr", who = &"sustr", at = yard.call(Vector3(-6, 0, -8)), facing = 0.0},
+			{type = &"spawn", id = &"mares", who = &"mares", at = yard.call(Vector3(-4, 0, -7)), facing = 0.0},
+			{type = &"spawn_car", id = &"sustr_car", kind = &"hranatka", paint = 3, at = yard.call(Vector3(-10, 0, -10))},
+			{type = &"spawn", id = &"b1", who = &"brigadnik", at = yard.call(Vector3(6, 0, -6)), facing = 0.0, tag = &"brigada", armed = true, weapon = &"vosa"},
+			{type = &"spawn", id = &"b2", who = &"brigadnik2", at = yard.call(Vector3(8, 0, -9)), facing = 0.0, tag = &"brigada", armed = true, weapon = &"shotgun"},
+			{type = &"spawn", id = &"b3", who = &"brigadnik3", at = yard.call(Vector3(4, 0, -12)), facing = 0.0, tag = &"brigada", armed = true, weapon = &"vosa"},
+			{type = &"talk", shot = {from = yard.call(Vector3(-0.5, 1.7, -2.5)), at = yard.call(Vector3(-4.5, 1.4, -8))}, lines = [
+				[&"mares", "Konvička. Starej vás poslal pozdě. Doktor platí líp a hned."],
+				[&"sustr", "Pane kapitáne, vy jste slíbil, že..."],
+				[&"brigadnik", "Doktor pozdravuje. Bureš je minulost, pane inženýre. A vy taky, řidiči."],
+			]},
+			{type = &"defeat", tag = &"brigada", text = "Přežij přestřelku v kolejišti."},
+			{type = &"flee", id = &"sustr_car", who = &"sustr"},
+			{type = &"stop_car", id = &"sustr_car", text = "Šustr ujíždí s penězi! Zastav ho."},
+			{type = &"talk", lines = [
+				[&"sustr", "Konvičko... polovinu. Můžete mít polovinu. Kypr, jachta, cokoliv."],
+				[&"pavel", "Moje máma tam má čtyřicet tisíc. Na novou kuchyň."],
+				[&"sustr", "Bureš vás zabije, až zjistí, že žiju."],
+				[&"pavel", "Bureš je minulost. Řekl to tvůj kamarád z lázní."],
+				[&"jana", "Zabil jste ho?"],
+				[&"pavel", "Ne. Svázal jsem ho jeho vlastní kravatou, vzal jsem kufřík s druhou knihou a zavolal policii z budky. Poprvé v životě."],
+			]},
+			{type = &"lose_wanted", text = "Zmiz, než přijede policie. Teď už ta správná."},
+		],
+	}
