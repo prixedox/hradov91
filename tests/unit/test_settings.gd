@@ -32,3 +32,20 @@ func test_missing_file_keeps_defaults() -> void:
 	var s := Settings.new()
 	assert_eq(s.load("user://does_not_exist.cfg"), ERR_FILE_NOT_FOUND)
 	assert_eq(s.mouse_sensitivity, 1.0)
+
+
+func test_volume_defaults_clamps_and_round_trips() -> void:
+	var s := Settings.new()
+	assert_eq(s.master_volume, 0.8)
+	s.master_volume = 3.0
+	assert_eq(s.master_volume, 1.0)
+	s.master_volume = -1.0
+	assert_eq(s.master_volume, 0.0)
+	s.master_volume = 0.35
+	assert_eq(s.save(PATH), OK)
+	var t := Settings.new()
+	assert_eq(t.load(PATH), OK)
+	assert_almost_eq(t.master_volume, 0.35, 0.0001)
+	var cfg := ConfigFile.new()
+	assert_eq(cfg.load(PATH), OK)
+	assert_true(cfg.has_section_key("audio", "master_volume"), "kept in settings.cfg under [audio]")

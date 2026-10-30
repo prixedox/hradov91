@@ -1,13 +1,14 @@
 class_name PauseMenu
 extends Control
 ## Esc toggles; losing window focus opens it. Pausing the tree stops the player
-## and frees the mouse.
+## and frees the mouse. Sliders set mouse sensitivity and the master volume.
 
 
 var _settings: Settings
 var _settings_path := ""
 var _camera: FollowCamera
 var _slider := HSlider.new()
+var _volume := HSlider.new()
 
 
 func _init() -> void:
@@ -17,6 +18,11 @@ func _init() -> void:
 	_slider.step = 0.05
 	_slider.custom_minimum_size = Vector2(300, 24)
 	_slider.value_changed.connect(_on_sensitivity)
+	_volume.min_value = 0.0
+	_volume.max_value = 1.0
+	_volume.step = 0.05
+	_volume.custom_minimum_size = Vector2(300, 24)
+	_volume.value_changed.connect(_on_volume)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	visible = false
@@ -40,6 +46,10 @@ func _ready() -> void:
 	label.text = "Citlivost myši"
 	box.add_child(label)
 	box.add_child(_slider)
+	var volume_label := Label.new()
+	volume_label.text = "Hlasitost"
+	box.add_child(volume_label)
+	box.add_child(_volume)
 	for entry: Array in [["Resume", close], ["Quit", func() -> void: get_tree().quit()]]:
 		var b := Button.new()
 		b.text = entry[0]
@@ -47,16 +57,27 @@ func _ready() -> void:
 		box.add_child(b)
 
 
-## Hooks the sensitivity slider up to the camera and the settings file.
+## Hooks the sliders up to the camera, the mixer and the settings file.
 func setup(settings: Settings, settings_path: String, camera: FollowCamera) -> void:
 	_settings = settings
 	_settings_path = settings_path
 	_camera = camera
 	_slider.value = settings.mouse_sensitivity
+	_volume.value = settings.master_volume
 
 
 func sensitivity_slider() -> HSlider:
 	return _slider
+
+
+func volume_slider() -> HSlider:
+	return _volume
+
+
+func _on_volume(value: float) -> void:
+	if _settings:
+		_settings.master_volume = value
+		AudioBuses.set_master_volume(_settings.master_volume)
 
 
 func _on_sensitivity(value: float) -> void:

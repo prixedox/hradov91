@@ -180,6 +180,7 @@ func _ready() -> void:
 	if settings_err != OK and settings_err != ERR_FILE_NOT_FOUND:
 		push_error("main: could not read settings %s (%s); using defaults" % [settings_path, error_string(settings_err)])
 	camera.sensitivity = settings.mouse_sensitivity
+	AudioBuses.set_master_volume(settings.master_volume)
 	pause_menu.setup(settings, settings_path, camera)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 

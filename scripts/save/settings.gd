@@ -8,6 +8,10 @@ const MAX_SENSITIVITY := 3.0
 var mouse_sensitivity := 1.0:
 	set(v):
 		mouse_sensitivity = clampf(v, MIN_SENSITIVITY, MAX_SENSITIVITY)
+## Master volume, 0 (silent) to 1 (full).
+var master_volume := 0.8:
+	set(v):
+		master_volume = clampf(v, 0.0, 1.0)
 
 
 func load(path: String) -> Error:
@@ -16,10 +20,12 @@ func load(path: String) -> Error:
 	if err != OK:
 		return err
 	mouse_sensitivity = float(cfg.get_value("controls", "mouse_sensitivity", 1.0))
+	master_volume = float(cfg.get_value("audio", "master_volume", 0.8))
 	return OK
 
 
 func save(path: String) -> Error:
 	var cfg := ConfigFile.new()
 	cfg.set_value("controls", "mouse_sensitivity", mouse_sensitivity)
+	cfg.set_value("audio", "master_volume", master_volume)
 	return cfg.save(path)
