@@ -178,9 +178,14 @@ static func _pluck(freq: float, seconds: float, damp: float, rng: RandomNumberGe
 	var line := PackedFloat32Array()
 	line.resize(n)
 	var soft := 0.0
+	var mean := 0.0
 	for i in n:
 		soft += 0.5 * ((rng.randf() * 2.0 - 1.0) - soft)
 		line[i] = soft
+		mean += soft / n
+	# The loop keeps any DC in the burst for the whole note, so the burst starts at zero mean.
+	for i in n:
+		line[i] -= mean
 	var out := Synth.silence(seconds)
 	var idx := 0
 	var last := 0.0
