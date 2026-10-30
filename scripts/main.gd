@@ -306,7 +306,7 @@ func _environment() -> WorldEnvironment:
 	# while aerial shots and views from high ground stay clear.
 	env.fog_density = 0.0025
 	env.fog_height = 15.0
-	env.fog_height_density = 0.02
+	env.fog_height_density = 0.002
 	env.fog_light_color = FOG
 	env.fog_sky_affect = 0.3
 	var we := WorldEnvironment.new()

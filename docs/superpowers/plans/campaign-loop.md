@@ -126,3 +126,14 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
 
   Weak spots, checked only by measurement: the tension cue is bass-heavy, and the in-game
   levels are guesses.
+- 2026-10-30: Graphics: removed the grey veil.
+  - The ground fog layer (height density 0.02) hazed everything past a few metres. It is
+    now 0.002, which keeps the distance haze and the overcast mist.
+  - Daytime shade takes half its ambient from a neutral fill (`DAY_FILL`), so shadows are
+    no longer sky blue. Night is unchanged.
+
+  Checked on stills at noon, morning, dusk, night and overcast. Suites: unit 288/288,
+  integration 278/278.
+
+  Next for graphics: the squares and the estate lawns look empty (market stalls, kiosks,
+  parked cars, people).
