@@ -94,3 +94,14 @@ func test_menu_is_centred_on_screen_so_it_fits_small_windows() -> void:
 	var menu: Rect2 = t._menu.get_global_rect()
 	assert_almost_eq(menu.get_center().y, screen.get_center().y, 2.0, "centred, not hanging from the middle")
 	assert_lt(menu.size.y, 720.0, "short enough for a 720-pixel screen")
+
+
+func test_controls_panel_lists_the_keys_and_goes_back() -> void:
+	var t := await _boot()
+	t._show_controls()
+	await wait_frames(2)
+	assert_false(t._menu.visible)
+	assert_eq(t._controls.get_child_count(), TitleScreen.CONTROLS.size() + 1, "a line for each key group and the way back")
+	(t._controls.get_child(-1) as Button).pressed.emit()
+	assert_true(t._menu.visible, "back to the menu")
+	assert_false(t._controls.visible)

@@ -20,6 +20,7 @@ var _continue := Button.new()
 var _chapters := Button.new()
 var _menu := VBoxContainer.new()
 var _chapter_list := GridContainer.new()
+var _controls := VBoxContainer.new()
 var _angle := 0.4
 
 
@@ -35,6 +36,18 @@ func _ready() -> void:
 	main.streamer.follow(_camera)
 	_freeze(true)
 	_build_menu()
+
+
+## The keys, as the title's help panel lists them: [what, keys].
+const CONTROLS: Array[Array] = [
+	["Chůze", "WASD · Shift běh · Alt pomalu · mezerník skok"],
+	["Rozhlížení", "myš (klikni do hry)"],
+	["Boj", "LMB rána / výstřel · RMB mířit · R přebít · 1–5 nebo kolečko zbraně"],
+	["Auto", "E nastoupit / vystoupit · W plyn · S brzda, couvání · A/D řízení · mezerník ruční brzda"],
+	["Mise", "vejdi do zlatého sloupu světla · E mluvit, přeskočit větu"],
+	["Uložení", "E na zelené rohožce u domu"],
+	["Kdykoli", "Esc pauza · F12 snímek obrazovky"],
+]
 
 
 ## How many chapters the save has reached: the ones the player may replay.
@@ -120,7 +133,8 @@ func _build_menu() -> void:
 	_chapters.text = "Kapitoly"
 	_chapters.disabled = _continue.disabled
 	_chapters.pressed.connect(_show_chapters)
-	for b: Button in [_continue, fresh, _chapters, _button("Konec", func() -> void: get_tree().quit())]:
+	var help := _button("Ovládání", _show_controls)
+	for b: Button in [_continue, fresh, _chapters, help, _button("Konec", func() -> void: get_tree().quit())]:
 		b.custom_minimum_size = Vector2(320, 48)
 		b.add_theme_font_size_override("font_size", 26)
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -155,6 +169,31 @@ func _show_chapters() -> void:
 	_chapter_list.add_child(back)
 	_chapter_list.visible = true
 	_chapter_list.get_child(0).grab_focus.call_deferred()
+
+
+## Swaps the menu for the list of keys.
+func _show_controls() -> void:
+	_menu.visible = false
+	if not _controls.is_inside_tree():
+		_controls.add_theme_constant_override("separation", 8)
+		for row: Array in CONTROLS:
+			var line := Label.new()
+			line.text = "%s: %s" % row
+			_style(line, 22, Color("f2e6b8"))
+			_controls.add_child(line)
+		var back := _button("Zpět", func() -> void:
+			_controls.visible = false
+			_menu.visible = true)
+		back.custom_minimum_size = Vector2(320, 44)
+		back.add_theme_font_size_override("font_size", 22)
+		back.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		_controls.add_child(back)
+		_ui.add_child(_controls)
+		_controls.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT, Control.PRESET_MODE_MINSIZE, 90)
+		_controls.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_controls.visible = true
+	_controls.get_child(-1).grab_focus.call_deferred()
 
 
 func _button(text: String, action: Callable) -> Button:

@@ -206,3 +206,5 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
     mid-game is risky for a cosmetic feature.
 
   Suites: unit 293/293, integration 290/290.
+- 2026-10-30: The title menu has an "Ovládání" panel listing the keys. Suites: unit
+  293/293, integration 291/291.
