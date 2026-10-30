@@ -152,6 +152,9 @@ func test_the_buffet_ends_the_story() -> void:
 	assert_false(main.missions.is_running())
 	assert_true(main.campaign.is_finished(), "the whole story is told")
 	assert_string_contains(main.get_node("UI/Cutscene").announcement() if main.has_node("UI/Cutscene") else main.find_child("Cutscene", true, false).announcement(), "KONEC")
+	var cut: Cutscene = main.find_child("Cutscene", true, false)
+	await wait_seconds(Cutscene.ANNOUNCE_S + 1.0)
+	assert_eq(cut.announcement(), Campaign.CREDITS[0], "the closing cards follow the end")
 
 
 ## Skips the running talk line by line; returns the text of every line said.

@@ -200,3 +200,9 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
   Suites: unit 293/293, integration 290/290.
 - 2026-10-30: The taxi rank is on the radar, and the roadmap records M9 as built except the
   clothes shop. Suites: unit 293/293, integration 290/290.
+- 2026-10-30: Closing cards after KONEC: everyone in the story is fictional, the
+  resemblance to the 1990s is not accidental, and a thank-you.
+  - Skipped the clothes shop: outfits share the face's seed, and swapping Pavel's body
+    mid-game is risky for a cosmetic feature.
+
+  Suites: unit 293/293, integration 290/290.

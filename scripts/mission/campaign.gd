@@ -14,6 +14,12 @@ signal advanced(progress: int)
 const START_RADIUS := 2.5
 ## Shown when the last chapter is won; the city stays open to roam.
 const THE_END := "KONEC\nHradov '91 — Kupóny"
+## Cards after the end, each shown for as long as an announcement lasts.
+const CREDITS: Array[String] = [
+	"Všechny postavy, firmy a místa\njsou smyšlené.",
+	"Podobnost s devadesátými lety\nnení náhodná.",
+	"Děkujeme, že jste s námi\njeli až do konce.",
+]
 const WON := "MISE SPLNĚNA"
 ## A failure is announced as this, a line break and why.
 const FAILED := "MISE NEÚSPĚŠNÁ"
@@ -91,6 +97,16 @@ func _on_completed(id: StringName, made: Dictionary) -> void:
 	announced.emit(THE_END if is_finished() else WON)
 	_show_start()
 	advanced.emit(progress)
+	if is_finished():
+		_roll_credits()
+
+
+func _roll_credits() -> void:
+	for card: String in CREDITS:
+		await get_tree().create_timer(Cutscene.ANNOUNCE_S + 0.5).timeout
+		if not is_inside_tree():
+			return
+		announced.emit(card)
 
 
 func _on_failed(id: StringName, why: String) -> void:
