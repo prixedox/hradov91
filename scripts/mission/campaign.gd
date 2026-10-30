@@ -10,6 +10,8 @@ signal announced(text: String)
 signal advanced(progress: int)
 
 const START_RADIUS := 2.5
+## Shown when the last chapter is won; the city stays open to roam.
+const THE_END := "KONEC\nHradov '91 — Kupóny"
 
 var progress := 0
 var missions: Array[Dictionary] = []
@@ -57,8 +59,8 @@ func _physics_process(_delta: float) -> void:
 
 
 func _on_completed(_id: StringName) -> void:
-	announced.emit("MISE SPLNĚNA")
 	progress += 1
+	announced.emit(THE_END if is_finished() else "MISE SPLNĚNA")
 	_show_start()
 	advanced.emit(progress)
 

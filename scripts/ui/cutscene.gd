@@ -177,7 +177,13 @@ func _freeze(on: bool) -> void:
 			_seat.set_physics_process(false)
 		else:
 			# The E that skipped the last line must not also get Pavel in or out of a car.
-			get_tree().create_timer(HANDBACK_S, true, true).timeout.connect(_seat.set_physics_process.bind(true))
+			get_tree().create_timer(HANDBACK_S, true, true).timeout.connect(_hand_back_seat)
+
+
+## A scene that started meanwhile keeps the seat; it hands it back when it ends.
+func _hand_back_seat() -> void:
+	if not _playing:
+		_seat.set_physics_process(true)
 
 
 func _layout_bars(t: float) -> void:

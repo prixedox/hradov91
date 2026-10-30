@@ -119,3 +119,32 @@ func test_the_old_man_plays_through() -> void:
 	await wait_physics_frames(3)
 	assert_false(main.missions.is_running())
 	assert_eq(main.campaign.missions[main.campaign.progress - 1].id, &"the_old_man")
+
+
+func test_the_witness_plays_through() -> void:
+	var main: Node = await _boot()
+	await _start(main, &"the_witness")
+	await _finish_talk(main)
+	await _take_car(main, &"lidovka")
+	await _drive_to(main, main.missions.current_step().at)
+	await _finish_talk(main)
+	for id: StringName in [&"v1", &"v2", &"v3"]:
+		main.missions.actors().person(id).take_damage(500.0, main.player)
+	await wait_physics_frames(3)
+	await _ride(main, &"marie")
+	await _finish_talk(main)
+	assert_false(main.missions.is_running())
+	assert_eq(main.campaign.missions[main.campaign.progress - 1].id, &"the_witness")
+
+
+func test_the_buffet_ends_the_story() -> void:
+	var main: Node = await _boot()
+	await _start(main, &"the_buffet")
+	await _finish_talk(main)
+	main.player.global_position = main.missions.current_step().at + Vector3.UP * 0.2
+	await wait_physics_frames(3)
+	await _finish_talk(main)
+	await wait_seconds(3.5)
+	assert_false(main.missions.is_running())
+	assert_true(main.campaign.is_finished(), "the whole story is told")
+	assert_string_contains(main.get_node("UI/Cutscene").announcement() if main.has_node("UI/Cutscene") else main.find_child("Cutscene", true, false).announcement(), "KONEC")

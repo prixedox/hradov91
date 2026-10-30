@@ -136,3 +136,82 @@ static func the_old_man(layout: EstateLayout) -> Dictionary:
 			{type = &"lose_wanted", text = "Zmiz, než přijede policie. Teď už ta správná."},
 		],
 	}
+
+
+## Mission 14: Pavel turns witness. He hands both ledgers to the investigator from Prague,
+## then has to get his mother out of block A and to police headquarters alive.
+static func the_witness(layout: EstateLayout) -> Dictionary:
+	var hq := func(local: Vector3) -> Vector3: return ActTwo.near(layout, &"police_hq", local)
+	var home := layout.spawn
+	return {
+		id = &"the_witness",
+		title = "SVĚDEK\nHradov, leden 1994",
+		start = hq.call(Vector3(0, 0, 5)),
+		steps = [
+			{type = &"time", minutes = 18 * 60 + 30},
+			{type = &"spawn", id = &"hana", who = &"hana", at = hq.call(Vector3(0.6, 0, 1.4)), facing = PI},
+			{type = &"spawn_car", id = &"car", kind = &"lidovka", paint = 2, at = Vector3(hq.call(Vector3.ZERO).x - 8, 0, Hradov.AVENUE_Z + 2.5), yaw = PI / 2.0},
+			{type = &"talk", shot = {from = hq.call(Vector3(-2.2, 1.7, 4.4)), at = hq.call(Vector3(0.6, 1.5, 1.4))}, lines = [
+				[&"hana", "JUDr. Kratochvílová, útvar pro odhalování organizovaného zločinu. Z Prahy. Vy jste ten řidič."],
+				[&"pavel", "Dvě knihy. Šustrova a Burešova. Kypr, převody, podpisy. A jména."],
+				[&"hana", "S tímhle Bureš sedne. Možná. Ale vy budete potřebovat ochranu. A vaše rodina hned."],
+				[&"pavel", "Bureš už to ví."],
+				[&"hana", "Pak nečekejte na mě. Přivezte matku sem. Já vám otevřu bránu."],
+			]},
+			{type = &"give", weapon = &"vosa", ammo = 120},
+			{type = &"enter_car", at = Vector3(hq.call(Vector3.ZERO).x - 8, 0, Hradov.AVENUE_Z + 2.5), text = "Nasedni do auta."},
+			{type = &"spawn", id = &"marie", who = &"marie", at = home + Vector3(1.2, 0, 1.4), facing = PI},
+			{type = &"protect", id = &"marie"},
+			{type = &"drive_to", at = home + Vector3(0, 0, 10), radius = 10.0, limit = 150.0, text = "Do Družby pro mámu, než tam dorazí Burešovi lidé."},
+			{type = &"spawn", id = &"v1", who = &"thug", at = home + Vector3(-14, 0, 14), facing = PI * 0.75, tag = &"vrazi", armed = true, weapon = &"shotgun"},
+			{type = &"spawn", id = &"v2", who = &"thug2", at = home + Vector3(16, 0, 16), facing = -PI * 0.75, tag = &"vrazi", armed = true, weapon = &"vosa"},
+			{type = &"spawn", id = &"v3", who = &"brigadnik", at = home + Vector3(0, 0, 28), facing = 0.0, tag = &"vrazi", armed = true},
+			{type = &"talk", shot = {from = home + Vector3(-2.0, 1.7, 5.0), at = home + Vector3(1.0, 1.4, 1.4)}, lines = [
+				[&"marie", "Pavle? Co se děje? Kdo jsou ti lidé?"],
+				[&"pavel", "Mami, nic si neber. Jedeme hned."],
+			]},
+			{type = &"defeat", tag = &"vrazi", text = "Ochraň mámu!"},
+			{type = &"board", id = &"marie", text = "Zastav u mámy, ať nastoupí."},
+			{type = &"wanted", crime = Wanted.Crime.MURDER},
+			{type = &"drive_to", at = hq.call(Vector3(0, 0, 8)), radius = 14.0, text = "Dovez mámu na policejní ředitelství. Celé město jde po tobě."},
+			{type = &"leave", id = &"marie", text = "Zastav u brány."},
+			{type = &"talk", shot = {from = hq.call(Vector3(-2.2, 1.7, 4.4)), at = hq.call(Vector3(0.6, 1.5, 1.4))}, lines = [
+				[&"hana", "Jste tu. Oba. Brána je zavřená a za ní jste v bezpečí."],
+				[&"marie", "Pavle... Pan Bureš byl takovej gentleman."],
+				[&"pavel", "Já vím, mami. Proto jsme tady."],
+			]},
+		],
+	}
+
+
+## The epilogue: autumn 1999 in the railway buffet. The tape clicks off, Pavel says how it
+## ended for everyone, and walks out past a black car that has its engine running.
+static func the_buffet(layout: EstateLayout) -> Dictionary:
+	var door := func(local: Vector3) -> Vector3: return ActTwo.near(layout, &"buffet_door", local)
+	return {
+		id = &"the_buffet",
+		title = "BUFET\nHradov, podzim 1999",
+		start = door.call(Vector3(0, 0, 4)),
+		steps = [
+			{type = &"time", minutes = 16 * 60 + 50},
+			{type = &"spawn", id = &"jana", who = &"jana", at = door.call(Vector3(0.8, 0, 1.2)), facing = PI},
+			{type = &"spawn_car", id = &"black", kind = &"hranatka", paint = 0, at = door.call(Vector3(12, 0, 10))},
+			{type = &"talk", shot = {from = door.call(Vector3(-2.2, 1.6, 4.0)), at = door.call(Vector3(0.6, 1.5, 1.2))}, lines = [
+				[&"jana", "A dál?"],
+				[&"pavel", "Bureš dostal čtyři roky za podvod. Za Brka nic. Po třech ho pustili za dobré chování."],
+				[&"pavel", "Doktor zmizel. Prý je na Krymu, prý v Praze, prý v zemi."],
+				[&"pavel", "Mareš se utopil při rybaření. Ve Vlčím dole. Nikdo nevěděl, že rybaří."],
+				[&"jana", "A vaše matka?"],
+				[&"pavel", "Z Prosperity dostala zpátky čtyři procenta. Kuchyň nemá dodnes."],
+				[&"jana", "A vy?"],
+				[&"pavel", "Já mám jiný jméno, jinou práci a vlak za dvacet minut. Vypněte to, prosím."],
+			]},
+			{type = &"go_to", at = door.call(Vector3(0, 0, 14)), radius = 4.0, text = "Odejdi z bufetu."},
+			{type = &"drive", id = &"black", to = door.call(Vector3(0, 0, 80))},
+			{type = &"talk", shot = {from = door.call(Vector3(-6, 1.4, 16)), at = door.call(Vector3(10, 1.0, 10))}, lines = [
+				[&"jana", "Pane Konvička! Ještě jedna otázka..."],
+				[&"pavel", "..."],
+			]},
+			{type = &"wait", seconds = 3.0},
+		],
+	}

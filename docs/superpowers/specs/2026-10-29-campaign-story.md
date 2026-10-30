@@ -122,6 +122,10 @@ district exists. The numbers below are the original plan.
 
 ### Act III: "Tunel" (1993–1994)
 
+*Built:* the city has no reservoir, so the Vlčí důl men sink their drums in a steelworks
+settling tank. In Prosperita Pavel searches Šustr's car outside the office, not the office
+itself. In Svědek he gets his mother out; Lenka is already safe.
+
 11. **Prosperita**. Pavel's mother cannot withdraw her money. Prosperita's assets have moved
     to a firm in Cyprus. Pavel breaks into Šustr's office at night, takes the ledger and finds
     out that Bureš knew. **New:** stealth and a search.

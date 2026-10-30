@@ -77,3 +77,15 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
 
   Next, when M7 lands: Vekslák (station square), Pan kapitán (follow the witness out of
   town), Lázeňská brigáda (chase the Doctor), Svatba.
+- 2026-10-30: Merged M7 (the old town and the industrial zone, with named places). The whole
+  story is now playable, with a playthrough test for every mission:
+  - Act II town chapters: Vekslák, Pan kapitán, Lázeňská brigáda, Svatba;
+  - Act III: Prosperita (stealth: patrol, watch, interact), Vlčí důl (set piece: the
+    steelworks settling tank), Starý, Svědek;
+  - the epilogue Bufet, after which the KONEC card shows and the city stays open to roam.
+
+  Fixes: town positions follow each place's facing; a story car arrives within 35 m; a
+  previous scene's hand-back no longer frees the car seat mid-scene.
+
+  Next: polish passes (pacing, difficulty, a mission-retry prompt, the remembered choices in
+  the epilogue, a chapter menu), then graphics passes.

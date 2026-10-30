@@ -16,5 +16,6 @@ static func missions(layout: EstateLayout) -> Array[Dictionary]:
 	out.append_array([
 		ActTwo.money_changer(layout), ActTwo.the_captain(layout), ActTwo.spa_brigade(layout), ActTwo.wedding(layout),
 		ActThree.prosperita(layout), ActThree.wolf_hollow(layout), ActThree.the_old_man(layout),
+		ActThree.the_witness(layout), ActThree.the_buffet(layout),
 	])
 	return out
