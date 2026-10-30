@@ -102,3 +102,14 @@ func test_story_signs_are_on_their_houses() -> void:
 	for text: String in ["HLAVNI NADRAZI", "BUFET", "ELDORADO", "PROSPERITA IPF", "POLICIE", "BANKA SMENARNA"]:
 		assert_true(signs.has(text), text)
 
+
+
+func test_story_places_can_be_reached_by_car() -> void:
+	var lanes := LaneGraph.from_layout(_city)
+	for name: StringName in [&"station_square", &"buffet_door", &"eldorado_door", &"prosperita_door", &"police_hq", &"bank_door", &"bazaar_gate", &"chop_shop", &"rail_yard", &"steelworks_gate"]:
+		var at := Vector2(_city.places[name].pos.x, _city.places[name].pos.z)
+		var best := INF
+		for info: Dictionary in lanes.lanes:
+			for p: Vector2 in info.points:
+				best = minf(best, p.distance_to(at))
+		assert_lt(best, 35.0, "%s is a short walk from a lane a car can stop in" % name)

@@ -9,6 +9,8 @@ const WEST := 800.0
 const EAST := 1180.0
 const MIDDLE := 1000.0
 const NORTH_Z := 40.0
+## The lane behind the bazaar, so the chop shop's yard can be reached by car.
+const BACK_LANE_Z := 310.0
 ## Pavement edges of the four plots: west and east columns, north and south bands.
 const COLUMNS: Array[Vector2] = [Vector2(806.5, 993.5), Vector2(1006.5, 1173.5)]
 const BANDS: Array[Vector2] = [Vector2(46.5, 193.0), Vector2(207.0, 373.5)]
@@ -26,6 +28,7 @@ static func add(l: EstateLayout) -> void:
 	l.roads.append({from = Vector2(WEST, NORTH_Z), to = Vector2(EAST, NORTH_Z), width = ROAD_WIDTH})
 	l.roads.append({from = Vector2(EAST, NORTH_Z), to = Vector2(EAST, OldTown.SOUTH_Z), width = ROAD_WIDTH})
 	l.roads.append({from = Vector2(MIDDLE, NORTH_Z), to = Vector2(MIDDLE, OldTown.SOUTH_Z), width = ROAD_WIDTH})
+	l.roads.append({from = Vector2(WEST, BACK_LANE_Z), to = Vector2(MIDDLE, BACK_LANE_Z), width = 7.0})
 	LayoutKit.add_lamps(l, range(first_road, l.roads.size()), &"lamp", 34.0)
 	_rail_yard(l, rng)
 	_steelworks(l, rng)
@@ -49,7 +52,8 @@ static func _rail_yard(l: EstateLayout, rng: RandomNumberGenerator) -> void:
 			x += PropBuilder.WAGON_LENGTH + rng.randf_range(1.0, 12.0)
 	l.buildings.append({kind = &"shed", rect = Rect2(830.0, 120.0, 110.0, 24.0), height = 9.0, seed = 0, front = Vector2(0, -1)})
 	l.buildings.append({kind = &"hut", rect = Rect2(955.0, 150.0, 8.0, 5.0), height = 3.0, seed = 0})
-	LayoutKit.name_place(l, &"rail_yard", Vector3(900.0, 0, 100.0), LayoutKit.yaw_towards(Vector2(0, -1)))
+	# Inside the yard's gate from the avenue, where a car can pull in, looking at the sidings.
+	LayoutKit.name_place(l, &"rail_yard", Vector3(900.0, 0, 175.0), LayoutKit.yaw_towards(Vector2(0, -1)))
 	LayoutKit.add_fence(l, Vector2(plot.position.x, plot.end.y - 1.0), Vector2(plot.end.x, plot.end.y - 1.0), false, 0.25, Vector2(900, plot.end.y), 6.0)
 
 
@@ -92,7 +96,8 @@ static func _bazaar(l: EstateLayout, rng: RandomNumberGenerator) -> void:
 				l.parked.append({kind = kinds[k % kinds.size()], pos = at, rot = PI if row == 0 else 0.0, seed = 400 + k})
 				l.props.append({kind = &"price_board", pos = at + Vector2(0.0, -3.6 if row == 1 else 3.6), rot = 0.0 if row == 1 else PI, seed = 0})
 				k += 1
-	l.buildings.append({kind = &"hut", rect = Rect2(lot.end.x + 3.0, lot.position.y + 2.0, 10.0, 6.0), height = 3.2, seed = 2, sign = 6})
+	# Its sign faces the avenue, for customers driving by.
+	l.buildings.append({kind = &"hut", rect = Rect2(lot.end.x + 3.0, lot.position.y + 2.0, 10.0, 6.0), height = 3.2, seed = 2, sign = 6, front = Vector2(0, -1)})
 	LayoutKit.add_fence(l, Vector2(lot.position.x - 1.5, lot.position.y - 1.5), Vector2(lot.end.x + 1.5, lot.position.y - 1.5), false, 0.1, BAZAAR_GATE, 7.0)
 	LayoutKit.add_fence(l, Vector2(lot.position.x - 1.5, lot.position.y - 1.5), Vector2(lot.position.x - 1.5, lot.end.y + 1.5), false, 0.1)
 	LayoutKit.add_fence(l, Vector2(lot.position.x - 1.5, lot.end.y + 1.5), Vector2(lot.end.x + 1.5, lot.end.y + 1.5), false, 0.3)
@@ -111,7 +116,7 @@ static func _bazaar(l: EstateLayout, rng: RandomNumberGenerator) -> void:
 ## Brick and sheet warehouses along the zone's middle road.
 static func _warehouses(l: EstateLayout) -> void:
 	l.buildings.append({kind = &"warehouse", rect = Rect2(906.0, 214.0, 80.0, 30.0), height = 9.0, seed = 1, front = Vector2(-1, 0)})
-	l.buildings.append({kind = &"shed", rect = Rect2(906.0, 300.0, 80.0, 62.0), height = 11.0, seed = 0, front = Vector2(-1, 0)})
+	l.buildings.append({kind = &"shed", rect = Rect2(906.0, 320.0, 80.0, 46.0), height = 11.0, seed = 0, front = Vector2(-1, 0)})
 	var plot := _plot(0, 1)
 	LayoutKit.add_fence(l, Vector2(plot.position.x + 1.0, plot.end.y - 1.0), Vector2(plot.end.x - 1.0, plot.end.y - 1.0), false, 0.35)
 
