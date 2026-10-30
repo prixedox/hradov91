@@ -37,13 +37,16 @@ func _ready() -> void:
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(dim)
 	var box := VBoxContainer.new()
-	box.set_anchors_preset(Control.PRESET_CENTER)
 	box.custom_minimum_size = Vector2(300, 0)
-	box.position += Vector2(-150, -60)
+	box.set_anchors_and_offsets_preset(Control.PRESET_CENTER, Control.PRESET_MODE_MINSIZE)
+	box.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	box.grow_vertical = Control.GROW_DIRECTION_BOTH
 	add_child(box)
 	var title := Label.new()
 	title.text = "HRADOV '91"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 40)
+	title.add_theme_color_override("font_color", Color("f2e6b8"))
 	box.add_child(title)
 	var label := Label.new()
 	label.text = "Citlivost myši"
@@ -57,7 +60,7 @@ func _ready() -> void:
 	music_label.text = "Hudba"
 	box.add_child(music_label)
 	box.add_child(_music)
-	for entry: Array in [["Resume", close], ["Quit", func() -> void: get_tree().quit()]]:
+	for entry: Array in [["Pokračovat", close], ["Konec", func() -> void: get_tree().quit()]]:
 		var b := Button.new()
 		b.text = entry[0]
 		b.pressed.connect(entry[1])

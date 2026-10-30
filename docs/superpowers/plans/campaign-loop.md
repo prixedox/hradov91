@@ -155,3 +155,9 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
 - 2026-10-30: Fixed the title menu hanging from mid-screen. At 1280×720 "Kapitoly" was cut
   off and "Konec" was off screen; the menu is now centred. Suites: unit 289/289,
   integration 280/280.
+- 2026-10-30: Pause menu:
+  - the buttons are in Czech (Pokračovat, Konec), not English;
+  - the box is properly centred;
+  - the header uses the title's cream lettering.
+
+  Suites: unit 289/289, integration 280/280.
