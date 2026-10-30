@@ -154,6 +154,16 @@ static func _furnish(l: EstateLayout, rng: RandomNumberGenerator) -> void:
 	LayoutKit.place(l, &"kiosk", c + Vector2(-40, -22), 0.0, 1.0, 3)
 	LayoutKit.place(l, &"poster_column", c + Vector2(44, 20), 0.0, 0.8)
 	LayoutKit.place(l, &"phone_booth", c + Vector2(-62, 28), PI / 2.0, 0.8)
+	# A ring of lanterns just inside the square's edge, so it is not a black pit at night.
+	var inner := SQUARE.grow(-3.5)
+	for side: Array in [[inner.position, Vector2(1, 0), inner.size.x], [Vector2(inner.position.x, inner.end.y), Vector2(1, 0), inner.size.x],
+			[inner.position, Vector2(0, 1), inner.size.y], [Vector2(inner.end.x, inner.position.y), Vector2(0, 1), inner.size.y]]:
+		var steps := maxi(1, roundi(side[2] / 24.0))
+		for k in steps + 1:
+			LayoutKit.place(l, &"lantern", side[0] + side[1] * side[2] * k / steps, 0.0, 1.0)
+	for dz: float in [-24.0, -4.0, 4.0, 24.0]:
+		for dx: float in [-3.5, 3.5]:
+			LayoutKit.place(l, &"lantern", c + Vector2(dx, dz), 0.0, 1.0)
 	# The Saturday market of the new freedom: a double row of stalls facing each other.
 	for k in 5:
 		for side: float in [-1.0, 1.0]:

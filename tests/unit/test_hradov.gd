@@ -113,3 +113,10 @@ func test_story_places_can_be_reached_by_car() -> void:
 			for p: Vector2 in info.points:
 				best = minf(best, p.distance_to(at))
 		assert_lt(best, 35.0, "%s is a short walk from a lane a car can stop in" % name)
+
+
+func test_the_square_is_lit_at_night() -> void:
+	var square := OldTown.SQUARE
+	var lanterns := _city.props.filter(func(p: Dictionary) -> bool: return p.kind == &"lantern" and square.has_point(p.pos))
+	assert_gte(lanterns.size(), 12, "lanterns ring the square and line its walk")
+	assert_true(lanterns.any(func(p: Dictionary) -> bool: return p.pos.distance_to(square.get_center()) < 10.0), "one stands by the middle")
