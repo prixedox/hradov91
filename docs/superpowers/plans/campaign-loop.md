@@ -172,3 +172,9 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
 - 2026-10-30: Readable nights: the moon at 0.35 (was 0.18) and a lighter blue fill
   (`5a6c9c`), so Pavel's black tracksuit, walls and lawns read after dark. Suites: unit
   293/293, integration 280/280.
+- 2026-10-30: The first thing to spend money on: Bureš's paint shop (`Respray`).
+  - Drive onto the striped pad in front of the chop shop while wanted: 500 Kčs repaints
+    the car and the police lose you. One visit buys one respray.
+  - The radar shows the shop in pink while the player is wanted.
+
+  Suites: unit 293/293, integration 282/282.

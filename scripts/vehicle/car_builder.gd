@@ -81,6 +81,11 @@ static func apply_paint(car: Car, mat: Material) -> void:
 		(car.get_node("Cabin") as MeshInstance3D).set_surface_override_material(1, mat)
 
 
+## Gives `car` the paint chosen by `seed`, as the paint shop does.
+static func repaint(car: Car, seed: int) -> void:
+	apply_paint(car, _paint(seed))
+
+
 static func _paint(seed: int) -> StandardMaterial3D:
 	var mat := TexCache.material(&"car_paint", seed)
 	mat.roughness = 0.35

@@ -40,6 +40,8 @@ var clock := GameClock.new()
 var weather := Weather.new()
 var day_cycle: DayCycle
 var save_point: SavePoint
+## Bureš's paint shop; null in a city without the industrial zone.
+var respray: Respray
 var minimap: Minimap
 var sfx: Sfx
 var ambience: Ambience
@@ -185,6 +187,11 @@ func _ready() -> void:
 	minimap.mission_target = func() -> Variant: return missions.marker_position() if missions.is_running() else campaign.start_position()
 	save_point = SavePoint.build(self, layout.spawn)
 	add_child(save_point)
+	if layout.places.has(&"chop_shop"):
+		var shop: Dictionary = layout.places[&"chop_shop"]
+		respray = Respray.build(self, shop.pos + Vector3(0, GroundBuilder.AREA_TOP, 0), shop.facing)
+		add_child(respray)
+		minimap.respray_at = respray.global_position
 	if resume_save:
 		continue_saved()
 	pause_menu = PauseMenu.new()

@@ -65,7 +65,9 @@ Crimes earn wanted stars (★, up to two): firing a gun, hitting someone or carj
 killing someone or attacking the police gives two. A white-and-green police car comes for every
 star; at one star the officers try to arrest you, at two they shoot. Stay out of their sight for
 30 s while they search and a star fades. Busted or dead, you wake at home 100 Kčs poorer, with
-only your fists, and no longer wanted. Traffic pulls over for a police siren.
+only your fists, and no longer wanted. Traffic pulls over for a police siren. Or drive onto the striped
+pad of Bureš's paint shop behind the car bazaar (pink on the radar while you are wanted):
+500 Kčs buys a new colour, and the police lose you.
 
 ## Story
 

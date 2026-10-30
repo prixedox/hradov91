@@ -18,6 +18,7 @@ const BUILDING := Color("2b2b2e")
 const PICKUP := Color("f2c94c")
 const POLICE := Color("4a7bff")
 const HOME := Color("4caf50")
+const RESPRAY := Color("e05aa8")
 const BLINK_S := 0.3
 const MISSION := Color(1.0, 0.82, 0.25)
 const RADIUS := 100.0
@@ -34,6 +35,8 @@ var _pickups: Node3D
 var _wanted: Wanted
 ## Returns the mission objective's world position, or null; set by main.
 var mission_target: Callable
+## Where the paint shop is (a Vector3), or null; shown while the player is wanted.
+var respray_at: Variant = null
 var _blink := 0.0
 
 
@@ -117,6 +120,9 @@ func _draw() -> void:
 	# Home always shows, on the rim when far away, so the way back is never lost.
 	var home := clamp_to_rim(_to_map(Vector2(_layout.spawn.x, _layout.spawn.z)), centre, RADIUS - 6.0)
 	draw_rect(Rect2(home - Vector2(5, 5), Vector2(10, 10)), HOME)
+	if respray_at != null and _wanted != null and _wanted.stars > 0:
+		var shop := clamp_to_rim(_to_map(Vector2(respray_at.x, respray_at.z)), centre, RADIUS - 6.0)
+		draw_rect(Rect2(shop - Vector2(5, 5), Vector2(10, 10)), RESPRAY)
 	if _pickups:
 		for p: Pickup in _pickups.get_children():
 			var at := _to_map(Vector2(p.global_position.x, p.global_position.z))
