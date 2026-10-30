@@ -164,3 +164,8 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
 - 2026-10-30: Lanterns on the old town square: a ring just inside its edge and pairs along
   the central walk, so the square is no longer a black pit at night. Suites: unit 290/290,
   integration 280/280.
+- 2026-10-30: Weather:
+  - paving darkens and turns glossy in the rain (`Wetness`, registered by GroundBuilder);
+  - sun shadows fade to 30 % under full cloud.
+
+  Suites: unit 293/293, integration 280/280.

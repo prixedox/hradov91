@@ -24,6 +24,8 @@ static func build(layout: EstateLayout) -> Node3D:
 	_slab(ground, "Grass", whole, 0.0, 1.0, TexCache.material(&"grass", 0), Vector2(0.25, 0.25), true)
 	var asphalt := TexCache.material(&"asphalt", 0)
 	var pavement := TexCache.material(&"pavement", 0)
+	Wetness.register(asphalt)
+	Wetness.register(pavement)
 	for i in layout.roads.size():
 		var surface: StringName = layout.roads[i].get("surface", &"asphalt")
 		_slab(ground, "Road%d" % i, EstateLayout.segment_rect(layout.roads[i]), ROAD_TOP, SLAB_DEPTH, surface_material(surface), surface_uv(surface), false)
@@ -55,6 +57,9 @@ static func surface_material(surface: StringName) -> StandardMaterial3D:
 			&"concrete": _surfaces[surface] = TexCache.material(&"concrete", 5)
 			&"gravel": _surfaces[surface] = TexCache.material(&"gravel", 0)
 			_: _surfaces[surface] = TexCache.material(&"asphalt", 0)
+	# Every call, as the wet list is cleared when a new game builds its city.
+	if surface != &"gravel":
+		Wetness.register(_surfaces[surface])
 	return _surfaces[surface]
 
 

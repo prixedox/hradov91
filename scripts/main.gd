@@ -60,6 +60,7 @@ var _shots := 0
 
 func _ready() -> void:
 	NightLights.clear()
+	Wetness.clear()
 	AudioBuses.ensure()
 	# Sounds (~0.7 s) and music (~1.5 s) synthesise on workers while the city builds; nothing plays before the waits.
 	var sounds := WorkerThreadPool.add_task(SoundBank.warm)

@@ -42,6 +42,8 @@ const OVERCAST_SUN := 0.3
 const OVERCAST_FOG := 2.5
 const OVERCAST_TOP := Color("878e98")
 const OVERCAST_HORIZON := Color("b2b5b4")
+## Under full cloud the sun's shadows fade to this, the light coming from all over the sky.
+const OVERCAST_SHADOW := 0.3
 
 var clock: GameClock
 var weather: Weather
@@ -97,3 +99,5 @@ func _apply() -> void:
 		sky.ground_horizon_color = sky.sky_horizon_color
 		sky.ground_bottom_color = _env.fog_light_color
 	NightLights.apply(night)
+	_sun.shadow_opacity = lerpf(1.0, OVERCAST_SHADOW, overcast)
+	Wetness.apply(weather.rain)
