@@ -178,3 +178,11 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
   - The radar shows the shop in pink while the player is wanted.
 
   Suites: unit 293/293, integration 282/282.
+- 2026-10-30: A gun dealer (`GunDealer`) past the west end of the Družba garages.
+  - Two mats: rounds for the gun in hand (150 Kčs, four magazines) and a vest (300 Kčs,
+    +50 armour).
+  - E on a mat buys, and is never taken for getting into a car.
+  - The dealer refuses rounds for fists, sales without the money, and a vest when armour
+    is full.
+
+  Suites: unit 293/293, integration 286/286.

@@ -34,7 +34,8 @@ mouse wheel to switch between pěst (fists), pálka (bat), Pistole P91, the upil
 (a sawn-off, two shells that knock people over up close) and the Vosa machine pistol. Walk over
 pickups to take them: the bat by the garages, the sawn-off at the far end of the garage row, the
 pistol behind the herna, the Vosa behind the pub, ammo (for the gun in hand) at the boiler house,
-armour by the playground. Dying costs 100 Kčs and every weapon but your fists; you wake up at
+armour by the playground. Past the west end of the garage row a dealer sells rounds for the gun
+in hand (150 Kčs) and vests (300 Kčs): stand on a mat and press E. Dying costs 100 Kčs and every weapon but your fists; you wake up at
 home.
 
 In a car: E get in / out (from either door) · W throttle · S brake, then reverse · A/D steer ·

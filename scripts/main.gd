@@ -10,6 +10,8 @@ const SUN_ELEVATION_DEG := 35.0
 const SUN_AZIMUTH_DEG := 40.0
 const RESPAWN_DELAY := 3.0
 const DEATH_PENALTY := 100
+## The lock-up past the west end of the Družba garage row.
+const GUN_DEALER_AT := Vector3(55, 0.02, 33.5)
 const GUN_SHAKE := 0.3
 const MELEE_SHAKE := 0.15
 const CRASH_FULL_SHAKE := 20.0
@@ -42,6 +44,7 @@ var day_cycle: DayCycle
 var save_point: SavePoint
 ## Bureš's paint shop; null in a city without the industrial zone.
 var respray: Respray
+var gun_dealer: GunDealer
 var minimap: Minimap
 var sfx: Sfx
 var ambience: Ambience
@@ -182,11 +185,13 @@ func _ready() -> void:
 	campaign.announced.connect(_sting)
 	campaign.advanced.connect(func(_progress: int) -> void: autosave())
 	campaign.retry_offered.connect(func(seconds: float) -> void: hud.flash_message("[E] Zkusit misi znovu", seconds))
-	seat.e_claimed = func() -> bool: return missions.claims_use() or campaign.retry_pending()
+	seat.e_claimed = func() -> bool: return missions.claims_use() or campaign.retry_pending() or gun_dealer.claims_use()
 	music.choose = func() -> StringName: return Music.cue_for(on_title, missions.is_running())
 	minimap.mission_target = func() -> Variant: return missions.marker_position() if missions.is_running() else campaign.start_position()
 	save_point = SavePoint.build(self, layout.spawn)
 	add_child(save_point)
+	gun_dealer = GunDealer.build(self, GUN_DEALER_AT)
+	add_child(gun_dealer)
 	if layout.places.has(&"chop_shop"):
 		var shop: Dictionary = layout.places[&"chop_shop"]
 		respray = Respray.build(self, shop.pos + Vector3(0, GroundBuilder.AREA_TOP, 0), shop.facing)
