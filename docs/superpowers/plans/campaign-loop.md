@@ -116,3 +116,13 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
   - the `either` and `kill` steps.
 
   Suites: unit 281/281, integration 276/276.
+- 2026-10-30: Merged the procedural music:
+  - a D-minor title theme (27 s loop) and a tension cue under running missions (18 s loop);
+  - 1.5 s crossfades, and the music ducks during cutscenes;
+  - its own bus and a "Hudba" slider.
+
+  The branch already held the campaign head, so its suites stand: unit 288/288,
+  integration 278/278.
+
+  Weak spots, checked only by measurement: the tension cue is bass-heavy, and the in-game
+  levels are guesses.
