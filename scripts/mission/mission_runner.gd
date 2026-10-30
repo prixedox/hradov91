@@ -3,7 +3,8 @@ extends Node
 ## Plays one mission at a time: shows the current step's objective and marker, moves on
 ## when the step is done, and fails the mission if the player dies or is arrested.
 
-signal completed(id: StringName)
+## `choices` holds every story choice, including the ones this mission made.
+signal completed(id: StringName, choices: Dictionary)
 signal failed(id: StringName, why: String)
 ## The objective line changed ("" when no mission is running).
 signal objective_changed(text: String)
@@ -21,6 +22,7 @@ var _protected: Array[StringName] = []
 var _watchers: Array[StringName] = []
 var _shown_countdown := -1
 var _lost_s := 0.0
+var _choices: Dictionary = {}
 
 
 func setup(ctx: MissionContext) -> void:
@@ -36,18 +38,25 @@ func is_running() -> bool:
 	return not mission.is_empty()
 
 
-## `m` is {id: StringName, title: String, steps: Array[Dictionary]}; returns false after a
-## push_error when a step is malformed, and starts nothing.
-func start(m: Dictionary) -> bool:
+## `m` is {id: StringName, title: String, steps: Array[Dictionary]}; `choices` are the story
+## choices made so far, which `when` steps read. Returns false after a push_error when a
+## step is malformed, and starts nothing.
+func start(m: Dictionary, choices: Dictionary = {}) -> bool:
 	for step: Dictionary in m.steps:
 		var problem := MissionStep.validate(step)
 		if problem == "":
 			problem = _ctx.missing_for(step.type)
+		if problem == "" and step.type == &"either":
+			for option: Array in step.options:
+				problem = _ctx.missing_for(option[1].type)
+				if problem != "":
+					break
 		if problem != "":
 			push_error("MissionRunner.start: mission '%s': %s" % [m.id, problem])
 			return false
 	mission = m
 	step_index = -1
+	_choices = choices.duplicate()
 	_advance()
 	return true
 
@@ -78,7 +87,16 @@ func _physics_process(delta: float) -> void:
 		if _actors.any_sees_player(tag):
 			fail("Viděli tě.")
 			return
-	if MissionStep.is_done(current_step(), _state()):
+	var step := current_step()
+	if step.type == &"either":
+		var value: Variant = MissionStep.chosen(step, _state())
+		if value != null:
+			_choices[step.key] = value
+			_advance()
+			return
+	elif MissionStep.is_done(step, _state()):
+		if step.has("record"):
+			_choices[step.record[0]] = step.record[1]
 		_advance()
 		return
 	if current_step().type == &"follow":
@@ -90,7 +108,11 @@ func _physics_process(delta: float) -> void:
 	var left := MissionStep.time_left(current_step(), _step_s)
 	_show_countdown(ceili(left) if left >= 0.0 else -1)
 	if left == 0.0:
-		fail("Nestihl jsi to včas.")
+		if step.has("lapse"):
+			_choices[step.lapse[0]] = step.lapse[1]
+			_advance()
+		else:
+			fail("Nestihl jsi to včas.")
 
 
 func _state() -> Dictionary:
@@ -109,6 +131,7 @@ func _state() -> Dictionary:
 		caught = _actors.is_caught,
 		lit = _actors.try_ignite,
 		used = _actors.try_interact,
+		dead = _actors.is_killed,
 	}
 
 
@@ -121,10 +144,13 @@ func _advance() -> void:
 	step_index += 1
 	_step_s = 0.0
 	_lost_s = 0.0
+	while step_index < mission.steps.size() and not _plays(mission.steps[step_index]):
+		step_index += 1
 	if step_index >= mission.steps.size():
 		var id: StringName = mission.id
+		var choices := _choices
 		_stop()
-		completed.emit(id)
+		completed.emit(id, choices)
 		return
 	var step := current_step()
 	objective_changed.emit(step.get("text", ""))
@@ -132,7 +158,7 @@ func _advance() -> void:
 	match StringName(step.type):
 		&"talk":
 			if _ctx.cutscene:
-				_ctx.cutscene.play(step.lines, step.get("shot", {}))
+				_ctx.cutscene.play(step.lines.filter(func(line: Array) -> bool: return line.size() == 2 or _matches(line[2])), step.get("shot", {}))
 		&"spawn":
 			var person := _actors.spawn_person(step.id, step.who, step.at, step.get("facing", 0.0), step.get("tag", &""))
 			if step.get("armed", false):
@@ -170,6 +196,16 @@ func _advance() -> void:
 		_advance()
 
 
+## Whether `step` plays given the choices made so far.
+func _plays(step: Dictionary) -> bool:
+	return not step.has("when") or _matches(step.when)
+
+
+## Whether choice `condition[0]` was made as `condition[1]`.
+func _matches(condition: Array) -> bool:
+	return _choices.get(condition[0]) == condition[1]
+
+
 func _place_marker(at: Variant) -> void:
 	if at == null:
 		if _marker:
@@ -187,6 +223,12 @@ func claims_use() -> bool:
 	if not is_running():
 		return false
 	var step := current_step()
+	if step.type == &"either":
+		return step.options.any(func(option: Array) -> bool: return _claims_use_for(option[1]))
+	return _claims_use_for(step)
+
+
+func _claims_use_for(step: Dictionary) -> bool:
 	match StringName(step.type):
 		&"meet":
 			return _actors.in_meet_reach(step.id)
@@ -209,6 +251,7 @@ func _show_countdown(seconds: int) -> void:
 func _stop() -> void:
 	_protected.clear()
 	_watchers.clear()
+	_choices = {}
 	_show_countdown(-1)
 	_actors.release()
 	mission = {}

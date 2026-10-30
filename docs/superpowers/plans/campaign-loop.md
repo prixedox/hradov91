@@ -106,3 +106,13 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
   covers the whole campaign.
 
   Gaps: no music; a reload sound runs on after switching weapons; no Doppler.
+- 2026-10-30: Story choices, as the bible planned:
+  - Inventura: pull the cleaner out, or let the clock run out and leave her;
+  - Pan kapitán: pay the witness off, or kill him.
+
+  Both are saved and change one line each in the Bufet epilogue. New mission machinery:
+  - `when`, `record` and `lapse` on any step;
+  - choice conditions on talk lines;
+  - the `either` and `kill` steps.
+
+  Suites: unit 281/281, integration 276/276.

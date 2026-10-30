@@ -22,6 +22,8 @@ const FAILED := "MISE NEÚSPĚŠNÁ"
 const RETRY_S := 12.0
 
 var progress := 0
+## Story choices of won missions, {key: value} as StringNames; later missions read them.
+var choices: Dictionary = {}
 var missions: Array[Dictionary] = []
 
 var _runner: MissionRunner
@@ -77,10 +79,11 @@ func _physics_process(delta: float) -> void:
 		_hide_start()
 		var m := next_mission()
 		announced.emit(m.title)
-		_runner.start(m)
+		_runner.start(m, choices)
 
 
-func _on_completed(_id: StringName) -> void:
+func _on_completed(_id: StringName, made: Dictionary) -> void:
+	choices = made
 	progress += 1
 	announced.emit(THE_END if is_finished() else WON)
 	_show_start()

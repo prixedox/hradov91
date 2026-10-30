@@ -60,3 +60,37 @@ func test_spawn_takes_a_gun_by_name() -> void:
 func test_ignite_needs_its_three_places() -> void:
 	assert_eq(MissionStep.validate({type = &"ignite", at = Vector3.ZERO, fire_at = Vector3.ONE, size = Vector3(4, 3, 1)}), "")
 	assert_string_contains(MissionStep.validate({type = &"ignite", at = Vector3.ZERO}), "fire_at")
+
+
+func test_choice_fields_are_checked() -> void:
+	var meet := {type = &"meet", id = &"a", limit = 5.0, record = [&"k", &"yes"], lapse = [&"k", &"no"]}
+	assert_eq(MissionStep.validate(meet), "")
+	assert_string_contains(MissionStep.validate({type = &"meet", id = &"a", lapse = [&"k", &"no"]}), "limit")
+	assert_string_contains(MissionStep.validate({type = &"wait", seconds = 1, when = &"k"}), "when")
+	assert_string_contains(MissionStep.validate({type = &"talk", lines = [[&"a", "x", &"k"]]}), "condition")
+	assert_eq(MissionStep.validate({type = &"talk", lines = [[&"a", "x", [&"k", &"yes"]]]}), "")
+
+
+func test_either_takes_the_first_option_done() -> void:
+	var step := {type = &"either", key = &"w", options = [
+		[&"near", {type = &"go_to", at = Vector3(10, 0, 0)}],
+		[&"killed", {type = &"kill", id = &"x"}],
+	]}
+	assert_eq(MissionStep.validate(step), "")
+	var state := _state()
+	state.dead = func(_id: StringName) -> bool: return false
+	assert_null(MissionStep.chosen(step, state))
+	assert_false(MissionStep.is_done(step, state))
+	state.dead = func(_id: StringName) -> bool: return true
+	assert_eq(MissionStep.chosen(step, state), &"killed")
+	state.pos = Vector3(10, 0, 0)
+	assert_eq(MissionStep.chosen(step, state), &"near", "the first option wins a tie")
+	assert_eq(MissionStep.marker_at(step), Vector3(10, 0, 0))
+
+
+func test_either_refuses_bad_options() -> void:
+	assert_string_contains(MissionStep.validate({type = &"either", key = &"w", options = [[&"a", {type = &"kill", id = &"x"}]]}), "two or more")
+	assert_string_contains(MissionStep.validate({type = &"either", key = &"w", options = [
+		[&"a", {type = &"kill", id = &"x"}], [&"b", {type = &"pay", amount = 5}]]}), "waiting step")
+	assert_string_contains(MissionStep.validate({type = &"either", key = &"w", options = [
+		[&"a", {type = &"kill"}], [&"b", {type = &"kill", id = &"y"}]]}), "needs an 'id'")

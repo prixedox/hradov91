@@ -43,7 +43,29 @@ func test_money_changer_plays_through() -> void:
 	_done(main, &"money_changer")
 
 
-func test_the_captain_plays_through() -> void:
+func test_the_captain_lets_the_witness_go() -> void:
+	var main: Node = await _captain_at_the_choice()
+	var money: int = main.wallet.money
+	await _meet(main, &"svedek")
+	await _finish_talk(main)
+	_done(main, &"the_captain")
+	assert_eq(main.campaign.choices.get(&"witness"), &"spared")
+	assert_eq(main.wallet.money, money - 2000, "the witness got his train fare")
+
+
+func test_the_captain_can_do_what_mares_wants() -> void:
+	var main: Node = await _captain_at_the_choice()
+	var money: int = main.wallet.money
+	main.missions.actors().person(&"svedek").take_damage(500.0, main.player)
+	await wait_physics_frames(3)
+	await _finish_talk(main)
+	_done(main, &"the_captain")
+	assert_eq(main.campaign.choices.get(&"witness"), &"killed")
+	assert_eq(main.wallet.money, money, "no fare paid")
+
+
+## Plays the captain up to the witness standing at the works, waiting on Pavel's choice.
+func _captain_at_the_choice() -> Node:
 	var main: Node = await _boot()
 	await _start(main, &"the_captain")
 	await _finish_talk(main)
@@ -60,7 +82,13 @@ func test_the_captain_plays_through() -> void:
 	await _finish_talk(main)
 	await _ride(main, &"svedek")
 	await _finish_talk(main)
-	_done(main, &"the_captain")
+	assert_eq(main.missions.current_step().type, &"either", "Pavel decides what happens to him")
+	await wait_physics_frames(60)
+	main.seat.use()
+	await wait_physics_frames(5)
+	assert_null(main.seat.car, "out of the car to face him")
+	main.wallet.money = 5000
+	return main
 
 
 func test_spa_brigade_plays_through() -> void:

@@ -19,6 +19,7 @@ static func capture(main: Main) -> Dictionary:
 		current = String(main.arsenal.current),
 		clock_minutes = main.clock.minutes,
 		story = main.campaign.progress,
+		choices = main.campaign.choices,
 	}
 
 
@@ -48,6 +49,9 @@ static func validate(data: Dictionary) -> String:
 	# Saves from before the campaign have no story field: they start at the beginning.
 	if data.has("story") and not ((data.story is int or data.story is float) and data.story >= 0):
 		return "save story progress %s is not a whole number of missions" % data.get("story")
+	if data.has("choices"):
+		if not data.choices is Dictionary or data.choices.values().any(func(v: Variant) -> bool: return not (v is String or v is StringName)):
+			return "save choices %s is not an object of named choices" % [data.get("choices")]
 	var current: String = str(data.get("current", ""))
 	if current != "fists" and not data.weapons.has(current):
 		return "save current weapon '%s' is not owned" % current
@@ -70,6 +74,9 @@ static func apply(data: Dictionary, main: Main) -> void:
 			state.reserve = maxi(int(w.reserve), 0)
 	main.arsenal.select(StringName(data.current))
 	main.clock.minutes = float(data.clock_minutes)
+	main.campaign.choices = {}
+	for key: String in data.get("choices", {}):
+		main.campaign.choices[StringName(key)] = StringName(data.choices[key])
 	main.campaign.set_progress(int(data.get("story", 0)))
 
 

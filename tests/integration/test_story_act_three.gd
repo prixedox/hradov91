@@ -139,8 +139,12 @@ func test_the_witness_plays_through() -> void:
 
 func test_the_buffet_ends_the_story() -> void:
 	var main: Node = await _boot()
+	main.campaign.choices = {&"cleaner": &"left", &"witness": &"spared"}
 	await _start(main, &"the_buffet")
-	await _finish_talk(main)
+	var said := await _skip_lines(main)
+	assert_true(said.any(func(t: String) -> bool: return t.contains("svědčila")), "the cleaner left in the fire is remembered")
+	assert_true(said.any(func(t: String) -> bool: return t.contains("Vídně")), "so is the witness let go")
+	assert_false(said.any(func(t: String) -> bool: return t.contains("Vánoce") or t.contains("ocelárnou")), "and not the choices not made")
 	main.player.global_position = main.missions.current_step().at + Vector3.UP * 0.2
 	await wait_physics_frames(3)
 	await _finish_talk(main)
@@ -148,3 +152,18 @@ func test_the_buffet_ends_the_story() -> void:
 	assert_false(main.missions.is_running())
 	assert_true(main.campaign.is_finished(), "the whole story is told")
 	assert_string_contains(main.get_node("UI/Cutscene").announcement() if main.has_node("UI/Cutscene") else main.find_child("Cutscene", true, false).announcement(), "KONEC")
+
+
+## Skips the running talk line by line; returns the text of every line said.
+func _skip_lines(main: Node) -> Array[String]:
+	var cut: Cutscene = main.find_child("Cutscene", true, false)
+	var said: Array[String] = []
+	while main.missions.current_step().get("type") == &"talk":
+		var line := cut.current_line()
+		if not line.is_empty() and (said.is_empty() or said[-1] != line[1]):
+			said.append(line[1])
+		Input.action_press("use")
+		await wait_physics_frames(1)
+		Input.action_release("use")
+		await wait_physics_frames(1)
+	return said

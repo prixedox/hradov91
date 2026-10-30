@@ -33,13 +33,16 @@ func test_round_trip() -> void:
 	main.arsenal.give(&"pistol", 20)
 	main.arsenal.select(&"pistol")
 	main.clock.minutes = 600.0
+	main.campaign.choices = {&"cleaner": &"saved"}
 	var data := SaveGame.capture(main)
 	assert_eq(SaveGame.validate(data), "")
 	assert_eq(SaveGame.write(PATH, data), OK)
 	main.wallet.money = 1
 	main.arsenal.strip_to_fists()
+	main.campaign.choices = {}
 	SaveGame.apply(SaveGame.read(PATH), main)
 	assert_eq(main.wallet.money, 777)
+	assert_eq(main.campaign.choices, {&"cleaner": &"saved"}, "story choices come back as names")
 	assert_eq(main.player.health.armour, 30.0)
 	assert_eq(main.arsenal.current, &"pistol")
 	assert_eq(main.arsenal.states[&"pistol"].ammo_in_mag, 12)
@@ -70,6 +73,7 @@ func test_validate_catches_bad_fields() -> void:
 	for broken: Dictionary in [
 		{money = "lots"}, {health = 500}, {armour = -1}, {clock_minutes = 3000},
 		{weapons = {bazooka = {mag = 1, reserve = 1}}}, {current = "bazooka"}, {story = -1}, {story = "half"},
+		{choices = []}, {choices = {cleaner = 3}},
 	]:
 		var data := good.duplicate(true)
 		data.merge(broken, true)

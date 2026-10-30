@@ -33,7 +33,7 @@ func test_steps_advance_and_complete() -> void:
 	assert_eq(_runner.step_index, 1)
 	assert_null(_runner.marker_position(), "a wait has nowhere to go")
 	await wait_seconds(0.7)
-	assert_signal_emitted_with_parameters(_runner, "completed", [&"test"])
+	assert_signal_emitted_with_parameters(_runner, "completed", [&"test", {}])
 	assert_false(_runner.is_running())
 
 
@@ -110,3 +110,37 @@ func test_e_after_a_failure_retries_from_the_start() -> void:
 	await wait_physics_frames(5)
 	assert_true(_runner.is_running(), "back on the beacon, the mission starts again")
 	assert_false(campaign.retry_pending())
+
+
+func test_choices_steer_steps_and_reach_the_campaign() -> void:
+	var m := {id = &"c", title = "C", start = Vector3(75, 0, 100), steps = [
+		{type = &"wait", seconds = 0.2, limit = 0.1, lapse = [&"door", &"shut"]},
+		{type = &"go_to", at = Vector3(200, 0, 200), when = [&"door", &"open"]},
+		{type = &"wait", seconds = 0.1, record = [&"seen", &"yes"]},
+	]}
+	var campaign := Campaign.new()
+	add_child_autofree(campaign)
+	campaign.setup(_runner, _player, _world, [m] as Array[Dictionary])
+	campaign.choices = {&"old": &"kept"}
+	watch_signals(_runner)
+	_player.global_position = Vector3(75, 0.2, 100)
+	await wait_seconds(0.6)
+	assert_signal_not_emitted(_runner, "failed", "a lapse moves on instead of failing")
+	assert_eq(campaign.progress, 1, "the go_to for a choice not made was skipped")
+	assert_eq(campaign.choices, {&"old": &"kept", &"door": &"shut", &"seen": &"yes"})
+
+
+func test_choices_of_a_failed_mission_are_forgotten() -> void:
+	var m := {id = &"f", title = "F", start = Vector3.ZERO, steps = [
+		{type = &"wait", seconds = 0.05, record = [&"k", &"v"]},
+		{type = &"wait", seconds = 5.0},
+	]}
+	watch_signals(_runner)
+	_runner.start(m)
+	await wait_seconds(0.2)
+	_runner.fail("test")
+	assert_signal_not_emitted(_runner, "completed")
+	_runner.start(_walk_mission())
+	_player.global_position = Vector3(80, 0.2, 100)
+	await wait_seconds(0.8)
+	assert_signal_emitted_with_parameters(_runner, "completed", [&"test", {}])

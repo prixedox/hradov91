@@ -141,6 +141,14 @@ func try_leave(id: StringName) -> bool:
 	return true
 
 
+## Whether story person `id` was spawned and has since died.
+func is_killed(id: StringName) -> bool:
+	if not _people.has(id):
+		return false
+	var p: Pedestrian = _people[id]
+	return not is_instance_valid(p) or p.is_dead()
+
+
 ## Whether the player, on foot, stands where E would talk to `id`.
 func in_meet_reach(id: StringName) -> bool:
 	var p: Pedestrian = _people.get(id)

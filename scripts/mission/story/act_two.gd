@@ -35,20 +35,31 @@ static func stocktaking(layout: EstateLayout) -> Dictionary:
 				[&"pavel", "Do háje. Někdo tam je."],
 			]},
 			{type = &"protect", id = &"uklizecka"},
-			{type = &"meet", id = &"uklizecka", limit = 25.0, text = "Vytáhni uklízečku od ohně (E)!"},
-			{type = &"talk", shot = {from = herna + Vector3(-3.0, 1.7, 5.0), at = herna + Vector3(1.0, 1.4, 0.8)}, lines = [
+			{type = &"meet", id = &"uklizecka", limit = 25.0, record = [&"cleaner", &"saved"], lapse = [&"cleaner", &"left"], text = "Vytáhni uklízečku od ohně (E), nebo ji tam nech."},
+			{type = &"talk", when = [&"cleaner", &"saved"], shot = {from = herna + Vector3(-3.0, 1.7, 5.0), at = herna + Vector3(1.0, 1.4, 0.8)}, lines = [
 				[&"uklizecka", "Pane... děkuju. Já tam jenom myla podlahy."],
 				[&"pavel", "Běžte domů, paní. A nikomu nic."],
+			]},
+			{type = &"talk", when = [&"cleaner", &"left"], shot = {from = herna + Vector3(-3.0, 1.7, 5.0), at = herna + Vector3(1.0, 1.4, 0.8)}, lines = [
+				[&"uklizecka", "Pomoc! Moje ruce...!"],
+				[&"pavel", "Zmizni, Konvičko. Hasiči ji vytáhnou. Musej."],
 			]},
 			{type = &"wanted", crime = Wanted.Crime.GUNFIRE},
 			{type = &"lose_wanted", text = "Hoří! Zmiz, než přijedou fízlové a hasiči."},
 			{type = &"meet", id = &"brko", text = "Vrať se za Brkem ke garážím (E)."},
-			{type = &"talk", shot = {from = yard + Vector3(2.4, 1.7, 3.4), at = yard + Vector3(0, 1.4, 0)}, lines = [
+			{type = &"talk", when = [&"cleaner", &"saved"], shot = {from = yard + Vector3(2.4, 1.7, 3.4), at = yard + Vector3(0, 1.4, 0)}, lines = [
 				[&"brko", "Slyšel jsem, že jsi tam někoho tahal z ohně."],
 				[&"pavel", "Uklízečku. Neměl tam nikdo bejt."],
 				[&"brko", "Starej to vědět nemusí. Ale Doktor teď ví, kdo jsi."],
 				[&"jana", "Litoval jste toho?"],
 				[&"pavel", "Tý herny ne. Toho, jak málo chybělo."],
+			]},
+			{type = &"talk", when = [&"cleaner", &"left"], shot = {from = yard + Vector3(2.4, 1.7, 3.4), at = yard + Vector3(0, 1.4, 0)}, lines = [
+				[&"brko", "Hasiči tam našli uklízečku. Žije. Ruce má na maděru."],
+				[&"pavel", "Neměl tam nikdo bejt."],
+				[&"brko", "Neměl. Starej to vědět nemusí. Ale Doktor teď ví, kdo jsi."],
+				[&"jana", "Litoval jste toho?"],
+				[&"pavel", "Každej den. Ne tý herny."],
 			]},
 			{type = &"pay", amount = 3000},
 		],
@@ -216,13 +227,23 @@ static func the_captain(layout: EstateLayout) -> Dictionary:
 			{type = &"leave", id = &"svedek", text = "Zastav, ať vystoupí."},
 			{type = &"talk", shot = {from = near(layout, &"steelworks_gate", Vector3(-3.0, 1.7, 4.0)), at = near(layout, &"steelworks_gate", Vector3(0, 1.4, 0))}, lines = [
 				[&"svedek", "Vy mě zabijete, že jo."],
+			]},
+			{type = &"either", key = &"witness", options = [
+				[&"spared", {type = &"meet", id = &"svedek"}],
+				[&"killed", {type = &"kill", id = &"svedek"}],
+			], text = "Dej mu peníze a pusť ho (E). Nebo udělej, co chce Mareš."},
+			{type = &"talk", when = [&"witness", &"spared"], shot = {from = near(layout, &"steelworks_gate", Vector3(-3.0, 1.7, 4.0)), at = near(layout, &"steelworks_gate", Vector3(0, 1.4, 0))}, lines = [
 				[&"pavel", "Ne. Tady máte dva tisíce. Vlak na Vídeň jede v šest ráno."],
 				[&"pavel", "Ať vás tady už nikdo nikdy nevidí. Hlavně ne Mareš."],
 				[&"svedek", "Bůh vám to oplatí, pane."],
 				[&"jana", "A Mareš?"],
 				[&"pavel", "Mareš stál za plotem s cigaretou. Viděl všechno. A neřekl ani slovo. Ten si to schovával na horší časy."],
 			]},
-			{type = &"pay", amount = -2000},
+			{type = &"pay", amount = -2000, when = [&"witness", &"spared"]},
+			{type = &"talk", when = [&"witness", &"killed"], lines = [
+				[&"jana", "A Mareš?"],
+				[&"pavel", "Mareš stál za plotem s cigaretou. Řekl jen: dobrá práce, Konvičko. Od tý noci mě měl v hrsti."],
+			]},
 		],
 	}
 

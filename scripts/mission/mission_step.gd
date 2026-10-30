@@ -10,7 +10,8 @@ extends RefCounted
 ## - drive_to {at, radius, kind?}: arrive there driving (a car of `kind`).
 ## - lose_wanted {}: no stars.
 ## - wait {seconds}: time passes.
-## - talk {lines: [[speaker id, text], ...], shot?: {from, at}}: a cutscene plays out.
+## - talk {lines: [[speaker id, text], ...], shot?: {from, at}}: a cutscene plays out. A line
+##   may end with a [key, value] condition and is then said only when that choice was made.
 ## - spawn {id, who: cast id, at, facing?, tag?, armed?, weapon?}: a story character appears,
 ##   with a gun when `armed`: `weapon` (&"pistol", &"shotgun" or &"vosa"), a pistol by
 ##   default (instant).
@@ -36,15 +37,23 @@ extends RefCounted
 ## - watch {tag}: from now on the mission fails if anyone tagged `tag` sees the player (instant).
 ## - set_piece {kind, at, facing?}: one-off scenery from SetPieces stands there until the
 ##   mission ends (instant); kinds are in SET_PIECES.
+## - kill {id}: `id` is dead.
+## - either {key, options: [[value, step], ...]}: done when any option's step is done, and
+##   the choice `key` is set to that option's value. Option steps are only checked, never
+##   started, so they are waiting steps such as meet, kill or go_to.
 ##
-## Any waiting step may carry `limit` (seconds): run out of time and the mission fails.
+## Any waiting step may carry `limit` (seconds): run out of time and the mission fails,
+## unless the step also has `lapse` ([key, value]): then the choice is set and play goes on.
+## Any step may carry `record` ([key, value]), setting the choice when it is done, and
+## `when` ([key, value]), playing only when the choice already has that value. Choices are
+## kept by the campaign once the mission is won.
 
 const TYPES: Array[StringName] = [
 	&"go_to", &"enter_car", &"drive_to", &"lose_wanted", &"wait", &"talk",
 	&"spawn", &"spawn_car", &"defeat", &"board", &"leave", &"meet",
 	&"give", &"pay", &"wanted", &"exit_car", &"time", &"protect",
 	&"drive", &"flee", &"follow", &"stop_car", &"ignite", &"interact", &"patrol", &"watch",
-	&"set_piece",
+	&"set_piece", &"kill", &"either",
 ]
 const SET_PIECES: Array[StringName] = [&"sludge_tank"]
 ## Steps that happen at once and never wait for the player.
@@ -76,6 +85,22 @@ static func validate(step: Dictionary) -> String:
 		return "mission step patrol needs two or more 'points'"
 	if type == &"set_piece" and not (step.get("kind", &"") in SET_PIECES and step.get("at") is Vector3):
 		return "mission step set_piece needs a 'kind' from %s and 'at' as a Vector3" % [SET_PIECES]
+	for field in ["when", "record", "lapse"]:
+		if step.has(field) and not (step[field] is Array and step[field].size() == 2):
+			return "mission step %s: '%s' is not [key, value]" % [type, field]
+	if step.has("lapse") and not step.has("limit"):
+		return "mission step %s has a 'lapse' but no 'limit' to run out" % type
+	if type == &"either":
+		if not step.has("key") or not step.get("options") is Array or step.options.size() < 2:
+			return "mission step either needs a 'key' and two or more 'options'"
+		for option in step.options:
+			if not (option is Array and option.size() == 2 and option[1] is Dictionary):
+				return "mission step either option %s is not [value, step]" % [option]
+			var inner := validate(option[1])
+			if inner != "":
+				return "mission step either option '%s': %s" % [option[0], inner]
+			if option[1].type in INSTANT or option[1].type in [&"either", &"talk"]:
+				return "mission step either option '%s' must be a waiting step, not %s" % [option[0], option[1].type]
 	if type == &"watch" and not step.has("tag"):
 		return "mission step watch needs a 'tag'"
 	if type == &"drive" and not step.get("to") is Vector3:
@@ -84,7 +109,7 @@ static func validate(step: Dictionary) -> String:
 		return "mission step %s needs 'at' as a Vector3" % type
 	if step.has("limit") and not ((step.limit is int or step.limit is float) and step.limit > 0):
 		return "mission step %s has a 'limit' that is not a positive number of seconds" % type
-	if type in [&"spawn", &"spawn_car", &"board", &"leave", &"meet", &"protect", &"drive", &"flee", &"follow", &"stop_car", &"patrol"] and not step.has("id"):
+	if type in [&"spawn", &"spawn_car", &"board", &"leave", &"meet", &"protect", &"drive", &"flee", &"follow", &"stop_car", &"patrol", &"kill"] and not step.has("id"):
 		return "mission step %s needs an 'id'" % type
 	if type == &"spawn" and not (Cast.PEOPLE.has(step.get("who", &"")) and Cast.PEOPLE[step.who].has("seed")):
 		return "mission step spawn: '%s' is not a cast member with a look" % step.get("who")
@@ -106,13 +131,19 @@ static func validate(step: Dictionary) -> String:
 		if not step.get("lines") is Array or step.lines.is_empty():
 			return "mission step talk needs 'lines' as a non-empty array"
 		for line in step.lines:
-			if not line is Array or line.size() != 2 or not line[1] is String:
-				return "mission step talk line %s is not [speaker, text]" % [line]
+			if not line is Array or not line.size() in [2, 3] or not line[1] is String:
+				return "mission step talk line %s is not [speaker, text] or [speaker, text, condition]" % [line]
+			if line.size() == 3 and not (line[2] is Array and line[2].size() == 2):
+				return "mission step talk line %s has a condition that is not [key, value]" % [line]
 	return ""
 
 
 ## Where the step's marker stands, or null when it has none.
 static func marker_at(step: Dictionary) -> Variant:
+	if step.type == &"either":
+		for option: Array in step.options:
+			if option[1].has("at"):
+				return option[1].at
 	return step.get("at")
 
 
@@ -120,7 +151,7 @@ static func marker_at(step: Dictionary) -> Variant:
 ## foot), stars: int, step_s: seconds since the step began, talking: bool, standing:
 ## Callable(tag) -> int, boarded: Callable(id) -> bool, left: Callable(id) -> bool,
 ## met: Callable(id) -> bool, arrived: Callable(id) -> bool, caught: Callable(id) -> bool,
-## lit: Callable(step) -> bool, used: Callable(at) -> bool}.
+## lit: Callable(step) -> bool, used: Callable(at) -> bool, dead: Callable(id) -> bool}.
 static func is_done(step: Dictionary, state: Dictionary) -> bool:
 	var radius: float = step.get("radius", DEFAULT_RADIUS)
 	match StringName(step.type):
@@ -156,7 +187,19 @@ static func is_done(step: Dictionary, state: Dictionary) -> bool:
 			return state.boarded.call(step.id)
 		&"leave":
 			return state.left.call(step.id)
+		&"kill":
+			return state.dead.call(step.id)
+		&"either":
+			return chosen(step, state) != null
 	return false
+
+
+## The value of the first option of either-step `step` that is done in `state`, or null.
+static func chosen(step: Dictionary, state: Dictionary) -> Variant:
+	for option: Array in step.options:
+		if is_done(option[1], state):
+			return option[0]
+	return null
 
 
 static func _kind_ok(step: Dictionary, state: Dictionary) -> bool:

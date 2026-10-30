@@ -129,6 +129,33 @@ func test_kettle_plays_through_and_its_gunmen_shoot_back() -> void:
 
 
 func test_stocktaking_plays_through() -> void:
+	var main: Node = await _herna_burning()
+	await _meet(main, &"uklizecka")
+	await _finish_talk(main)
+	main.wanted.clear()
+	await wait_physics_frames(3)
+	await _meet(main, &"brko")
+	await _finish_talk(main)
+	assert_false(main.missions.is_running())
+	assert_eq(main.campaign.progress, 5)
+	assert_eq(main.campaign.choices.get(&"cleaner"), &"saved")
+
+
+func test_stocktaking_goes_on_if_the_cleaner_is_left() -> void:
+	var main: Node = await _herna_burning()
+	await wait_seconds(26.0)
+	assert_true(main.missions.is_running(), "leaving her is a choice, not a failure")
+	await _finish_talk(main)
+	main.wanted.clear()
+	await wait_physics_frames(3)
+	await _meet(main, &"brko")
+	await _finish_talk(main)
+	assert_eq(main.campaign.progress, 5)
+	assert_eq(main.campaign.choices.get(&"cleaner"), &"left")
+
+
+## Plays Inventura up to the cleaner calling out of the fire.
+func _herna_burning() -> Node:
 	var main: Node = await _boot()
 	main.campaign.set_progress(4)
 	var m: Dictionary = main.campaign.next_mission()
@@ -150,14 +177,7 @@ func test_stocktaking_plays_through() -> void:
 	await _finish_talk(main)
 	assert_eq(main.missions.current_step().type, &"meet", "the cleaner must be got out")
 	assert_gt(main.hud.countdown_text().length(), 0, "against the clock")
-	await _meet(main, &"uklizecka")
-	await _finish_talk(main)
-	main.wanted.clear()
-	await wait_physics_frames(3)
-	await _meet(main, &"brko")
-	await _finish_talk(main)
-	assert_false(main.missions.is_running())
-	assert_eq(main.campaign.progress, 5)
+	return main
 
 
 func test_coupon_book_plays_through() -> void:

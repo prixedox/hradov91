@@ -152,6 +152,12 @@ A black car starts outside, and the screen fades without showing who is in it.
 - Grounded, not glamorous. Violence costs something. Pavel can refuse to kill in two places:
   the cleaner in mission 6 and the witness in mission 8. Those choices are remembered and
   change one line each in the epilogue.
+  - *Built:* in Inventura, leaving the cleaner is letting the 25 s run out: she survives
+    burned, and Brko's lines change.
+  - In Pan kapitán, Pavel either gives the witness money (E) or kills him. Mareš covers up
+    a killing, so no police come.
+  - The choices are saved as `choices` in the save game. The epilogue says one line for
+    each.
 - Dialogue is in Czech, with short sentences and period slang ("koruny", "marky",
   "veksl", "fízl", "bazar", "kupónovka"). The UI carries an English subtitle option later.
 - Humour comes from the characters (Brko, Lenka, Pavel's mother), never at victims'
