@@ -198,3 +198,5 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
     the story or offers a story retry.
 
   Suites: unit 293/293, integration 290/290.
+- 2026-10-30: The taxi rank is on the radar, and the roadmap records M9 as built except the
+  clothes shop. Suites: unit 293/293, integration 290/290.

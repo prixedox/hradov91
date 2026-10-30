@@ -43,6 +43,11 @@ slice for 30 minutes and calls it a fun toy.
   hand grenade. A data-driven weapon table so the roster scales to 30+.
 - **M9 Economy and shops:** money from street jobs, a gun dealer in a garage, corner shop food
   (health), clothes shop, a mechanic (respray loses the stars, as in the genre).
+  - **Status:** built on branch `campaign`, except the clothes shop:
+    - taxi fares from the station rank;
+    - the gun dealer by the Družba garages;
+    - the Večerka snack window;
+    - Bureš's paint shop.
 
 ## Phase 3 — Toward full scale
 

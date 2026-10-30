@@ -20,6 +20,8 @@ func test_a_fare_from_the_rank_pays_and_the_next_one_comes() -> void:
 	var progress: int = main.campaign.progress
 	await _at_the_rank(main)
 	assert_true(main.missions.is_running(), "a fare starts at the rank")
+	var rank := OldTown.STATION_PARKING.get_center()
+	assert_has(main.minimap.shops, Vector3(rank.x, 0, rank.y), "the rank is on the radar")
 	assert_eq(main.missions.mission.id, TaxiFares.ID)
 	var money: int = main.wallet.money
 	await _ride(main, &"fare")

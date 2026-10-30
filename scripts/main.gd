@@ -203,6 +203,8 @@ func _ready() -> void:
 		taxi_fares = TaxiFares.new()
 		taxi_fares.setup(self, OldTown.STATION_PARKING)
 		add_child(taxi_fares)
+		var rank := OldTown.STATION_PARKING.get_center()
+		minimap.shops.append(Vector3(rank.x, 0, rank.y))
 	if layout.places.has(&"chop_shop"):
 		var shop: Dictionary = layout.places[&"chop_shop"]
 		respray = Respray.build(self, shop.pos + Vector3(0, GroundBuilder.AREA_TOP, 0), shop.facing)
