@@ -40,7 +40,7 @@ home.
 In a car: E get in / out (from either door) · W throttle · S brake, then reverse · A/D steer ·
 Space handbrake
 
-Any time: Esc pause (with mouse sensitivity and volume sliders) · F12 screenshot (saved to `user://`, i.e. `~/.local/share/godot/app_userdata/Hradov 91/`)
+Any time: Esc pause (with mouse sensitivity, volume and music sliders) · F12 screenshot (saved to `user://`, i.e. `~/.local/share/godot/app_userdata/Hradov 91/`)
 
 ## The city
 
