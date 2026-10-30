@@ -49,3 +49,18 @@ func test_volume_defaults_clamps_and_round_trips() -> void:
 	var cfg := ConfigFile.new()
 	assert_eq(cfg.load(PATH), OK)
 	assert_true(cfg.has_section_key("audio", "master_volume"), "kept in settings.cfg under [audio]")
+
+
+func test_music_volume_defaults_clamps_and_round_trips() -> void:
+	var s := Settings.new()
+	assert_eq(s.music_volume, 0.7)
+	s.music_volume = 2.0
+	assert_eq(s.music_volume, 1.0)
+	s.music_volume = 0.4
+	assert_eq(s.save(PATH), OK)
+	var t := Settings.new()
+	assert_eq(t.load(PATH), OK)
+	assert_almost_eq(t.music_volume, 0.4, 0.0001)
+	var cfg := ConfigFile.new()
+	assert_eq(cfg.load(PATH), OK)
+	assert_true(cfg.has_section_key("audio", "music_volume"), "kept in settings.cfg under [audio]")

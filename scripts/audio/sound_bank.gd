@@ -7,6 +7,8 @@ const VARIANTS := {&"step_asphalt": 4, &"step_pavement": 4, &"step_grass": 4, &"
 const SEED := 1991
 
 static var _streams: Dictionary = {}
+## Kept apart from _streams so warm_music can run on its own worker beside warm.
+static var _music: Dictionary = {}
 
 
 ## Builds every sound now, so nothing is synthesised mid-game. Safe on a worker thread
@@ -26,3 +28,15 @@ static func stream(name: StringName, variant := 0) -> AudioStreamWAV:
 	if not _streams.has(key):
 		_streams[key] = Synth.to_stream(SoundGen.make(name, SEED + variant), name in SoundGen.LOOPS)
 	return _streams[key]
+
+
+## Builds every music cue now; safe on a worker thread beside warm.
+static func warm_music() -> void:
+	for name in MusicGen.NAMES:
+		music(name)
+
+
+static func music(name: StringName) -> AudioStreamWAV:
+	if not _music.has(name):
+		_music[name] = Synth.to_stream(MusicGen.make(name), true)
+	return _music[name]

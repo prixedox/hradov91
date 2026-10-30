@@ -61,3 +61,28 @@ func test_chapters_reached_can_be_replayed() -> void:
 	assert_true(t.main.player._input_enabled)
 	var start: Vector3 = t.main.campaign.next_mission().start
 	assert_lt(t.main.player.global_position.distance_to(start), 6.0, "a few steps from the chapter's beacon")
+
+
+func test_theme_on_the_title_tension_in_a_mission_silence_between() -> void:
+	var t := await _boot()
+	var music: Music = t.main.music
+	assert_eq(music.current(), &"theme", "the title plays its theme")
+	assert_eq(music.audible(), [&"theme"] as Array[StringName])
+	t.new_game()
+	await wait_frames(2)
+	assert_eq(music.current(), &"", "free roam is left to the ambience")
+	assert_eq(music.audible(), [&"theme"] as Array[StringName], "the theme fades rather than cuts")
+	await wait_seconds(Music.CROSSFADE_S + 0.3)
+	assert_eq(music.audible(), [] as Array[StringName], "faded out")
+	t.main.player.global_position = t.main.campaign.next_mission().start + Vector3.UP * 0.2
+	await wait_physics_frames(3)
+	assert_true(t.main.missions.is_running(), "the beacon starts the first mission")
+	await wait_frames(2)
+	assert_eq(music.current(), &"tension")
+	assert_true(music.is_ducked(), "the mission opens on a scene, so the music steps back")
+	# Off the beacon first, or standing on it starts the mission again.
+	t.main.player.teleport(t.main.layout.spawn)
+	t.main.missions.fail("Test.")
+	await wait_physics_frames(3)
+	assert_false(t.main.missions.is_running())
+	assert_eq(music.current(), &"", "a mission over, the cue fades")

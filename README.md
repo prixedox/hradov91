@@ -85,8 +85,12 @@ filters into 16-bit PCM, about 0.7 s on a laptop) and cached. Shots, blows, impa
 crashes, doors and footsteps play from a pool of 24 positional voices and are culled by
 distance; only the six nearest running car engines sound, their pitch following a
 simulated gearbox. The ambience follows the clock and the weather: traffic hum, birds by
-day, crickets and dogs at night, rain, the tram's bell and trains on the main line. Buses
-(Master with a limiter, SFX, Ambience, UI) are set up in code; the volume lives in
+day, crickets and dogs at night, rain, the tram's bell and trains on the main line. The
+music is synthesised the same way from note lists (`scripts/audio/music_gen.gd`, about
+1.5 s on its own worker): a slow D minor theme of pad, bass and plucked string behind the
+title, and a low pulsing cue under a running story mission, cross-faded and ducked under
+cutscenes; free roam leaves the city to its ambience. Buses (Master with a limiter, SFX,
+Ambience, UI, Music) are set up in code; the volume and the music volume live in
 `user://settings.cfg`.
 
 ## Day, night and saving

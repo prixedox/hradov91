@@ -1,7 +1,7 @@
 class_name PauseMenu
 extends Control
 ## Esc toggles; losing window focus opens it. Pausing the tree stops the player
-## and frees the mouse. Sliders set mouse sensitivity and the master volume.
+## and frees the mouse. Sliders set mouse sensitivity, the master volume and the music.
 
 
 var _settings: Settings
@@ -9,6 +9,7 @@ var _settings_path := ""
 var _camera: FollowCamera
 var _slider := HSlider.new()
 var _volume := HSlider.new()
+var _music := HSlider.new()
 
 
 func _init() -> void:
@@ -18,11 +19,13 @@ func _init() -> void:
 	_slider.step = 0.05
 	_slider.custom_minimum_size = Vector2(300, 24)
 	_slider.value_changed.connect(_on_sensitivity)
-	_volume.min_value = 0.0
-	_volume.max_value = 1.0
-	_volume.step = 0.05
-	_volume.custom_minimum_size = Vector2(300, 24)
+	for s: HSlider in [_volume, _music]:
+		s.min_value = 0.0
+		s.max_value = 1.0
+		s.step = 0.05
+		s.custom_minimum_size = Vector2(300, 24)
 	_volume.value_changed.connect(_on_volume)
+	_music.value_changed.connect(_on_music)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	visible = false
@@ -50,6 +53,10 @@ func _ready() -> void:
 	volume_label.text = "Hlasitost"
 	box.add_child(volume_label)
 	box.add_child(_volume)
+	var music_label := Label.new()
+	music_label.text = "Hudba"
+	box.add_child(music_label)
+	box.add_child(_music)
 	for entry: Array in [["Resume", close], ["Quit", func() -> void: get_tree().quit()]]:
 		var b := Button.new()
 		b.text = entry[0]
@@ -64,6 +71,7 @@ func setup(settings: Settings, settings_path: String, camera: FollowCamera) -> v
 	_camera = camera
 	_slider.value = settings.mouse_sensitivity
 	_volume.value = settings.master_volume
+	_music.value = settings.music_volume
 
 
 func sensitivity_slider() -> HSlider:
@@ -74,10 +82,20 @@ func volume_slider() -> HSlider:
 	return _volume
 
 
+func music_slider() -> HSlider:
+	return _music
+
+
 func _on_volume(value: float) -> void:
 	if _settings:
 		_settings.master_volume = value
 		AudioBuses.set_master_volume(_settings.master_volume)
+
+
+func _on_music(value: float) -> void:
+	if _settings:
+		_settings.music_volume = value
+		AudioBuses.set_music_volume(_settings.music_volume)
 
 
 func _on_sensitivity(value: float) -> void:
