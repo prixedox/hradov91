@@ -90,3 +90,23 @@ func test_running_out_of_time_fails_and_the_clock_shows() -> void:
 	await wait_seconds(1.2)
 	assert_signal_emitted_with_parameters(_runner, "failed", [&"t", "Nestihl jsi to včas."])
 	assert_signal_emitted_with_parameters(_runner, "countdown_changed", [-1])
+
+
+func test_e_after_a_failure_retries_from_the_start() -> void:
+	var campaign := Campaign.new()
+	add_child_autofree(campaign)
+	var m := _walk_mission()
+	m.start = Vector3(75, 0, 100)
+	campaign.setup(_runner, _player, _world, [m] as Array[Dictionary])
+	_player.global_position = Vector3(75, 0.2, 100)
+	await wait_physics_frames(2)
+	_runner.fail("test")
+	_player.global_position = Vector3(150, 0.2, 150)
+	await wait_physics_frames(2)
+	assert_true(campaign.retry_pending())
+	Input.action_press("use")
+	await wait_physics_frames(1)
+	Input.action_release("use")
+	await wait_physics_frames(5)
+	assert_true(_runner.is_running(), "back on the beacon, the mission starts again")
+	assert_false(campaign.retry_pending())

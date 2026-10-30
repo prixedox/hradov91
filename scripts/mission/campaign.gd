@@ -6,12 +6,17 @@ extends Node
 
 ## Something to tell the player in big letters ("MISE SPLNĚNA" and so on).
 signal announced(text: String)
+## E will restart the failed mission for `seconds`.
+signal retry_offered(seconds: float)
 ## A story mission was won and `progress` has moved on.
 signal advanced(progress: int)
 
 const START_RADIUS := 2.5
 ## Shown when the last chapter is won; the city stays open to roam.
 const THE_END := "KONEC\nHradov '91 — Kupóny"
+## After a failure E puts the player back on the start beacon for this long, so a retry
+## does not mean driving across the city again.
+const RETRY_S := 12.0
 
 var progress := 0
 var missions: Array[Dictionary] = []
@@ -20,6 +25,7 @@ var _runner: MissionRunner
 var _player: Player
 var _world: Node3D
 var _start_marker: MissionMarker
+var _retry_s := 0.0
 
 
 ## `story` lists missions in play order; each has `id`, `title`, `start` (Vector3) and `steps`.
@@ -47,7 +53,20 @@ func set_progress(done: int) -> void:
 	_show_start()
 
 
-func _physics_process(_delta: float) -> void:
+## Whether E means "try the failed mission again" right now.
+func retry_pending() -> bool:
+	return _retry_s > 0.0 and not _runner.is_running() and not _player.health.is_dead() and not _player.is_driving()
+
+
+func _physics_process(delta: float) -> void:
+	if retry_pending() and Input.is_action_just_pressed("use"):
+		_retry_s = 0.0
+		# Standing on the beacon starts the mission on the next tick, as walking in would.
+		_player.teleport(next_mission().start + Vector3.UP * 0.1)
+		return
+	# The window waits out the trip home after a death, so it is as long either way.
+	if not _player.health.is_dead():
+		_retry_s = maxf(_retry_s - delta, 0.0)
 	if _runner.is_running() or is_finished() or _player.is_driving():
 		return
 	var start: Vector3 = next_mission().start
@@ -68,6 +87,8 @@ func _on_completed(_id: StringName) -> void:
 func _on_failed(_id: StringName, why: String) -> void:
 	announced.emit("MISE NEÚSPĚŠNÁ\n" + why)
 	_show_start()
+	_retry_s = RETRY_S
+	retry_offered.emit(RETRY_S)
 
 
 func _show_start() -> void:

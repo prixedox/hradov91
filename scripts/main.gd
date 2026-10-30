@@ -148,7 +148,6 @@ func _ready() -> void:
 	ctx.clock = clock
 	ctx.lanes = lane_graph
 	missions.setup(ctx)
-	seat.e_claimed = missions.claims_use
 	police.busted.connect(func() -> void: missions.fail("Zatčen."))
 	missions.objective_changed.connect(hud.set_objective)
 	missions.countdown_changed.connect(hud.set_countdown)
@@ -157,6 +156,8 @@ func _ready() -> void:
 	campaign.setup(missions, player, world, Story.missions(layout))
 	campaign.announced.connect(cutscene.announce)
 	campaign.advanced.connect(func(_progress: int) -> void: autosave())
+	campaign.retry_offered.connect(func(seconds: float) -> void: hud.flash_message("[E] Zkusit misi znovu", seconds))
+	seat.e_claimed = func() -> bool: return missions.claims_use() or campaign.retry_pending()
 	minimap.mission_target = func() -> Variant: return missions.marker_position() if missions.is_running() else campaign.start_position()
 	save_point = SavePoint.build(self, layout.spawn)
 	add_child(save_point)
