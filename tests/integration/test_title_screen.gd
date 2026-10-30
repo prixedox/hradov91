@@ -31,6 +31,8 @@ func test_title_holds_the_game_until_the_player_chooses() -> void:
 	assert_true(t.main.hud.visible)
 	assert_eq(get_viewport().get_camera_3d(), t.main.camera.camera)
 	assert_eq(t.main.campaign.progress, 0, "a new story")
+	var home := Vector2(t.main.player.global_position.x, t.main.player.global_position.z)
+	assert_true(t.main.streamer.is_loaded(WorldCells.cell_of(home)), "home is built the moment play starts")
 
 
 func test_continue_loads_the_save_and_without_one_does_nothing() -> void:

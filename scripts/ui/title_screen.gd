@@ -4,9 +4,11 @@ extends Node
 ## while the title and the menu sit over it. Choosing a way in hands control back.
 
 const MAIN := preload("res://scenes/main.tscn")
-const ORBIT_CENTRE := Vector3(200, 0, 200)
-const ORBIT_RADIUS := 170.0
-const ORBIT_HEIGHT := 55.0
+## A long, flat ellipse over the city's length, always looking in: Družba, the squares and
+## the steelworks come round in turn and the camera never faces the edge of the world.
+const ORBIT_CENTRE := Vector3(600, 0, 200)
+const ORBIT_RADII := Vector2(430, 120)
+const ORBIT_HEIGHT := 80.0
 ## Radians per second: one lap takes a few minutes, slow enough to read as a film shot.
 const ORBIT_SPEED := 0.03
 const GOLDEN_HOUR := 19.0 * 60.0 + 25.0
@@ -26,6 +28,8 @@ func _ready() -> void:
 	_camera.fov = 60.0
 	add_child(_camera)
 	_camera.make_current()
+	# The city builds around the aerial shot, not the player waiting at home.
+	main.streamer.follow(_camera)
 	_freeze(true)
 	_build_menu()
 
@@ -49,12 +53,14 @@ func _enter() -> void:
 	set_process(false)
 	_freeze(false)
 	main.camera.camera.make_current()
+	main.streamer.follow(main.camera)
+	main.streamer.load_now(Vector2(main.player.global_position.x, main.player.global_position.z))
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
 func _process(delta: float) -> void:
 	_angle += ORBIT_SPEED * delta
-	_camera.global_position = ORBIT_CENTRE + Vector3(cos(_angle) * ORBIT_RADIUS, ORBIT_HEIGHT, sin(_angle) * ORBIT_RADIUS)
+	_camera.global_position = ORBIT_CENTRE + Vector3(cos(_angle) * ORBIT_RADII.x, ORBIT_HEIGHT, sin(_angle) * ORBIT_RADII.y)
 	_camera.look_at(ORBIT_CENTRE + Vector3(0, 10, 0))
 
 

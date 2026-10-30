@@ -32,6 +32,11 @@ func setup(layout: EstateLayout, cells_parent: Node3D, target: Node3D) -> void:
 	_target = target
 
 
+## Streams around `target` from now on, e.g. a title screen's flying camera.
+func follow(target: Node3D) -> void:
+	_target = target
+
+
 func _physics_process(_delta: float) -> void:
 	if _target == null:
 		return
