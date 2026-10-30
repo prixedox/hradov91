@@ -28,6 +28,8 @@ func test_the_mats_lie_on_open_ground() -> void:
 	for mat: Vector3 in [GunDealer.AMMO_MAT, GunDealer.VEST_MAT]:
 		var at: Vector3 = main.gun_dealer.to_global(mat)
 		assert_true(main.layout.is_point_free(Vector2(at.x, at.z), 0.8), "mat at %s is clear of buildings and roads" % at)
+	assert_has(main.minimap.shops, main.gun_dealer.global_position, "the radar shows where the dealer is")
+	assert_has(main.minimap.shops, main.snack_counter.global_position)
 
 
 func test_e_on_the_ammo_mat_buys_rounds_for_the_gun_in_hand() -> void:

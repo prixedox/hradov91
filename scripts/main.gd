@@ -197,6 +197,7 @@ func _ready() -> void:
 	var grocer := ActOne.building(layout, &"shop")
 	snack_counter = SnackCounter.build(self, Vector3(grocer.get_center().x - grocer.size.x * 0.3, 0.02, grocer.end.y + 1.6))
 	add_child(snack_counter)
+	minimap.shops = [gun_dealer.global_position, snack_counter.global_position]
 	if layout.places.has(&"chop_shop"):
 		var shop: Dictionary = layout.places[&"chop_shop"]
 		respray = Respray.build(self, shop.pos + Vector3(0, GroundBuilder.AREA_TOP, 0), shop.facing)
