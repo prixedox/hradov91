@@ -12,7 +12,7 @@ const NIGHT_FOG := Color("1c2230")
 const NIGHT_AMBIENT := 0.8
 ## A dark sky gives almost no ambient light, so at night a fixed blue fill takes over
 ## and walls facing away from the moon stay readable.
-const NIGHT_FILL := Color("3c4c78")
+const NIGHT_FILL := Color("5a6c9c")
 const NIGHT_SKY_SHARE := 0.35
 ## By day half the ambient comes from a neutral fill, so shade is not tinted sky blue.
 const DAY_FILL := Color("9a948a")
@@ -28,7 +28,7 @@ const SUN_WARM_BELOW_DEG := 30.0
 ## After sunset the same light plays a cold, dim moon high in the opposite sky, so the
 ## night reads blue rather than black and the sky draws a moon instead of a dark sun.
 const MOON := Color("8fa6e0")
-const MOON_ENERGY := 0.18
+const MOON_ENERGY := 0.35
 const MOON_ELEVATION_DEG := 40.0
 const SUN_AZIMUTH_DEG := 40.0
 ## Above this elevation the sun is at full strength.

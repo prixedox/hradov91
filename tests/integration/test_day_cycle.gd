@@ -32,7 +32,8 @@ func test_noon_bright_midnight_dark() -> void:
 	await _at(0)
 	assert_gt(noon_sun, 0.8)
 	assert_almost_eq(noon_ambient, 1.0, 0.01)
-	assert_lt(_sun.light_energy, 0.3, "only moonlight at midnight")
+	assert_almost_eq(_sun.light_energy, DayCycle.MOON_ENERGY, 0.01, "only moonlight at midnight")
+	assert_lt(_sun.light_energy, noon_sun * 0.5, "far dimmer than the noon sun")
 	assert_almost_eq(_env.ambient_light_energy, DayCycle.NIGHT_AMBIENT, 0.01)
 
 

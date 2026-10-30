@@ -169,3 +169,6 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
   - sun shadows fade to 30 % under full cloud.
 
   Suites: unit 293/293, integration 280/280.
+- 2026-10-30: Readable nights: the moon at 0.35 (was 0.18) and a lighter blue fill
+  (`5a6c9c`), so Pavel's black tracksuit, walls and lawns read after dark. Suites: unit
+  293/293, integration 280/280.
