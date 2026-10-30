@@ -102,9 +102,14 @@ static func _block_mesh(spec: Dictionary) -> ArrayMesh:
 	return mesh
 
 
-## A small building (shop, pub, herna, garage_row, boiler_house) from a building spec.
+## A small building (shop, pub, herna, garage_row, boiler_house) from a building spec;
+## old-town rows go to TownBuilder and industrial kinds to IndustryBuilder.
 ## A boiler_house spec also carries `chimney: Vector2` in layout coordinates.
 static func building(spec: Dictionary) -> StaticBody3D:
+	if spec.kind == &"town_row":
+		return TownBuilder.row(spec)
+	if spec.kind in IndustryBuilder.KINDS:
+		return IndustryBuilder.build(spec)
 	var rect: Rect2 = spec.rect
 	var size := Vector3(rect.size.x, spec.height, rect.size.y)
 	var body := _static_body(String(spec.kind).to_pascal_case(), rect, size)

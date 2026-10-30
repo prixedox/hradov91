@@ -181,17 +181,28 @@ func _spawn_unit() -> Dictionary:
 	var best_lane := -1
 	var best_len := INF
 	var found := 0
+	# In a city many times the size of SPAWN_PREFER_WITHIN, drawing from every lane point
+	# would nearly always land far away; draw from the near ring first.
+	var near := PackedVector2Array()
+	for info: Dictionary in _lanes.lanes:
+		for p: Vector2 in info.points:
+			var d := p.distance_to(target)
+			if d >= SPAWN_MIN_DISTANCE and d <= SPAWN_PREFER_WITHIN:
+				near.append(p)
 	for attempt in SPAWN_TRIES:
 		if found == SPAWN_CANDIDATES:
 			break
-		var lane := _rng.randi() % _lanes.lanes.size()
-		var pts: PackedVector2Array = _lanes.lanes[lane].points
-		var at := pts[_rng.randi() % pts.size()]
+		var at: Vector2
+		if not near.is_empty() and attempt < SPAWN_TRIES / 2:
+			at = near[_rng.randi() % near.size()]
+		else:
+			var pts: PackedVector2Array = _lanes.lanes[_rng.randi() % _lanes.lanes.size()].points
+			at = pts[_rng.randi() % pts.size()]
 		if at.distance_to(target) < SPAWN_MIN_DISTANCE or not _free(at):
 			continue
 		found += 1
 		var start := LaneRoute.best_start(_lanes, at, target, 4.0)
-		var length := LaneRoute.route_length(_lanes, LaneRoute.find(_lanes, start, target), at)
+		var length := LaneRoute.length_to(_lanes, LaneRoute.find(_lanes, start, target), at, target)
 		if at.distance_to(target) > SPAWN_PREFER_WITHIN:
 			length += 10000.0
 		if length < best_len:

@@ -11,13 +11,16 @@ const PARKED_MIN_GAP := 5.0
 const PICKUP_KINDS: Array[StringName] = [&"bat", &"pistol", &"shotgun", &"vosa", &"ammo", &"armour"]
 ## Flat marks lying on the ground: they never collide, so they may lie on roads.
 const DECAL_KINDS: Array[StringName] = [&"litter", &"puddle", &"oil", &"crack", &"patch", &"dirt"]
+## What a road or a paved area is surfaced with; roads without `surface` are asphalt.
+const SURFACES: Array[StringName] = [&"asphalt", &"cobble", &"concrete", &"gravel"]
 
 var size := Vector2(400, 400)
 ## {rect: Rect2, floors: int, entrances: int, seed: int}
 var blocks: Array[Dictionary] = []
 ## {kind: StringName, rect: Rect2, height: float, seed: int}
 var buildings: Array[Dictionary] = []
-## {from: Vector2, to: Vector2, width: float}, axis-aligned.
+## {from: Vector2, to: Vector2, width: float, surface: StringName (optional, one of
+## SURFACES)}, axis-aligned.
 var roads: Array[Dictionary] = []
 ## Same shape as roads; flush footpaths.
 var paths: Array[Dictionary] = []
@@ -33,6 +36,13 @@ var pickups: Array[Dictionary] = []
 var decals: Array[Dictionary] = []
 ## {from: Vector2, to: Vector2}
 var tram_track: Dictionary = {}
+## Railway track on a ballast bed: {from: Vector2, to: Vector2}, axis-aligned.
+var rails: Array[Dictionary] = []
+## Flush paved ground people walk on (squares, yards): {rect: Rect2, surface: StringName}.
+var areas: Array[Dictionary] = []
+## Named spots the story needs: StringName -> {pos: Vector3, facing: float}, `facing`
+## being the yaw a person standing there looks along (0 looks towards -Z).
+var places: Dictionary = {}
 var spawn := Vector3.ZERO
 var chimney := Vector2.ZERO
 
@@ -117,10 +127,39 @@ func validate() -> String:
 			return "decal %d has unknown kind '%s', expected one of %s" % [i, d.kind, DECAL_KINDS]
 		if not Rect2(Vector2.ZERO, size).has_point(d.pos):
 			return "decal %d (%s) at %s is off the estate" % [i, d.kind, d.pos]
+	for i in roads.size():
+		if not roads[i].get("surface", &"asphalt") in SURFACES:
+			return "road %d has unknown surface '%s', expected one of %s" % [i, roads[i].surface, SURFACES]
+	for i in areas.size():
+		if not areas[i].surface in SURFACES:
+			return "area %d has unknown surface '%s', expected one of %s" % [i, areas[i].surface, SURFACES]
+		if not Rect2(Vector2.ZERO, size).encloses(areas[i].rect):
+			return "area %d %s reaches off the estate" % [i, areas[i].rect]
+	for name: StringName in places:
+		var at: Vector3 = places[name].pos
+		if not is_walkable(Vector2(at.x, at.z)):
+			return "place '%s' at %s is not on walkable ground: move it out of buildings and roads" % [name, at]
 	var spawn_2d := Vector2(spawn.x, spawn.z)
 	if not is_point_free(spawn_2d, 0.5):
 		return "spawn %s is blocked by a building, road or parking lot, or is outside the estate" % spawn
 	return ""
+
+
+## True where someone can stand: on the estate, off every carriageway and railway,
+## and outside every building.
+func is_walkable(pos: Vector2) -> bool:
+	if not Rect2(Vector2.ZERO, size).grow(-EDGE_MARGIN).has_point(pos):
+		return false
+	for f: Dictionary in footprints():
+		if f.rect.grow(0.3).has_point(pos):
+			return false
+	for road: Dictionary in roads:
+		if segment_rect(road).has_point(pos):
+			return false
+	for rail: Dictionary in rails:
+		if segment_rect({from = rail.from, to = rail.to, width = GroundBuilder.RAIL_BED.x}).has_point(pos):
+			return false
+	return true
 
 
 func _on_road_or_lot(pos: Vector2) -> bool:

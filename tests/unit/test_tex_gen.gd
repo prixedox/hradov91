@@ -4,6 +4,9 @@ const KINDS := [&"panel_facade_lit", &"car_paint", &"coat", &"denim", &"police_p
 	&"panel_facade", &"panel_side", &"asphalt", &"pavement", &"concrete", &"grass",
 	&"brick", &"garage_door", &"tracksuit", &"bark", &"leaves", &"shop_sign",
 	&"grass_tuft", &"ground_decals", &"litter", &"worn_path", &"light_pool", &"posters", &"graffiti",
+	&"cobbles", &"gravel", &"rail_bed",
+	&"town_facade", &"town_facade_lit", &"town_plinth", &"roof_tiles", &"town_signs",
+	&"corrugated", &"chain_link",
 ]
 
 

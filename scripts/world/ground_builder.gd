@@ -1,6 +1,7 @@
 class_name GroundBuilder
 extends RefCounted
-## Grass, roads with raised pavements, footpaths, parking and the tram bed.
+## Grass, roads with raised pavements, footpaths, parking, paved areas, the tram bed
+## and railway track.
 
 const KERB_HEIGHT := 0.12
 const PAVEMENT_WIDTH := 2.5
@@ -8,8 +9,12 @@ const SLAB_DEPTH := 0.1
 ## Visual-only surfaces sit a hair above the grass to avoid z-fighting.
 const ROAD_TOP := 0.01
 const PATH_TOP := 0.02
+## Squares and yards lie between road and path height, so paths across them show.
+const AREA_TOP := 0.015
 const TRAM_BED := Vector2(3.0, 0.15)
 const RAIL_GAUGE := 1.435
+## Width and top of a railway's ballast bed.
+const RAIL_BED := Vector2(3.4, 0.2)
 
 
 static func build(layout: EstateLayout) -> Node3D:
@@ -20,7 +25,8 @@ static func build(layout: EstateLayout) -> Node3D:
 	var asphalt := TexCache.material(&"asphalt", 0)
 	var pavement := TexCache.material(&"pavement", 0)
 	for i in layout.roads.size():
-		_slab(ground, "Road%d" % i, EstateLayout.segment_rect(layout.roads[i]), ROAD_TOP, SLAB_DEPTH, asphalt, Vector2(0.25, 0.25), false)
+		var surface: StringName = layout.roads[i].get("surface", &"asphalt")
+		_slab(ground, "Road%d" % i, EstateLayout.segment_rect(layout.roads[i]), ROAD_TOP, SLAB_DEPTH, surface_material(surface), surface_uv(surface), false)
 		var pieces := pavement_rects(layout, i)
 		for j in pieces.size():
 			_slab(ground, "Pavement%d_%d" % [i, j], pieces[j], KERB_HEIGHT, SLAB_DEPTH, pavement, Vector2(0.5, 0.5), true)
@@ -28,9 +34,36 @@ static func build(layout: EstateLayout) -> Node3D:
 		_slab(ground, "Path%d" % i, EstateLayout.segment_rect(layout.paths[i]), PATH_TOP, SLAB_DEPTH, pavement, Vector2(0.5, 0.5), false)
 	for i in layout.parking.size():
 		_slab(ground, "Parking%d" % i, layout.parking[i], ROAD_TOP, SLAB_DEPTH, asphalt, Vector2(0.25, 0.25), false)
+	for i in layout.areas.size():
+		var area: Dictionary = layout.areas[i]
+		_slab(ground, "Area%d" % i, area.rect, AREA_TOP, SLAB_DEPTH, surface_material(area.surface), surface_uv(area.surface), false)
 	if not layout.tram_track.is_empty():
 		_tram(ground, layout.tram_track)
+	for i in layout.rails.size():
+		_railway(ground, "Railway%d" % i, layout.rails[i])
 	return ground
+
+
+static var _surfaces: Dictionary = {}
+
+
+## The shared material of a road or area `surface` (one of EstateLayout.SURFACES).
+static func surface_material(surface: StringName) -> StandardMaterial3D:
+	if not _surfaces.has(surface):
+		match surface:
+			&"cobble": _surfaces[surface] = TexCache.material(&"cobbles", 0)
+			&"concrete": _surfaces[surface] = TexCache.material(&"concrete", 5)
+			&"gravel": _surfaces[surface] = TexCache.material(&"gravel", 0)
+			_: _surfaces[surface] = TexCache.material(&"asphalt", 0)
+	return _surfaces[surface]
+
+
+## Texture repeats per metre, so setts and pebbles come out at their real size.
+static func surface_uv(surface: StringName) -> Vector2:
+	match surface:
+		&"cobble": return Vector2(0.7, 0.7)
+		&"gravel": return Vector2(0.4, 0.4)
+	return Vector2(0.25, 0.25)
 
 
 ## The pavement strips on both sides of road `i`, cut where other roads cross them.
@@ -105,3 +138,28 @@ static func _tram(parent: Node3D, track: Dictionary) -> void:
 		var rail := Rect2(rect.position.x, rect.get_center().y + side * RAIL_GAUGE / 2.0 - 0.04, rect.size.x, 0.08)
 		var c := rail.get_center()
 		MeshKit.add_box(parent, "Rail%d" % (0 if side < 0 else 1), Vector3(rail.size.x, 0.1, rail.size.y), Vector3(c.x, TRAM_BED.y, c.y), steel)
+
+
+## A railway track: a ballast bed with sleepers you can walk on, and two steel rails.
+static func _railway(parent: Node3D, name: String, rail: Dictionary) -> void:
+	var along_x: bool = absf(rail.to.x - rail.from.x) >= absf(rail.to.y - rail.from.y)
+	var rect := EstateLayout.segment_rect({from = rail.from, to = rail.to, width = RAIL_BED.x})
+	var bed := _bed_material(along_x)
+	_slab(parent, name, rect, RAIL_BED.y, RAIL_BED.y + 0.05, bed, Vector2(0.25, 1.0 / RAIL_BED.x) if along_x else Vector2(1.0 / RAIL_BED.x, 0.25), true)
+	var steel := MeshKit.flat(Color("6a625a"))
+	var centre := rect.get_center()
+	for side: float in [-1.0, 1.0]:
+		var size := Vector3(rect.size.x, 0.12, 0.07) if along_x else Vector3(0.07, 0.12, rect.size.y)
+		var at := Vector3(centre.x, RAIL_BED.y, centre.y + side * RAIL_GAUGE / 2.0) if along_x else Vector3(centre.x + side * RAIL_GAUGE / 2.0, RAIL_BED.y, centre.y)
+		MeshKit.add_box(parent, "%sRail%d" % [name, 0 if side < 0 else 1], size, at, steel)
+
+
+static var _beds: Dictionary = {}
+
+
+## Ballast with sleepers across the track: rail_bed seed 1 is seed 0 turned a quarter,
+## for track along Z.
+static func _bed_material(along_x: bool) -> StandardMaterial3D:
+	if not _beds.has(along_x):
+		_beds[along_x] = TexCache.material(&"rail_bed", 0 if along_x else 1)
+	return _beds[along_x]

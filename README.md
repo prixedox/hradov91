@@ -9,8 +9,8 @@ Every texture and mesh is generated in code: there are no image, model or sound 
 
 ```bash
 godot --path .        # play: the title screen, then Nová hra or Pokračovat
-# frame-time bench: drives across n x n copies of the estate for 60 s
-godot --path . --resolution 1600x900 -s tools/bench_streaming.gd -- --tiles=3
+# frame-time bench: drives the avenue across the city for 60 s (--tiles=n: n x n copies of Družba)
+godot --path . --resolution 1600x900 -s tools/bench_streaming.gd
 ```
 
 The world is cut into 256 m cells. Cells within 300 m of the camera are built a few items per
@@ -42,9 +42,19 @@ Space handbrake
 
 Any time: Esc pause (with a mouse sensitivity slider) · F12 screenshot (saved to `user://`, i.e. `~/.local/share/godot/app_userdata/Hradov 91/`)
 
-## Life on the estate
+## The city
 
-24 townspeople walk the pavements and footpaths and cross at zebra crossings. Six cars drive
+Hradov is 1.2 km across. Sídliště Družba, the panel estate where the player lives, is in the
+west. The avenue runs east from it through the old town: cobbled streets of plastered houses,
+the main square with its plague column, the station square with the main-line station and its
+buffet, the Eldorado gambling hall, Prosperita's office, the police headquarters and the bank.
+Beyond lies the industrial zone: the rail yard, the steelworks with its furnace, stacks and
+crane, and Bureš's car bazaar with the chop shop behind it. The tram runs from Družba along the
+old town's south edge.
+
+## Life in the city
+
+32 townspeople walk the pavements and footpaths and cross at zebra crossings. Nine cars drive
 right-hand lanes, take turns at junctions, and stop for anyone in the road. Press E beside a
 traffic car that has stopped to pull its driver out and take it.
 Pigeons peck round benches, stops and bins and scatter when anyone comes close.

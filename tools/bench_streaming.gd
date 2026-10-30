@@ -1,14 +1,16 @@
 extends SceneTree
-## Frame-time bench for world streaming: drives the camera across n x n copies of
-## Družba for 60 s and prints the average fps, the worst frame and the peak cell count.
-## Run windowed: godot --path . --resolution 1600x900 -s tools/bench_streaming.gd -- --tiles=3
+## Frame-time bench for world streaming: drives the camera along the city's avenue (or,
+## with --tiles=n, across n x n copies of Družba) for 60 s and prints the average fps,
+## the worst frame and the peak cell count.
+## Run windowed: godot --path . --resolution 1600x900 -s tools/bench_streaming.gd [-- --tiles=3]
 
 const SECONDS := 60.0
 const WARMUP := 1.0
 const SPEED := 20.0
 
 var _main: Main
-var _tiles := 1
+## 0 drives the real city.
+var _tiles := 0
 var _path: Array[Vector3] = []
 var _t := 0.0
 var _frames := 0
@@ -22,8 +24,8 @@ func _initialize() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--tiles="):
 			_tiles = int(arg.trim_prefix("--tiles="))
-	if _tiles < 1:
-		push_error("bench_streaming: --tiles must be 1 or more, got %d" % _tiles)
+	if _tiles < 0:
+		push_error("bench_streaming: --tiles must be 0 (the city) or more, got %d" % _tiles)
 		quit(1)
 		return
 	# Never touch the player's own save or settings.
@@ -31,15 +33,16 @@ func _initialize() -> void:
 	OS.set_environment("HRADOV91_SETTINGS_PATH", "user://bench_settings.cfg")
 	_main = load("res://scenes/main.tscn").instantiate()
 	var n := _tiles
-	_main.layout_factory = func() -> EstateLayout: return TiledEstate.build(n)
+	if n > 0:
+		_main.layout_factory = func() -> EstateLayout: return TiledEstate.build(n)
 	root.add_child(_main)
 	_last_usec = Time.get_ticks_usec()
 
 
 func _start() -> void:
-	# Along the middle row's service road, edge to edge and back.
+	# Along the middle row's service road (the city's avenue), edge to edge and back.
 	var z := TiledEstate.TILE * (_tiles / 2) + 200.0
-	var size := TiledEstate.TILE * _tiles
+	var size: float = _main.layout.size.x
 	_path = [Vector3(25, 0, z), Vector3(size - 25, 0, z)]
 	_main.player.set_physics_process(false)
 

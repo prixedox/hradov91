@@ -1,6 +1,6 @@
 class_name Minimap
 extends Control
-## A round radar, 160 m across, of the estate around the player, turned so the camera's
+## A round radar, 160 m across, of the city around the player, turned so the camera's
 ## forward is up: roads, buildings, parking, pickups, police, north and the home save
 ## point, which sits on the rim when it is out of range.
 
@@ -11,6 +11,9 @@ const BAR_SPACE := 52.0
 const BACK := Color(0.18, 0.22, 0.16, 0.85)
 const ROAD := Color("6e6e6e")
 const PARKING := Color("555555")
+## Squares and works yards, lighter than roads; railway as a thin dark line.
+const AREA := Color("8a8678")
+const RAIL := Color("3a3028")
 const BUILDING := Color("2b2b2e")
 const PICKUP := Color("f2c94c")
 const POLICE := Color("4a7bff")
@@ -101,6 +104,10 @@ func _draw() -> void:
 		return
 	var centre := SIZE / 2.0
 	draw_circle(centre, RADIUS, BACK)
+	for area: Dictionary in _layout.areas:
+		_draw_rect_world(area.rect, AREA)
+	for rail: Dictionary in _layout.rails:
+		_draw_rect_world(EstateLayout.segment_rect({from = rail.from, to = rail.to, width = 1.6}), RAIL)
 	for road: Dictionary in _layout.roads:
 		_draw_rect_world(EstateLayout.segment_rect(road), ROAD)
 	for lot: Rect2 in _layout.parking:
@@ -148,6 +155,10 @@ func _draw_north(centre: Vector2) -> void:
 
 ## A world rectangle, turned and clipped to the radar circle.
 func _draw_rect_world(rect: Rect2, color: Color) -> void:
+	# The city is far bigger than the radar: skip what cannot reach it before clipping.
+	var here := Vector2(_player.global_position.x, _player.global_position.z)
+	if not rect.grow(SPAN * 0.75).has_point(here):
+		return
 	var corners := PackedVector2Array([
 		_to_map(rect.position), _to_map(Vector2(rect.end.x, rect.position.y)),
 		_to_map(rect.end), _to_map(Vector2(rect.position.x, rect.end.y)),

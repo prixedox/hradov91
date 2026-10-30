@@ -3,8 +3,8 @@ extends Node3D
 ## The estate's townspeople and ambient traffic. Pedestrians live under this node;
 ## traffic cars go into the world's Cars node so the player can carjack them.
 
-const PEDESTRIANS := 24
-const TRAFFIC := 6
+const PEDESTRIANS := 32
+const TRAFFIC := 9
 const CLEAR_OF_SPAWN := 25.0
 const TRAFFIC_GAP := 30.0
 ## Replacements for the dead appear at least this far from the player.

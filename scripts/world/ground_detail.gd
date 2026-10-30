@@ -48,8 +48,8 @@ static func chunk_of(xz: Vector2) -> Vector2i:
 	return Vector2i((xz / CHUNK).floor())
 
 
-## Everything that is not lawn: roads with their pavements, paths, parking, the tram
-## bed and every building's footprint.
+## Everything that is not lawn: roads with their pavements, paths, parking, paved
+## areas, the tram bed, railways and every building's footprint.
 static func hard_rects(layout: EstateLayout) -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	for road: Dictionary in layout.roads:
@@ -57,6 +57,10 @@ static func hard_rects(layout: EstateLayout) -> Array[Rect2]:
 	for path: Dictionary in layout.paths:
 		out.append(EstateLayout.segment_rect(path))
 	out.append_array(layout.parking)
+	for area: Dictionary in layout.areas:
+		out.append(area.rect)
+	for rail: Dictionary in layout.rails:
+		out.append(_rail_rect(rail))
 	for f: Dictionary in layout.footprints():
 		# Blocks' plinths stand a little proud of the footprint.
 		out.append((f.rect as Rect2).grow(0.1))
@@ -65,10 +69,14 @@ static func hard_rects(layout: EstateLayout) -> Array[Rect2]:
 	return out
 
 
-## Height of the walkable surface at `pos`: road, pavement, path, tram bed or lawn.
+## Height of the walkable surface at `pos`: road, pavement, path, area, tram bed,
+## railway or lawn.
 static func surface_height(layout: EstateLayout, pos: Vector2) -> float:
 	if not layout.tram_track.is_empty() and _tram_rect(layout).has_point(pos):
 		return GroundBuilder.TRAM_BED.y
+	for rail: Dictionary in layout.rails:
+		if _rail_rect(rail).has_point(pos):
+			return GroundBuilder.RAIL_BED.y
 	for road: Dictionary in layout.roads:
 		if EstateLayout.segment_rect(road).has_point(pos):
 			return GroundBuilder.ROAD_TOP
@@ -81,7 +89,14 @@ static func surface_height(layout: EstateLayout, pos: Vector2) -> float:
 	for path: Dictionary in layout.paths:
 		if EstateLayout.segment_rect(path).has_point(pos):
 			return GroundBuilder.PATH_TOP
+	for area: Dictionary in layout.areas:
+		if (area.rect as Rect2).has_point(pos):
+			return GroundBuilder.AREA_TOP
 	return 0.0
+
+
+static func _rail_rect(rail: Dictionary) -> Rect2:
+	return EstateLayout.segment_rect({from = rail.from, to = rail.to, width = GroundBuilder.RAIL_BED.x})
 
 
 static func _tram_rect(layout: EstateLayout) -> Rect2:

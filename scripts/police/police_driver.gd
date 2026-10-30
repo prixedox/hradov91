@@ -93,7 +93,7 @@ func _physics_process(delta: float) -> void:
 			_reroute_s -= delta
 			if _reroute_s <= 0.0:
 				_reroute_s = REROUTE_S
-				brain.set_route(LaneRoute.find(brain.graph, brain.lane, goal))
+				brain.set_route(LaneRoute.find(brain.graph, brain.lane, _approach(goal)))
 		var speed := absf(car.forward_speed())
 		# A car pulled over for the siren can stand in the way for good: then run too.
 		_stalled_s = _stalled_s + delta if speed < 0.5 and (dist <= GOOD_ENOUGH or held_by_car) else 0.0
@@ -120,6 +120,22 @@ func _open_ground_to(player: Player) -> bool:
 		if Officer.clear_line(car.get_world_3d(), eye + side * offset, player.chest() + side * offset):
 			return true
 	return false
+
+
+## The lane point nearest `goal`, within PURSUIT_RANGE, from which the player can be
+## seen: the nearest road may lie behind a block, and the far side of it is no use.
+## `goal` itself when no such point exists.
+func _approach(goal: Vector2) -> Vector2:
+	var near: Array[Vector2] = []
+	for info: Dictionary in brain.graph.lanes:
+		for p: Vector2 in info.points:
+			if p.distance_to(goal) <= PURSUIT_RANGE:
+				near.append(p)
+	near.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.distance_squared_to(goal) < b.distance_squared_to(goal))
+	for p in near:
+		if Officer.clear_line(car.get_world_3d(), Vector3(p.x, 1.0, p.y), target.chest()):
+			return p
+	return goal
 
 
 func _car_ahead() -> bool:
