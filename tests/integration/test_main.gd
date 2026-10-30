@@ -264,3 +264,18 @@ func test_far_townspeople_come_back_behind_the_camera() -> void:
 	var cam := main.get_viewport().get_camera_3d()
 	var look := -cam.global_basis.z
 	assert_lte(d.dot(Vector2(look.x, look.z)), 0.1, "behind the camera, not popping in ahead")
+
+
+func test_far_traffic_comes_back_behind_the_camera() -> void:
+	var main: Node = await _boot()
+	var here := Vector2(main.player.global_position.x, main.player.global_position.z)
+	var far: Array = main.population.traffic.filter(func(c: Car) -> bool:
+		return Vector2(c.global_position.x, c.global_position.z).distance_to(here) > Population.TRAFFIC_FAR)
+	assert_gt(far.size(), 0, "some traffic starts across the city")
+	var car: Car = far[0]
+	for c: Car in far.slice(1):
+		c.get_node("TrafficDriver").queue_free()
+	await wait_physics_frames(2)
+	assert_true(main.population.recycle_car())
+	var d := Vector2(car.global_position.x, car.global_position.z) - here
+	assert_between(d.length(), Population.TRAFFIC_TO.x - 1.0, Population.TRAFFIC_TO.y + 1.0, "back on a lane near the player")

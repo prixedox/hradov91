@@ -214,3 +214,9 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
     in 40 s.
 
   Suites: unit 293/293, integration 292/292.
+- 2026-10-30: Traffic more than 300 m from the player is moved onto a lane 120–220 m away,
+  behind the camera.
+  - Respawns (stuck traffic too) now pick any inner lane point, not only lane midpoints.
+  - Cars within 250 m went from 5 to 8 of 9 in a minute.
+
+  Suites: unit 293/293, integration 293/293.

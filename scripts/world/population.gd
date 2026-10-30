@@ -14,6 +14,9 @@ const REFILL_CLEAR_OF := 60.0
 const RECYCLE_FAR := 220.0
 const RECYCLE_TO := Vector2(70.0, 150.0)
 const RECYCLE_EVERY_S := 2.0
+## The same for traffic, which reappears further off since cars are seen from further.
+const TRAFFIC_FAR := 300.0
+const TRAFFIC_TO := Vector2(120.0, 220.0)
 ## Where a seller stands in a market stall's own frame: behind the counter, beside the crates.
 const STALLHOLDER_SPOT := Vector3(0.8, 0, -0.2)
 
@@ -79,6 +82,7 @@ func _physics_process(delta: float) -> void:
 	if _recycle_s >= RECYCLE_EVERY_S:
 		_recycle_s = 0.0
 		recycle_one()
+		recycle_car()
 
 
 ## Moves one far-off townsperson to a pavement near the player and behind the camera;
@@ -101,12 +105,34 @@ func recycle_one() -> bool:
 	return false
 
 
-func _node_out_of_view(here: Vector2) -> int:
+## Moves one far-off traffic car onto a lane nearer the player, behind the camera; false
+## when none is that far or no lane there is free.
+func recycle_car() -> bool:
+	if _player == null:
+		return false
+	var here := Vector2(_player.global_position.x, _player.global_position.z)
+	for car: Car in traffic:
+		# Wrecks are freed, and a carjacked car has lost its driver.
+		if not is_instance_valid(car):
+			continue
+		var driver := car.get_node_or_null("TrafficDriver") as TrafficDriver
+		if driver == null or Vector2(car.global_position.x, car.global_position.z).distance_to(here) <= TRAFFIC_FAR:
+			continue
+		return driver.respawn_near(here, TRAFFIC_TO, _camera_look())
+	return false
+
+
+## Which way the camera looks, flat on the ground; zero without a camera.
+func _camera_look() -> Vector2:
 	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
-	var look := Vector2.ZERO
-	if cam:
-		var f := -cam.global_basis.z
-		look = Vector2(f.x, f.z).normalized()
+	if cam == null:
+		return Vector2.ZERO
+	var f := -cam.global_basis.z
+	return Vector2(f.x, f.z).normalized()
+
+
+func _node_out_of_view(here: Vector2) -> int:
+	var look := _camera_look()
 	var fits: Array[int] = []
 	for i in _walk.points.size():
 		var to := _walk.points[i] - here
