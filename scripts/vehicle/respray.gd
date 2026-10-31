@@ -38,6 +38,7 @@ func _physics_process(_delta: float) -> void:
 		_main.hud.flash_message("Lakovna stojí %d Kčs." % COST)
 		return
 	_main.wanted.clear()
+	Sfx.ui(&"till")
 	CarBuilder.repaint(car, randi())
 	_main.hud.flash_message("Přelakováno za %d Kčs. Policie hledá jiné auto." % COST)
 

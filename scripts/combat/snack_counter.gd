@@ -47,4 +47,5 @@ func buy() -> String:
 	if not _main.wallet.pay(COST):
 		return "Svačina stojí %d Kčs." % COST
 	health.heal(HEAL)
+	Sfx.ui(&"till")
 	return "Hned je líp."

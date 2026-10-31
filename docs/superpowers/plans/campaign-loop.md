@@ -225,3 +225,5 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
   - Recycling now waits while the player is wanted.
 
   Suites: unit 293/293, integration 295/295.
+- 2026-10-31: A synthesised cash-register "till" sound plays on every purchase, respray
+  and taxi fare. Suites: unit 293/293, integration 295/295.

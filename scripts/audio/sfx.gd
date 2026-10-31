@@ -33,7 +33,7 @@ const PROFILES := {
 }
 ## Footstep sound for each kind of ground GroundBuilder.footing reports.
 const STEPS := {&"asphalt": &"step_asphalt", &"pavement": &"step_pavement", &"grass": &"step_grass"}
-const UI_DB := {&"click": -10.0}
+const UI_DB := {&"click": -10.0, &"till": -6.0}
 
 static var _current: Sfx
 

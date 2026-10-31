@@ -14,7 +14,7 @@ const NAMES: Array[StringName] = [
 	&"door_open", &"door_close", &"siren",
 	&"step_asphalt", &"step_pavement", &"step_grass",
 	&"traffic", &"rain", &"crickets", &"bird", &"dog", &"tram_bell", &"train",
-	&"click", &"sting_title", &"sting_won", &"sting_failed", &"sting_killed", &"sting_caught",
+	&"click", &"till", &"sting_title", &"sting_won", &"sting_failed", &"sting_killed", &"sting_caught",
 ]
 ## The engine loops' firing rates: one combustion pulse per period, and the crankshaft
 ## speed it stands for. Both divide RATE exactly, so the loop is a whole number of pulses.
@@ -64,6 +64,7 @@ static func make(name: StringName, seed: int) -> PackedFloat32Array:
 		&"tram_bell": return _tram_bell()
 		&"train": return _train(rng)
 		&"click": return _ui_click(rng)
+		&"till": return _till(rng)
 		&"sting_title": return _sting_title()
 		&"sting_won": return _sting_won()
 		&"sting_failed": return _sting_failed()
@@ -355,6 +356,14 @@ static func _train(rng: RandomNumberGenerator) -> PackedFloat32Array:
 static func _ui_click(rng: RandomNumberGenerator) -> PackedFloat32Array:
 	var tick := Synth.envelope(Synth.partials(0.06, [1900.0], [1.0]), 0.0005, 0.006)
 	return Synth.normalize(Synth.mix(tick, Synth.envelope(Synth.lowpass(Synth.noise(0.02, rng), 3000.0), 0.0002, 0.002), 0.3), 0.35)
+
+
+## A cash register: the drawer's clunk under two bright bell strikes, a third apart.
+static func _till(rng: RandomNumberGenerator) -> PackedFloat32Array:
+	var clunk := Synth.envelope(Synth.lowpass(Synth.noise(0.6, rng), 900.0), 0.001, 0.03)
+	var ding := Synth.envelope(Synth.partials(0.6, [2093.0, 4186.0, 6279.0], [1.0, 0.35, 0.12]), 0.002, 0.18)
+	var dong := Synth.envelope(Synth.partials(0.6, [2637.0, 5274.0], [1.0, 0.3]), 0.002, 0.22)
+	return Synth.normalize(Synth.mix(Synth.mix(clunk, ding, 0.6), dong, 0.5, 0.09), 0.5)
 
 
 ## A chord of sawtooth `notes` (Hz) starting at `at`, swelling over `attack` s and dying

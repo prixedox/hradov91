@@ -44,6 +44,7 @@ func _on_completed(id: StringName, _choices: Dictionary) -> void:
 	if id != ID:
 		return
 	_main.hud.flash_message("Jízdné: %d Kčs" % _fare, 3.0)
+	Sfx.ui(&"till")
 	if _main.seat.car != null:
 		_main.missions.start.call_deferred(fare_from(_main.seat.car.global_position))
 

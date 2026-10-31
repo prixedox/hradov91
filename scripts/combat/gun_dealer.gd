@@ -78,6 +78,7 @@ func buy(what: StringName) -> String:
 		if not _main.wallet.pay(AMMO_COST):
 			return "Náboje stojí %d Kčs." % AMMO_COST
 		arsenal.give(arsenal.current, state.spec.mag * AMMO_MAGS)
+		Sfx.ui(&"till")
 		return "Koupeno: %d nábojů." % (state.spec.mag * AMMO_MAGS)
 	var health := _main.player.health
 	if health.armour >= Health.MAX_ARMOUR:
@@ -85,4 +86,5 @@ func buy(what: StringName) -> String:
 	if not _main.wallet.pay(VEST_COST):
 		return "Vesta stojí %d Kčs." % VEST_COST
 	health.add_armour(VEST)
+	Sfx.ui(&"till")
 	return "Koupeno: vesta."
