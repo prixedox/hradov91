@@ -32,6 +32,9 @@ var _crime_log: CrimeLog
 var _rng := RandomNumberGenerator.new()
 var _spawned := 0
 var _recycle_s := 0.0
+## While the player is wanted the streets are left as they are: cars and people moved in
+## around a chase would box in the police.
+var wanted: Wanted
 
 
 ## `player` keeps stuck traffic from being recycled where it can be seen.
@@ -79,7 +82,7 @@ static func spawn(layout: EstateLayout, walk: WalkGraph, lanes: LaneGraph, seed:
 
 func _physics_process(delta: float) -> void:
 	_recycle_s += delta
-	if _recycle_s >= RECYCLE_EVERY_S:
+	if _recycle_s >= RECYCLE_EVERY_S and (wanted == null or wanted.stars == 0):
 		_recycle_s = 0.0
 		recycle_one()
 		recycle_car()

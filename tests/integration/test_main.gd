@@ -279,3 +279,13 @@ func test_far_traffic_comes_back_behind_the_camera() -> void:
 	assert_true(main.population.recycle_car())
 	var d := Vector2(car.global_position.x, car.global_position.z) - here
 	assert_between(d.length(), Population.TRAFFIC_TO.x - 1.0, Population.TRAFFIC_TO.y + 1.0, "back on a lane near the player")
+
+
+func test_no_one_is_moved_in_around_a_chase() -> void:
+	var main: Node = await _boot()
+	main.wanted.report(Wanted.Crime.GUNFIRE)
+	var ped: Pedestrian = main.population.pedestrians[0]
+	var far: Vector3 = main.player.global_position + Vector3(600, 0, 0)
+	ped.global_position = far
+	await wait_seconds(Population.RECYCLE_EVERY_S + 1.0)
+	assert_lt(ped.global_position.distance_to(far), 20.0, "the streets stay as they are while the police come")

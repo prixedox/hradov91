@@ -220,3 +220,8 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
   - Cars within 250 m went from 5 to 8 of 9 in a minute.
 
   Suites: unit 293/293, integration 293/293.
+- 2026-10-31: Fix: recycling cars and people near the player could box in the police.
+  - The police-reach test failed now and then, including on the commit before this one.
+  - Recycling now waits while the player is wanted.
+
+  Suites: unit 293/293, integration 295/295.

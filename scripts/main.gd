@@ -127,6 +127,7 @@ func _ready() -> void:
 	crime_log.crime.connect(func(kind: Wanted.Crime, _at: Vector3) -> void: wanted.report(kind))
 	population = Population.spawn(layout, walk_graph, lane_graph, 1991, world.get_node("Cars"), player, crime_log)
 	add_child(population)
+	population.wanted = wanted
 	seat = CarSeat.new()
 	add_child(seat)
 	seat.setup(player, camera, world.get_node("Cars"), walk_graph, crime_log)
