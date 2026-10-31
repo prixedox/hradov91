@@ -289,3 +289,17 @@ func test_no_one_is_moved_in_around_a_chase() -> void:
 	ped.global_position = far
 	await wait_seconds(Population.RECYCLE_EVERY_S + 1.0)
 	assert_lt(ped.global_position.distance_to(far), 20.0, "the streets stay as they are while the police come")
+
+
+func test_money_changes_show_under_the_total_then_fade() -> void:
+	var main: Node = await _boot()
+	await wait_frames(3)
+	assert_eq(main.hud.money_change_text(), "", "the starting purse is not news")
+	main.wallet.earn(150)
+	await wait_frames(2)
+	assert_eq(main.hud.money_change_text(), "+150 Kčs")
+	main.wallet.pay(40)
+	await wait_frames(2)
+	assert_eq(main.hud.money_change_text(), "−40 Kčs")
+	await wait_seconds(Hud.MONEY_DELTA_S + 0.5)
+	assert_eq(main.hud.money_change_text(), "")

@@ -11,6 +11,10 @@ const HEALTH_COLOR := Color("c0392b")
 const ARMOUR_COLOR := Color("2e6fb5")
 const STAR_COLOR := Color("f2c94c")
 
+const MONEY_GAIN := Color("8fd06a")
+const MONEY_LOSS := Color("e06a5a")
+const MONEY_DELTA_S := 2.5
+
 var _player: Player
 var _arsenal: Arsenal
 var _wallet: Wallet
@@ -27,6 +31,10 @@ var _armour := ProgressBar.new()
 var _stars := Control.new()
 var _cross := Control.new()
 var _message_s := 0.0
+## The money shown last, and a moment's "+150 Kčs" under it when it changes.
+var _money_seen := -1
+var _money_delta := Label.new()
+var _money_delta_s := 0.0
 
 
 func _init() -> void:
@@ -45,6 +53,12 @@ func _init() -> void:
 	_stars.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_stars.draw.connect(_draw_stars)
 	add_child(_stars)
+	_style_label(_money_delta, 22)
+	_money_delta.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT, Control.PRESET_MODE_MINSIZE, MARGIN)
+	_money_delta.position.y += 34 + STAR_RADIUS * 2 + 8
+	_money_delta.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_money_delta.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	add_child(_money_delta)
 	_style_label(_weapon, 24)
 	_weapon.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, MARGIN)
 	_weapon.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -148,6 +162,7 @@ func _process(delta: float) -> void:
 	if _player == null:
 		return
 	_top.text = _top_text()
+	_show_money_change(delta)
 	_weapon.text = _weapon_text()
 	_health.value = _player.health.hp
 	_armour.value = _player.health.armour
@@ -159,6 +174,29 @@ func _process(delta: float) -> void:
 		_message_s -= delta
 		if _message_s <= 0.0:
 			_message.text = ""
+
+
+## The text under the money while it shows a change, else "".
+func money_change_text() -> String:
+	return _money_delta.text
+
+
+func _show_money_change(delta: float) -> void:
+	var money := _wallet.money
+	# Loading a save behind the title is not news.
+	if _money_seen < 0 or not is_visible_in_tree():
+		_money_seen = money
+		return
+	if money != _money_seen:
+		var change := money - _money_seen
+		_money_delta.text = ("+%d Kčs" if change > 0 else "−%d Kčs") % absi(change)
+		_money_delta.add_theme_color_override("font_color", MONEY_GAIN if change > 0 else MONEY_LOSS)
+		_money_delta_s = MONEY_DELTA_S
+		_money_seen = money
+	elif _money_delta_s > 0.0:
+		_money_delta_s -= delta
+		if _money_delta_s <= 0.0:
+			_money_delta.text = ""
 
 
 func _style_label(label: Label, size: int) -> void:

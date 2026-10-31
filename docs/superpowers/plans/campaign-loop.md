@@ -227,3 +227,5 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
   Suites: unit 293/293, integration 295/295.
 - 2026-10-31: A synthesised cash-register "till" sound plays on every purchase, respray
   and taxi fare. Suites: unit 293/293, integration 295/295.
+- 2026-10-31: Money changes flash under the total for 2.5 s ("+312 Kčs" green, "−40 Kčs"
+  red). Suites: unit 293/293, integration 296/296.
