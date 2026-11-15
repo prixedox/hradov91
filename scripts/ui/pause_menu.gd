@@ -1,7 +1,8 @@
 class_name PauseMenu
 extends Control
 ## Esc toggles; losing window focus opens it. Pausing the tree stops the player
-## and frees the mouse. Sliders set mouse sensitivity, the master volume and the music.
+## and frees the mouse. Sliders set mouse sensitivity, the master volume and the music;
+## a toggle switches fullscreen.
 
 
 var _settings: Settings
@@ -10,6 +11,7 @@ var _camera: FollowCamera
 var _slider := HSlider.new()
 var _volume := HSlider.new()
 var _music := HSlider.new()
+var _fullscreen := CheckButton.new()
 
 
 func _init() -> void:
@@ -26,6 +28,8 @@ func _init() -> void:
 		s.custom_minimum_size = Vector2(300, 24)
 	_volume.value_changed.connect(_on_volume)
 	_music.value_changed.connect(_on_music)
+	_fullscreen.text = "Celá obrazovka"
+	_fullscreen.toggled.connect(_on_fullscreen)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	visible = false
@@ -60,6 +64,7 @@ func _ready() -> void:
 	music_label.text = "Hudba"
 	box.add_child(music_label)
 	box.add_child(_music)
+	box.add_child(_fullscreen)
 	for entry: Array in [["Pokračovat", close], ["Konec", func() -> void: get_tree().quit()]]:
 		var b := Button.new()
 		b.text = entry[0]
@@ -75,6 +80,7 @@ func setup(settings: Settings, settings_path: String, camera: FollowCamera) -> v
 	_slider.value = settings.mouse_sensitivity
 	_volume.value = settings.master_volume
 	_music.value = settings.music_volume
+	_fullscreen.set_pressed_no_signal(settings.fullscreen)
 
 
 func sensitivity_slider() -> HSlider:
@@ -87,6 +93,23 @@ func volume_slider() -> HSlider:
 
 func music_slider() -> HSlider:
 	return _music
+
+
+func fullscreen_toggle() -> CheckButton:
+	return _fullscreen
+
+
+## The window mode for the setting; the headless test runner has no window to change.
+static func apply_fullscreen(on: bool) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if on else DisplayServer.WINDOW_MODE_WINDOWED)
+
+
+func _on_fullscreen(on: bool) -> void:
+	if _settings:
+		_settings.fullscreen = on
+		apply_fullscreen(on)
 
 
 func _on_volume(value: float) -> void:

@@ -197,6 +197,20 @@ func test_music_slider_sets_the_music_bus_and_is_saved() -> void:
 	main.pause_menu.close()
 
 
+func test_fullscreen_toggle_is_saved() -> void:
+	var main: Node = await _boot()
+	main.pause_menu.open()
+	main.pause_menu.fullscreen_toggle().button_pressed = true
+	assert_true(main.settings.fullscreen)
+	main.pause_menu.close()
+	var reread := Settings.new()
+	assert_eq(reread.load(main.settings_path), OK)
+	assert_true(reread.fullscreen, "saved when the menu closes")
+	main.pause_menu.open()
+	main.pause_menu.fullscreen_toggle().button_pressed = false
+	main.pause_menu.close()
+
+
 func test_night_brings_out_the_crickets() -> void:
 	var main: Node = await _boot()
 	assert_gt(main.ambience.gain(&"traffic"), 0.0, "the city hums by day")

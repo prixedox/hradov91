@@ -229,3 +229,7 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
   and taxi fare. Suites: unit 293/293, integration 295/295.
 - 2026-10-31: Money changes flash under the total for 2.5 s ("+312 Kčs" green, "−40 Kčs"
   red). Suites: unit 293/293, integration 296/296.
+- 2026-11-15: A fullscreen toggle in the pause menu, saved in `settings.cfg` under
+  `[display]`. Export presets for Linux and Windows and `tools/export.sh`, which builds
+  both into the git-ignored `export/`; the Linux build boots headless without errors.
+  Suites: unit 294/294, integration 297/297.
