@@ -51,6 +51,7 @@ var minimap: Minimap
 var sfx: Sfx
 var ambience: Ambience
 var music: Music
+var radio := CarRadio.new()
 ## True while the title screen holds the game behind its menu.
 var on_title := false
 ## Where the game is saved. HRADOV91_SAVE_PATH (set by tools/test.sh) keeps test runs
@@ -189,7 +190,7 @@ func _ready() -> void:
 	campaign.advanced.connect(func(_progress: int) -> void: autosave())
 	campaign.retry_offered.connect(func(seconds: float) -> void: hud.flash_message("[E] Zkusit misi znovu", seconds))
 	seat.e_claimed = func() -> bool: return missions.claims_use() or campaign.retry_pending() or gun_dealer.claims_use() or snack_counter.claims_use()
-	music.choose = func() -> StringName: return Music.cue_for(on_title, missions.is_running())
+	music.choose = func() -> StringName: return Music.cue_for(on_title, missions.is_running(), radio.station() if player.is_driving() else &"")
 	minimap.mission_target = func() -> Variant: return missions.marker_position() if missions.is_running() else campaign.start_position()
 	save_point = SavePoint.build(self, layout.spawn)
 	add_child(save_point)
@@ -356,6 +357,8 @@ func _sun() -> DirectionalLight3D:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not get_tree().paused:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if event.is_action_pressed("radio") and player.is_driving() and not on_title:
+		hud.flash_message(radio.next())
 	if event.is_action_pressed("screenshot"):
 		_shots += 1
 		var path := "user://shot_%d.png" % _shots

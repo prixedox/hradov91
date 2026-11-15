@@ -35,7 +35,7 @@ func test_same_cue_same_samples_and_exact_length() -> void:
 	for name in MusicGen.NAMES:
 		assert_eq(MusicGen.make(name), _cue(name), "cue %s" % name)
 		assert_eq(fmod(Synth.RATE * 60.0 / MusicGen.TEMPO[name], 1.0), 0.0, "cue %s: a whole number of samples per beat" % name)
-		assert_eq(_cue(name).size(), MusicGen.beat_frames(name) * 4 * MusicGen.BARS, "cue %s: eight bars exactly" % name)
+		assert_eq(_cue(name).size(), MusicGen.beat_frames(name) * 4 * MusicGen.BARS[name], "cue %s: whole bars exactly" % name)
 		assert_between(_cue(name).size() / float(Synth.RATE), 15.0, 40.0, "cue %s length in seconds" % name)
 
 
@@ -88,3 +88,15 @@ func test_cue_follows_the_title_and_the_mission() -> void:
 	assert_eq(Music.cue_for(true, false), &"theme")
 	assert_eq(Music.cue_for(false, true), &"tension")
 	assert_eq(Music.cue_for(false, false), &"", "free roam leaves the city to its ambience")
+	assert_eq(Music.cue_for(false, true, &"radio_brass"), &"radio_brass", "the car radio drowns out the score")
+	assert_eq(Music.cue_for(true, false, &"radio_pop"), &"theme", "but not the title")
+
+
+func test_the_radio_dial_turns_through_the_stations_and_off() -> void:
+	var r := CarRadio.new()
+	assert_eq(r.station(), &"radio_pop", "a car starts on the dance station")
+	assert_eq(r.next(), "Dechovka Hradov")
+	assert_eq(r.next(), "Rádio vypnuto")
+	assert_eq(r.station(), &"")
+	r.next()
+	assert_eq(r.station(), &"radio_pop", "and round again")

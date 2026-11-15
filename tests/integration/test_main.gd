@@ -87,6 +87,32 @@ func test_main_has_cars_and_seat() -> void:
 	assert_same(main.seat.car, car)
 
 
+func _press(action: String) -> void:
+	var ev := InputEventAction.new()
+	ev.action = action
+	ev.pressed = true
+	Input.parse_input_event(ev)
+	await wait_physics_frames(2)
+
+
+func test_the_car_radio_plays_at_the_wheel_and_q_turns_the_dial() -> void:
+	var main: Node = await _boot()
+	assert_eq(main.music.current(), &"", "on foot the city is left to its ambience")
+	await _enter_first_car(main)
+	await wait_physics_frames(5)
+	assert_eq(main.music.current(), &"radio_pop", "getting in turns the radio on")
+	await _press("radio")
+	assert_eq(main.music.current(), &"radio_brass")
+	assert_eq(main.hud.message_text(), "Dechovka Hradov", "the station is named on screen")
+	await _press("radio")
+	assert_eq(main.music.current(), &"", "switched off")
+	await _press("radio")
+	main.seat.use()
+	await wait_physics_frames(10)
+	assert_false(main.player.is_driving())
+	assert_eq(main.music.current(), &"", "the radio stays in the car")
+
+
 func test_pause_while_driving() -> void:
 	var main: Node = await _boot()
 	var car := await _enter_first_car(main)

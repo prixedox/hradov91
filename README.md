@@ -50,7 +50,8 @@ get paid by the distance. Dying costs 100 Kčs and every weapon but your fists; 
 home.
 
 In a car: E get in / out (from either door) · W throttle · S brake, then reverse · A/D steer ·
-Space handbrake
+Space handbrake · Q turns the radio dial: Rádio Kupón 101,1 (a dance hit), Dechovka Hradov
+(a brass polka), off
 
 Any time: Esc pause (with mouse sensitivity, volume and music sliders and a fullscreen toggle) · F12 screenshot (saved to `user://`, i.e. `~/.local/share/godot/app_userdata/Hradov 91/`)
 
@@ -103,7 +104,8 @@ day, crickets and dogs at night, rain, the tram's bell and trains on the main li
 music is synthesised the same way from note lists (`scripts/audio/music_gen.gd`, about
 1.5 s on its own worker): a slow D minor theme of pad, bass and plucked string behind the
 title, and a low pulsing cue under a running story mission, cross-faded and ducked under
-cutscenes; free roam leaves the city to its ambience. Buses (Master with a limiter, SFX,
+cutscenes; free roam leaves the city to its ambience. At the wheel the car radio takes over:
+two sixteen-bar stations, a 126 bpm dance hit in A minor and a brass polka in B flat. Buses (Master with a limiter, SFX,
 Ambience, UI, Music) are set up in code; the volume and the music volume live in
 `user://settings.cfg`.
 

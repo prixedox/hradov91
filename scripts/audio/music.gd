@@ -6,7 +6,7 @@ extends Node
 const CROSSFADE_S := 1.5
 const DUCK_S := 0.5
 ## Each cue's level: the theme carries the title, the mission cue sits under the action.
-const CUE_DB := {&"theme": -6.0, &"tension": -14.0}
+const CUE_DB := {&"theme": -6.0, &"tension": -14.0, &"radio_pop": -10.0, &"radio_brass": -10.0}
 const DUCK_DB := -8.0
 
 ## Returns the cue that should be playing now, &"" for none; asked every frame.
@@ -20,11 +20,14 @@ var _ducked := false
 var _duck := 0.0
 
 
-## The theme behind the title, the tense cue during a story mission, silence (the city
-## ambience) in free roam.
-static func cue_for(on_title: bool, in_mission: bool) -> StringName:
+## The theme behind the title; at the wheel, the car radio's station (`radio`, &"" when
+## on foot or switched off) even in a mission; else the tense cue during a story mission
+## and silence (the city ambience) in free roam.
+static func cue_for(on_title: bool, in_mission: bool, radio := &"") -> StringName:
 	if on_title:
 		return &"theme"
+	if radio != &"":
+		return radio
 	return &"tension" if in_mission else &""
 
 

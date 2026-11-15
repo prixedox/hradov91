@@ -247,3 +247,10 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
     steelworks' guard hut. The next one comes out of the pocket after each throw.
   - Explosion and shattering-glass sounds; the bang is heard twice as far as a shot.
   Suites: unit 297/297, integration 301/301.
+- 2026-11-15: A car radio (`CarRadio`). Two synthesised stations: Rádio Kupón 101,1 (a
+  126 bpm dance hit, Am F C G with an octave bass and a hook) and Dechovka Hradov (an
+  oom-pah polka in B flat with a trumpet tune). It plays whenever the player drives, in
+  missions too, over the score. Q turns the dial through both stations and off, and the
+  setting stays with the player from car to car. Synthesis adds about 0.65 s on the music
+  worker at boot.
+  Suites: unit 298/298, integration 302/302.
