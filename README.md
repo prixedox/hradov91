@@ -46,7 +46,10 @@ window sells a roll and a lemonade for 40 Kčs, which puts back half your health
 
 Short of money? Take a car from the taxi rank beside the station: fares come one after another
 while you stay at the wheel. Pick the passenger up at the beacon, drive them across town and
-get paid by the distance. Dying costs 100 Kčs and every weapon but your fists; you wake up at
+get paid by the distance. Racketeer crews wait under red beacons (red squares on the radar)
+behind the Družba boiler house, inside the steelworks gate and in the rail yard: walk in on foot
+and put the whole crew down within 2:30 for their takings (400, 600 and 900 Kčs). A cleared
+spot stays quiet for ten minutes. Dying costs 100 Kčs and every weapon but your fists; you wake up at
 home.
 
 In a car: E get in / out (from either door; at speed you dive out and roll) · W throttle · S brake, then reverse · A/D steer ·

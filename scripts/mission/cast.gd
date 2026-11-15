@@ -34,6 +34,10 @@ const PEOPLE := {
 	&"brigadnik": {name = "Doktorův člověk", color = Color("d08080"), seed = 1131},
 	&"brigadnik2": {name = "Doktorův člověk", color = Color("d08080"), seed = 1086},
 	&"brigadnik3": {name = "Doktorův člověk", color = Color("d08080"), seed = 1060},
+	&"vypalnik": {name = "Výpalník", color = Color("c09080"), seed = 1801},
+	&"vypalnik2": {name = "Výpalník", color = Color("c09080"), seed = 1812},
+	&"vypalnik3": {name = "Výpalník", color = Color("c09080"), seed = 1823},
+	&"vypalnik4": {name = "Výpalník", color = Color("c09080"), seed = 1834},
 }
 
 

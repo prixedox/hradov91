@@ -254,3 +254,16 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
   setting stays with the player from car to car. Synthesis adds about 0.65 s on the music
   worker at boot.
   Suites: unit 298/298, integration 302/302.
+- 2026-11-15: Next work picked from research on what players like and dislike in the genre
+  (GTA threads on Reddit). Liked: free-roam side activities (rampages, gang wars), a world
+  to mess about in. Disliked: being trapped in cars, sluggish controls, missions too strict.
+  On-foot control was already quick (acceleration 30 m/s², turn rate 12), so it was left alone.
+  - Fixed the reload sound playing on after a weapon switch (`Sfx.stop`).
+  - E at speed dives out of the car: health lost by the speed, a tumble on the road, and
+    the empty car runs on (`CarSeat._bail`, `Player.tumble`).
+  - Racketeer crews (`TurfFights`): red beacons behind the Družba boiler house, at the
+    steelworks gate and in the rail yard, off the story's places. Stepping in on foot starts a
+    fight (standing there when a mission ends does not); put the crew down within
+    150 s for 400, 600 or 900 Kčs; a cleared spot stays quiet for 10 minutes (not saved).
+    `MissionMarker` takes a colour.
+  Suites: unit 298/298, integration 307/307.

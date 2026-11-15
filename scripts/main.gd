@@ -47,6 +47,7 @@ var respray: Respray
 var gun_dealer: GunDealer
 var snack_counter: SnackCounter
 var taxi_fares: TaxiFares
+var turf_fights: TurfFights
 var minimap: Minimap
 var sfx: Sfx
 var ambience: Ambience
@@ -207,6 +208,11 @@ func _ready() -> void:
 		add_child(taxi_fares)
 		var rank := OldTown.STATION_PARKING.get_center()
 		minimap.shops.append(Vector3(rank.x, 0, rank.y))
+	if layout.places.has(&"rail_yard"):
+		turf_fights = TurfFights.new()
+		add_child(turf_fights)
+		turf_fights.setup(self, turf_sites(layout))
+		minimap.turf = turf_fights.waiting
 	if layout.places.has(&"chop_shop"):
 		var shop: Dictionary = layout.places[&"chop_shop"]
 		respray = Respray.build(self, shop.pos + Vector3(0, GroundBuilder.AREA_TOP, 0), shop.facing)
@@ -225,6 +231,17 @@ func _ready() -> void:
 	PauseMenu.apply_fullscreen(settings.fullscreen)
 	pause_menu.setup(settings, settings_path, camera)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+## Where racketeer crews wait for a fight, from the easy estate crew to the rail yard's;
+## kept off the story's own places.
+static func turf_sites(l: EstateLayout) -> Array[Dictionary]:
+	var boiler := ActOne.building(l, &"boiler_house")
+	return [
+		{at = Vector3(boiler.get_center().x, 0, boiler.end.y + 17.0), crew = 3, weapons = [&"pistol"], pay = 400},
+		{at = ActTwo.near(l, &"steelworks_gate", Vector3(0, 0, -20)), crew = 3, weapons = [&"pistol", &"shotgun"], pay = 600},
+		{at = ActTwo.near(l, &"rail_yard", Vector3(-20, 0, 0)), crew = 4, weapons = [&"vosa", &"shotgun", &"pistol"], pay = 900},
+	]
 
 
 ## Saves after a won mission, as the genre does between chapters. Stars are never saved,

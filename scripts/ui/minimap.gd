@@ -40,6 +40,8 @@ var mission_target: Callable
 var respray_at: Variant = null
 ## Where things can be bought (Vector3s), drawn as small white squares when in range.
 var shops: Array[Vector3] = []
+## Returns where racketeer crews wait (Vector3s), drawn as red squares when in range.
+var turf: Callable
 var _blink := 0.0
 
 
@@ -127,6 +129,11 @@ func _draw() -> void:
 		var at := _to_map(Vector2(shop.x, shop.z))
 		if _inside(at):
 			draw_rect(Rect2(at - Vector2(3.5, 3.5), Vector2(7, 7)), SHOP)
+	if turf.is_valid():
+		for spot: Vector3 in turf.call():
+			var at := _to_map(Vector2(spot.x, spot.z))
+			if _inside(at):
+				draw_rect(Rect2(at - Vector2(3.5, 3.5), Vector2(7, 7)), TurfFights.COLOR)
 	if respray_at != null and _wanted != null and _wanted.stars > 0:
 		var shop := clamp_to_rim(_to_map(Vector2(respray_at.x, respray_at.z)), centre, RADIUS - 6.0)
 		draw_rect(Rect2(shop - Vector2(5, 5), Vector2(10, 10)), RESPRAY)

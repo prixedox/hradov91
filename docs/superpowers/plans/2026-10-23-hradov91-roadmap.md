@@ -50,7 +50,8 @@ slice for 30 minutes and calls it a fun toy.
     - taxi fares from the station rank;
     - the gun dealer by the Družba garages;
     - the Večerka snack window;
-    - Bureš's paint shop.
+    - Bureš's paint shop;
+    - racketeer crews to fight for their takings at three spots.
 
 ## Phase 3 — Toward full scale
 
