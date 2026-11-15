@@ -238,3 +238,12 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
   120 m, a 30-round magazine) behind the rail yard's hut. Long guns share the sawn-off's
   two-handed stance through `WeaponSpecs.is_two_handed`; keys 1–7 pick weapons. Suites:
   unit 296/296, integration 299/299.
+- 2026-11-15: Thrown weapons (`Throwable`).
+  - The zápalná láhev bursts where it lands into a burning patch: 30 damage a second within
+    1.8 m, for 8 s.
+  - The granát bounces and explodes after 2.2 s: up to 140 damage within 6 m, behind no
+    wall. It floors people close up and wrecks cars near it.
+  - Three come with each pickup: bottles by the station square's bins, grenades behind the
+    steelworks' guard hut. The next one comes out of the pocket after each throw.
+  - Explosion and shattering-glass sounds; the bang is heard twice as far as a shot.
+  Suites: unit 297/297, integration 301/301.

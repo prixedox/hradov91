@@ -67,3 +67,16 @@ func test_every_gun_can_arm_an_enemy() -> void:
 	var spec := WeaponSpecs.get_spec(&"vosa")
 	spec.enemy.erase("burst")
 	assert_string_contains(WeaponSpecs.validate(spec), "burst")
+
+
+func test_a_throw_takes_the_next_one_from_the_pocket() -> void:
+	var s := WeaponState.new(WeaponSpecs.get_spec(&"grenade"))
+	s.add_ammo(3)
+	assert_eq(s.total(), 3)
+	assert_true(s.is_thrown())
+	assert_false(s.is_gun(), "dealers and ammo boxes do not restock grenades")
+	assert_true(s.fire())
+	assert_true(s.start_reload())
+	s.tick(WeaponSpecs.get_spec(&"grenade").reload + 0.01)
+	assert_eq(s.ammo_in_mag, 1, "the next grenade in hand")
+	assert_eq(s.total(), 2)

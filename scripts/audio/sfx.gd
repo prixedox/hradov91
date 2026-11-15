@@ -20,6 +20,8 @@ const PROFILES := {
 	&"reload_samopal": {range = 15.0, unit = 1.5, db = -6.0, limit = 2},
 	&"swing_bat": {range = 15.0, unit = 1.5, db = -4.0, limit = 3},
 	&"swing_fists": {range = 12.0, unit = 1.2, db = -8.0, limit = 3},
+	&"explosion": {range = 300.0, unit = 18.0, db = 4.0, limit = 4},
+	&"glass_break": {range = 40.0, unit = 4.0, db = -2.0, limit = 4},
 	&"swing_knife": {range = 12.0, unit = 1.2, db = -8.0, limit = 3},
 	&"hit_punch": {range = 25.0, unit = 2.0, db = -2.0, limit = 3},
 	&"hit_bat": {range = 30.0, unit = 2.5, db = 0.0, limit = 3},

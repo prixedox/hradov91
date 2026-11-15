@@ -17,7 +17,21 @@ func _init(weapon: Dictionary) -> void:
 
 
 func uses_ammo() -> bool:
+	return spec.kind == &"hitscan" or spec.kind == &"thrown"
+
+
+## A gun takes rounds from the dealer and ammo boxes; bottles and grenades do not.
+func is_gun() -> bool:
 	return spec.kind == &"hitscan"
+
+
+func is_thrown() -> bool:
+	return spec.kind == &"thrown"
+
+
+## Rounds or throwables left, in hand and in reserve.
+func total() -> int:
+	return ammo_in_mag + reserve
 
 
 ## Keeps firing while the trigger is held; other guns fire once per pull.

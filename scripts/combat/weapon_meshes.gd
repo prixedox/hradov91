@@ -8,11 +8,14 @@ const STEEL := Color("2c2e30")
 const BLUED := Color("1c1e22")
 const TRACER := Color("fff0c0")
 const BLADE := Color("b8bcc0")
+const BOTTLE := Color("2f5a2a")
+const RAG := Color("c9b98a")
+const OLIVE := Color("4a5232")
 
 
 ## The mesh held in the right hand for `id` (null for fists). Hand origin, barrel along -Z.
 static func held(id: StringName) -> Node3D:
-	if not id in [&"knife", &"bat", &"pistol", &"shotgun", &"vosa", &"samopal"]:
+	if not id in [&"knife", &"bat", &"pistol", &"shotgun", &"vosa", &"samopal", &"molotov", &"grenade"]:
 		return null
 	var root := Node3D.new()
 	root.name = "Held_%s" % id
@@ -32,6 +35,14 @@ static func held(id: StringName) -> Node3D:
 			_vosa(root)
 		&"samopal":
 			_samopal(root)
+		&"molotov":
+			MeshKit.add_box(root, "Bottle", Vector3(0.07, 0.07, 0.2), Vector3(0, 0, -0.05), MeshKit.flat(BOTTLE))
+			MeshKit.add_box(root, "Neck", Vector3(0.03, 0.03, 0.08), Vector3(0, 0, -0.19), MeshKit.flat(BOTTLE))
+			MeshKit.add_box(root, "Rag", Vector3(0.035, 0.035, 0.06), Vector3(0, 0.01, -0.25), MeshKit.flat(RAG))
+		&"grenade":
+			MeshKit.add_box(root, "Body", Vector3(0.065, 0.08, 0.065), Vector3(0, 0, -0.03), MeshKit.flat(OLIVE))
+			MeshKit.add_box(root, "Fuse", Vector3(0.025, 0.035, 0.025), Vector3(0, 0.055, -0.03), MeshKit.flat(STEEL))
+			MeshKit.add_box(root, "Lever", Vector3(0.012, 0.07, 0.015), Vector3(0.03, 0.02, -0.03), MeshKit.flat(STEEL))
 	return root
 
 

@@ -9,6 +9,9 @@ signal changed
 
 const GUNSHOT_RADIUS := 25.0
 const TRACER_S := 0.06
+## How far ahead a throw aims, and the extra upward speed that makes it an arc.
+const THROW_AIM_M := 25.0
+const THROW_LIFT := 3.5
 const HIT_SOUNDS := {&"bat": &"hit_bat", &"knife": &"impact_flesh"}
 
 var current: StringName = &"fists"
@@ -114,8 +117,12 @@ func _physics_process(delta: float) -> void:
 	var pull := Input.is_action_pressed("fire") if state.is_automatic() or not state.uses_ammo() else Input.is_action_just_pressed("fire")
 	if pull and state.fire():
 		_attack()
+		if state.is_thrown():
+			# The next bottle comes out of the pocket on its own.
+			state.start_reload()
+			was_reloading = true
 		changed.emit()
-	if state.is_reloading() and not was_reloading:
+	if state.is_reloading() and not was_reloading and not state.is_thrown():
 		_player.reload_motion(current)
 		Sfx.at(StringName("reload_%s" % current), _player.chest())
 		changed.emit()
@@ -134,6 +141,9 @@ func _set_aim(on: bool) -> void:
 func _attack() -> void:
 	var spec: Dictionary = states[current].spec
 	var exclude: Array[RID] = [_player.get_rid()]
+	if spec.kind == &"thrown":
+		_throw(spec, exclude)
+		return
 	if spec.kind == &"melee":
 		_player.strike(current)
 		Sfx.at(StringName("swing_%s" % current), _player.chest())
@@ -158,6 +168,26 @@ func _attack() -> void:
 		_crime_log.report(Wanted.Crime.GUNFIRE, muzzle)
 		if result.hit is Car and result.hit.has_meta("police"):
 			_crime_log.report(Wanted.Crime.POLICE_CAR, result.point)
+
+
+## Lobs the throwable towards the crosshair, a little above it so it carries in an arc.
+func _throw(spec: Dictionary, exclude: Array[RID]) -> void:
+	_player.strike(current)
+	Sfx.at(&"swing_fists", _player.chest())
+	var from := _player.chest() + _player.facing() * 0.5 + Vector3.UP * 0.4
+	var dir := (_crosshair_point(THROW_AIM_M, exclude) - from).normalized()
+	var t := Throwable.make(spec, _player)
+	_player.get_parent().add_child(t)
+	t.global_position = from
+	t.linear_velocity = dir * spec.throw_speed + Vector3.UP * THROW_LIFT
+	t.burst.connect(_on_burst)
+	fired.emit(current, {hit = null, thrown = t})
+
+
+func _on_burst(at: Vector3) -> void:
+	noise.emit(at, GUNSHOT_RADIUS * 2.0)
+	if _crime_log:
+		_crime_log.report(Wanted.Crime.GUNFIRE, at)
 
 
 ## The gun's muzzle, or the chest when the muzzle pokes into a wall or a car:

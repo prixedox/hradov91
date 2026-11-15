@@ -178,6 +178,40 @@ func test_samopal_bursts_and_hits_at_range() -> void:
 	assert_between(_arsenal.states[&"samopal"].ammo_in_mag, 25, 28, "a burst of a few rounds")
 
 
+func test_a_thrown_grenade_floors_and_hurts_people_round_where_it_lands() -> void:
+	var ped := await _dummy(Vector3(250, 0.05, 220))
+	var bystander := await _dummy(Vector3(254, 0.05, 220))
+	_arsenal.give(&"grenade", 2)
+	_arsenal.select(&"grenade")
+	var heard := []
+	_arsenal.noise.connect(func(at: Vector3, _r: float) -> void: heard.append(at))
+	await _aim_camera_at(ped.global_position)
+	await _pull_trigger()
+	assert_eq(_arsenal.states[&"grenade"].total(), 1, "one grenade gone")
+	await wait_seconds(WeaponSpecs.get_spec(&"grenade").fuse + 0.5)
+	assert_true(ped.is_dead() or ped.is_down(), "the target is floored")
+	assert_lt(bystander.health.hp, 100.0, "the blast reaches 4 m")
+	assert_eq(heard.size(), 1, "the bang is heard")
+
+
+func test_a_molotov_sets_the_ground_alight_and_burns_whoever_stands_in_it() -> void:
+	var ped := await _dummy(Vector3(250, 0.05, 222))
+	_arsenal.give(&"molotov", 1)
+	_arsenal.select(&"molotov")
+	await _aim_camera_at(ped.global_position)
+	await _pull_trigger()
+	await wait_seconds(1.5)
+	var patches := get_tree().root.find_children("BurningPatch", "", true, false)
+	assert_eq(patches.size(), 1, "the bottle burst into a fire")
+	if patches.is_empty():
+		return
+	assert_lt(patches[0].global_position.distance_to(ped.global_position), 2.5, "where it was thrown")
+	await wait_seconds(1.5)
+	assert_lt(ped.health.hp, 100.0, "the fire burns")
+	await wait_seconds(WeaponSpecs.get_spec(&"molotov").burn_s)
+	assert_false(is_instance_valid(patches[0]), "and dies out")
+
+
 func test_pistol_fires_once_per_pull() -> void:
 	_arsenal.give(&"pistol", 12)
 	_arsenal.select(&"pistol")

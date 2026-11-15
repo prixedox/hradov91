@@ -2,8 +2,9 @@ class_name WeaponSpecs
 extends RefCounted
 ## The player's weapons. Fictional names, no real manufacturer marks.
 
-const ORDER: Array[StringName] = [&"fists", &"knife", &"bat", &"pistol", &"shotgun", &"vosa", &"samopal"]
+const ORDER: Array[StringName] = [&"fists", &"knife", &"bat", &"pistol", &"shotgun", &"vosa", &"samopal", &"molotov", &"grenade"]
 const MELEE_KEYS: Array[String] = ["name", "kind", "damage", "cooldown", "reach"]
+const THROWN_KEYS: Array[String] = ["name", "kind", "damage", "cooldown", "mag", "reload", "radius", "throw_speed", "pickup_ammo"]
 const HITSCAN_KEYS: Array[String] = ["name", "kind", "damage", "cooldown", "mag", "reload", "range", "spread_move", "spread_aim"]
 
 const _SPECS := {
@@ -41,6 +42,15 @@ const _SPECS := {
 		pickup_ammo = 30, kick = 0.25, two_handed = true,
 		enemy = {damage = 9.0, every = 1.8, hit_chance = 0.35, burst = 3, keep = 12.0, range = 32.0},
 	},
+	# Thrown: one in the hand, the next taken from the pocket. Damage is per second for the fire.
+	&"molotov": {
+		name = "Zápalná láhev", kind = &"thrown", damage = 30.0, cooldown = 0.8, mag = 1,
+		reload = 0.5, radius = 1.8, throw_speed = 15.0, burn_s = 8.0, pickup_ammo = 3,
+	},
+	&"grenade": {
+		name = "Granát", kind = &"thrown", damage = 140.0, cooldown = 0.8, mag = 1,
+		reload = 0.5, radius = 6.0, throw_speed = 17.0, fuse = 2.2, pickup_ammo = 3,
+	},
 }
 
 
@@ -70,7 +80,7 @@ static func get_spec(id: StringName) -> Dictionary:
 static func validate(spec: Dictionary) -> String:
 	if not spec.has("kind"):
 		return "weapon spec %s has no kind" % spec
-	var keys := MELEE_KEYS if spec.kind == &"melee" else HITSCAN_KEYS
+	var keys: Array[String] = {&"melee": MELEE_KEYS, &"thrown": THROWN_KEYS}.get(spec.kind, HITSCAN_KEYS)
 	for key in keys:
 		if not spec.has(key):
 			return "weapon %s is missing '%s'" % [spec.get("name", "?"), key]

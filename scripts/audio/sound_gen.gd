@@ -14,6 +14,7 @@ const NAMES: Array[StringName] = [
 	&"door_open", &"door_close", &"siren",
 	&"step_asphalt", &"step_pavement", &"step_grass",
 	&"traffic", &"rain", &"crickets", &"bird", &"dog", &"tram_bell", &"train",
+	&"explosion", &"glass_break",
 	&"click", &"till", &"sting_title", &"sting_won", &"sting_failed", &"sting_killed", &"sting_caught",
 ]
 ## The engine loops' firing rates: one combustion pulse per period, and the crankshaft
@@ -35,6 +36,8 @@ static func make(name: StringName, seed: int) -> PackedFloat32Array:
 		&"shot_pistol": return _gunshot(rng, 0.6, 3000.0, Vector2(190, 60), 0.045, 0.6, 0.12, 0.11)
 		&"shot_shotgun": return _gunshot(rng, 1.1, 1300.0, Vector2(120, 38), 0.12, 1.2, 0.3, 0.15)
 		&"shot_vosa": return _vosa(rng)
+		&"explosion": return _explosion(rng)
+		&"glass_break": return _glass_break(rng)
 		# A rifle round: a harder crack and a longer, lower boom than the pistol's.
 		&"shot_samopal": return _gunshot(rng, 0.9, 2400.0, Vector2(150, 45), 0.07, 1.0, 0.2, 0.18)
 		&"reload_pistol": return _reload(rng, 1.6, [[0.15, 3200.0], [0.9, 2300.0], [1.25, 2700.0], [1.38, 2500.0]], [0.3])
@@ -101,6 +104,26 @@ static func _gunshot(rng: RandomNumberGenerator, seconds: float, body_hz: float,
 	out = Synth.mix(out, tail, 0.35)
 	out = Synth.echo(out, echo_s, 0.3, 0.35)
 	return Synth.normalize(Synth.drive(out, 2.5), 0.95)
+
+
+## A grenade: a sharp crack over a deep boom that rolls off the buildings for a second.
+static func _explosion(rng: RandomNumberGenerator) -> PackedFloat32Array:
+	var crack := Synth.envelope(Synth.highpass(Synth.noise(0.05, rng), 1800.0), 0.0005, 0.01)
+	var boom := Synth.envelope(Synth.lowpass(Synth.noise(1.8, rng), 260.0), 0.004, 0.45)
+	var out := Synth.mix(boom, crack, 0.6)
+	out = Synth.mix(out, _thump(0.9, Vector2(70, 28), 0.25), 1.2)
+	out = Synth.echo(out, 0.18, 0.35, 0.35)
+	return Synth.normalize(Synth.drive(out, 1.8), 0.95)
+
+
+## A bottle bursting: a bright shatter of glass and the soft whump of petrol catching.
+static func _glass_break(rng: RandomNumberGenerator) -> PackedFloat32Array:
+	var shatter := Synth.envelope(Synth.bandpass(Synth.noise(0.4, rng), 2500.0, 5200.0, 9000.0, 1.5), 0.001, 0.08)
+	var whump := Synth.envelope(Synth.lowpass(Synth.noise(1.0, rng), 400.0), 0.05, 0.3)
+	var out := Synth.mix(shatter, whump, 0.7, 0.05)
+	for k in 5:
+		out = Synth.mix(out, _click(rng, rng.randf_range(4000.0, 7000.0)), 0.4, rng.randf_range(0.02, 0.2))
+	return Synth.normalize(out, 0.8)
 
 
 ## The Vosa's short, bright report with the bolt slapping home right after.

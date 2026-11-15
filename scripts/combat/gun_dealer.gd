@@ -73,7 +73,7 @@ func buy(what: StringName) -> String:
 	var arsenal := _main.arsenal
 	if what == &"ammo":
 		var state: WeaponState = arsenal.states.get(arsenal.current)
-		if state == null or not state.uses_ammo():
+		if state == null or not state.is_gun():
 			return "Na tohle náboje nemám. Vezmi do ruky bouchačku."
 		if not _main.wallet.pay(AMMO_COST):
 			return "Náboje stojí %d Kčs." % AMMO_COST

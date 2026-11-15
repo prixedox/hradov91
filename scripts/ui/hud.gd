@@ -152,6 +152,8 @@ func _weapon_text() -> String:
 	var weapon: WeaponState = _arsenal.states[_arsenal.current]
 	if not weapon.uses_ammo():
 		return weapon.spec.name
+	if weapon.is_thrown():
+		return "%s  %d" % [weapon.spec.name, weapon.total()]
 	var ammo := "%d/%d" % [weapon.ammo_in_mag, weapon.reserve]
 	if weapon.is_reloading():
 		ammo += " (nabíjí)"

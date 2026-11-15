@@ -29,7 +29,7 @@ func take(player: Player, arsenal: Arsenal) -> bool:
 	match kind:
 		&"bat", &"knife":
 			arsenal.give(kind)
-		&"pistol", &"shotgun", &"vosa", &"samopal":
+		&"pistol", &"shotgun", &"vosa", &"samopal", &"molotov", &"grenade":
 			arsenal.give(kind, WeaponSpecs.get_spec(kind).pickup_ammo)
 		&"ammo":
 			var gun := ammo_for(arsenal)
@@ -49,10 +49,10 @@ func take(player: Player, arsenal: Arsenal) -> bool:
 
 ## The gun an ammo box feeds: the one in hand, else the first owned gun; &"" if none.
 static func ammo_for(arsenal: Arsenal) -> StringName:
-	if arsenal.states[arsenal.current].uses_ammo():
+	if arsenal.states[arsenal.current].is_gun():
 		return arsenal.current
 	for id in arsenal.owned():
-		if arsenal.states[id].uses_ammo():
+		if arsenal.states[id].is_gun():
 			return id
 	return &""
 

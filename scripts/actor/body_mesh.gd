@@ -394,10 +394,13 @@ func strike(weapon: StringName) -> void:
 		# A knife only stabs from the hand that holds it.
 		&"knife":
 			_clip = BodyClips.JAB
+		# A throw: the arm drives forward and lets go.
+		&"molotov", &"grenade":
+			_clip = BodyClips.CROSS
 		&"bat":
 			_clip = BodyClips.BAT_SWING
 		_:
-			push_error("BodyMesh.strike: no strike move for '%s', expected &\"fists\", &\"knife\" or &\"bat\"" % weapon)
+			push_error("BodyMesh.strike: no strike move for '%s', expected fists, a blade, a bat or a throwable" % weapon)
 			return
 	_clip_t = 0.0
 

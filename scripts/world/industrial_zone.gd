@@ -81,6 +81,8 @@ static func _steelworks(l: EstateLayout, rng: RandomNumberGenerator) -> void:
 	LayoutKit.add_fence(l, Vector2(north.position.x + 1.0, north.position.y + 2.0), Vector2(north.position.x + 1.0, north.end.y - 2.0), true, 0.08, gate, 7.0)
 	LayoutKit.add_fence(l, Vector2(south.position.x + 1.0, south.position.y + 2.0), Vector2(south.position.x + 1.0, south.end.y - 2.0), true, 0.12)
 	l.buildings.append({kind = &"hut", rect = Rect2(north.position.x + 4.0, 134.0, 5.0, 4.0), height = 2.8, seed = 1})
+	# The works' civil-defence store, never inventoried since the old regime fell.
+	l.pickups.append({kind = &"grenade", pos = Vector2(north.position.x + 6.5, 141.0)})
 	LayoutKit.name_place(l, &"steelworks_gate", Vector3(gate.x + 3.0, 0, gate.y), LayoutKit.yaw_towards(Vector2(-1, 0)))
 
 
