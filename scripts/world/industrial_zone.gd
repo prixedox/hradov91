@@ -54,6 +54,8 @@ static func _rail_yard(l: EstateLayout, rng: RandomNumberGenerator) -> void:
 	l.buildings.append({kind = &"hut", rect = Rect2(955.0, 150.0, 8.0, 5.0), height = 3.0, seed = 0})
 	# Inside the yard's gate from the avenue, where a car can pull in, looking at the sidings.
 	LayoutKit.name_place(l, &"rail_yard", Vector3(900.0, 0, 175.0), LayoutKit.yaw_towards(Vector2(0, -1)))
+	# Army surplus nobody signed for, behind the yard's hut.
+	l.pickups.append({kind = &"samopal", pos = Vector2(959.0, 160.0)})
 	LayoutKit.add_fence(l, Vector2(plot.position.x, plot.end.y - 1.0), Vector2(plot.end.x, plot.end.y - 1.0), false, 0.25, Vector2(900, plot.end.y), 6.0)
 
 

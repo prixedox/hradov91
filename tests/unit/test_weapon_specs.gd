@@ -45,14 +45,24 @@ func test_shotgun_pellets_lose_damage_with_distance() -> void:
 	assert_eq(WeaponSpecs.falloff(WeaponSpecs.get_spec(&"pistol"), 70.0), 1.0, "a pistol round keeps its damage")
 
 
-func test_only_the_vosa_is_automatic() -> void:
+func test_only_the_vosa_and_the_rifle_are_automatic() -> void:
 	for id: StringName in WeaponSpecs.ORDER:
 		var auto := WeaponState.new(WeaponSpecs.get_spec(id)).is_automatic()
-		assert_eq(auto, id == &"vosa", "%s automatic" % id)
+		assert_eq(auto, id in [&"vosa", &"samopal"], "%s automatic" % id)
+
+
+func test_long_guns_are_two_handed() -> void:
+	for id: StringName in WeaponSpecs.ORDER:
+		assert_eq(WeaponSpecs.is_two_handed(id), id in [&"shotgun", &"samopal"], "%s two-handed" % id)
+
+
+func test_every_weapon_has_a_slot_key() -> void:
+	for k in WeaponSpecs.ORDER.size():
+		assert_true(InputMap.has_action("slot_%d" % (k + 1)), "a key for %s" % WeaponSpecs.ORDER[k])
 
 
 func test_every_gun_can_arm_an_enemy() -> void:
-	for id: StringName in [&"pistol", &"shotgun", &"vosa"]:
+	for id: StringName in [&"pistol", &"shotgun", &"vosa", &"samopal"]:
 		assert_true(WeaponSpecs.get_spec(id).has("enemy"), id)
 	var spec := WeaponSpecs.get_spec(&"vosa")
 	spec.enemy.erase("burst")

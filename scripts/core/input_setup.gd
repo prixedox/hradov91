@@ -20,6 +20,8 @@ const KEY_ACTIONS := {
 	"slot_3": KEY_3,
 	"slot_4": KEY_4,
 	"slot_5": KEY_5,
+	"slot_6": KEY_6,
+	"slot_7": KEY_7,
 }
 
 const MOUSE_ACTIONS := {

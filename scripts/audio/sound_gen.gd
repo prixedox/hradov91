@@ -6,9 +6,9 @@ extends RefCounted
 ## Sounds made to loop seamlessly (engines, sirens, beds); the rest play once.
 const LOOPS: Array[StringName] = [&"engine_four", &"engine_two", &"tyre_squeal", &"siren", &"traffic", &"rain", &"crickets"]
 const NAMES: Array[StringName] = [
-	&"shot_pistol", &"shot_shotgun", &"shot_vosa",
-	&"reload_pistol", &"reload_shotgun", &"reload_vosa",
-	&"swing_bat", &"swing_fists", &"hit_punch", &"hit_bat",
+	&"shot_pistol", &"shot_shotgun", &"shot_vosa", &"shot_samopal",
+	&"reload_pistol", &"reload_shotgun", &"reload_vosa", &"reload_samopal",
+	&"swing_bat", &"swing_fists", &"swing_knife", &"hit_punch", &"hit_bat",
 	&"impact_dust", &"impact_metal", &"impact_flesh",
 	&"engine_four", &"engine_two", &"tyre_squeal", &"crash_light", &"crash_heavy",
 	&"door_open", &"door_close", &"siren",
@@ -35,10 +35,14 @@ static func make(name: StringName, seed: int) -> PackedFloat32Array:
 		&"shot_pistol": return _gunshot(rng, 0.6, 3000.0, Vector2(190, 60), 0.045, 0.6, 0.12, 0.11)
 		&"shot_shotgun": return _gunshot(rng, 1.1, 1300.0, Vector2(120, 38), 0.12, 1.2, 0.3, 0.15)
 		&"shot_vosa": return _vosa(rng)
+		# A rifle round: a harder crack and a longer, lower boom than the pistol's.
+		&"shot_samopal": return _gunshot(rng, 0.9, 2400.0, Vector2(150, 45), 0.07, 1.0, 0.2, 0.18)
 		&"reload_pistol": return _reload(rng, 1.6, [[0.15, 3200.0], [0.9, 2300.0], [1.25, 2700.0], [1.38, 2500.0]], [0.3])
 		&"reload_shotgun": return _reload(rng, 2.4, [[0.2, 2000.0], [1.1, 2600.0], [1.55, 2600.0], [2.1, 1700.0]], [0.5])
+		&"reload_samopal": return _reload(rng, 2.0, [[0.25, 2200.0], [1.0, 1900.0], [1.45, 2500.0], [1.7, 2300.0]], [0.4, 1.6])
 		&"reload_vosa": return _reload(rng, 1.4, [[0.2, 2800.0], [0.8, 2100.0], [1.1, 3000.0], [1.2, 2400.0]], [0.35])
 		&"swing_bat": return Synth.normalize(Synth.bell(Synth.bandpass(Synth.noise(0.35, rng), 300.0, 1100.0, 380.0, 2.5)), 0.6)
+		&"swing_knife": return Synth.normalize(Synth.bell(Synth.bandpass(Synth.noise(0.15, rng), 1500.0, 3500.0, 2000.0, 2.0)), 0.35)
 		&"swing_fists": return Synth.normalize(Synth.bell(Synth.bandpass(Synth.noise(0.2, rng), 600.0, 1600.0, 700.0, 2.0)), 0.4)
 		&"hit_punch": return _hit(rng, Vector2(140, 55), 0.035, [], 0.9)
 		&"hit_bat": return _hit(rng, Vector2(110, 45), 0.05, [620.0, 1010.0, 1830.0], 0.95)

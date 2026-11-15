@@ -233,3 +233,8 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
   `[display]`. Export presets for Linux and Windows and `tools/export.sh`, which builds
   both into the git-ignored `export/`; the Linux build boots headless without errors.
   Suites: unit 294/294, integration 297/297.
+- 2026-11-15: Two more weapons: the nůž (a knife: 30 damage, 1.1 m reach, a stab) between
+  the market stalls on the main square, and the Samopal 58 army rifle (automatic, 24 damage,
+  120 m, a 30-round magazine) behind the rail yard's hut. Long guns share the sawn-off's
+  two-handed stance through `WeaponSpecs.is_two_handed`; keys 1–7 pick weapons. Suites:
+  unit 296/296, integration 299/299.

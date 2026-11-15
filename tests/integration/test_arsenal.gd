@@ -156,6 +156,28 @@ func test_vosa_fires_while_held_and_its_spread_climbs() -> void:
 	assert_eq(vosa.climb, 0.0)
 
 
+func test_knife_stabs_hard_but_only_up_close() -> void:
+	_arsenal.give(&"knife")
+	_arsenal.select(&"knife")
+	var near := await _dummy(Vector3(250, 0.05, 229.0))
+	var far := await _dummy(Vector3(251, 0.05, 227.6))
+	await _pull_trigger()
+	assert_almost_eq(near.health.hp, 100.0 - 30.0, 0.01)
+	assert_eq(far.health.hp, 100.0, "out of a knife's reach, though a bat would get there")
+	assert_true(_player._body.is_striking(), "the arm stabs")
+
+
+func test_samopal_bursts_and_hits_at_range() -> void:
+	var ped := await _dummy(Vector3(250, 0.05, 205))
+	_arsenal.give(&"samopal", 30)
+	_arsenal.select(&"samopal")
+	assert_eq(_player._body.held, &"samopal")
+	await _aim_camera_at(ped.global_position + Vector3.UP * 1.2)
+	await _hold_trigger(0.25)
+	assert_lt(ped.health.hp, 100.0, "a short burst lands at 25 m")
+	assert_between(_arsenal.states[&"samopal"].ammo_in_mag, 25, 28, "a burst of a few rounds")
+
+
 func test_pistol_fires_once_per_pull() -> void:
 	_arsenal.give(&"pistol", 12)
 	_arsenal.select(&"pistol")

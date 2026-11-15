@@ -119,6 +119,7 @@ const RECOILS := {
 	&"pistol": {peak = 0.035, length = 0.3, arm = 0.1, fore = 0.08, hand = 0.25, chest = 0.06, spine = 0.0},
 	&"shotgun": {peak = 0.05, length = 0.5, arm = 0.16, fore = 0.08, hand = 0.12, chest = 0.12, spine = 0.07},
 	&"vosa": {peak = 0.015, length = 0.12, arm = 0.035, fore = 0.03, hand = 0.09, chest = 0.02, spine = 0.0},
+	&"samopal": {peak = 0.02, length = 0.16, arm = 0.06, fore = 0.04, hand = 0.06, chest = 0.05, spine = 0.02},
 }
 
 const RELOAD_HOLD := {

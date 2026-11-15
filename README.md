@@ -30,12 +30,14 @@ tools/test.sh res://tests/integration  # scene-level tests
 
 On foot: WASD move · Shift sprint · Alt walk · Space jump · mouse look (click the game to capture it)
 
-Fighting: LMB hit / shoot (hold for the Vosa) · RMB aim over the shoulder · R reload · 1–5 or
-mouse wheel to switch between pěst (fists), pálka (bat), Pistole P91, the upilovaná brokovnice
-(a sawn-off, two shells that knock people over up close) and the Vosa machine pistol. Walk over
-pickups to take them: the bat by the garages, the sawn-off at the far end of the garage row, the
-pistol behind the herna, the Vosa behind the pub, ammo (for the gun in hand) at the boiler house,
-armour by the playground. Past the west end of the garage row a dealer sells rounds for the gun
+Fighting: LMB hit / shoot (hold for the Vosa and the Samopal) · RMB aim over the shoulder ·
+R reload · 1–7 or mouse wheel to switch between pěst (fists), nůž (a knife), pálka (bat),
+Pistole P91, the upilovaná brokovnice (a sawn-off, two shells that knock people over up close),
+the Vosa machine pistol and the Samopal 58 army rifle. Walk over pickups to take them: the bat
+by the garages, the sawn-off at the far end of the garage row, the pistol behind the herna, the
+Vosa behind the pub, ammo (for the gun in hand) at the boiler house, armour by the playground,
+the knife between the market stalls on the main square and the Samopal behind the rail yard's
+hut. Past the west end of the garage row a dealer sells rounds for the gun
 in hand (150 Kčs) and vests (300 Kčs): stand on a mat and press E. The mat at the Večerka's
 window sells a roll and a lemonade for 40 Kčs, which puts back half your health.
 

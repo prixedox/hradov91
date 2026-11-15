@@ -7,15 +7,19 @@ const DARK_WOOD := Color("5a3a22")
 const STEEL := Color("2c2e30")
 const BLUED := Color("1c1e22")
 const TRACER := Color("fff0c0")
+const BLADE := Color("b8bcc0")
 
 
 ## The mesh held in the right hand for `id` (null for fists). Hand origin, barrel along -Z.
 static func held(id: StringName) -> Node3D:
-	if not id in [&"bat", &"pistol", &"shotgun", &"vosa"]:
+	if not id in [&"knife", &"bat", &"pistol", &"shotgun", &"vosa", &"samopal"]:
 		return null
 	var root := Node3D.new()
 	root.name = "Held_%s" % id
 	match id:
+		&"knife":
+			MeshKit.add_box(root, "Handle", Vector3(0.025, 0.03, 0.1), Vector3(0, 0, 0), MeshKit.flat(DARK_WOOD))
+			MeshKit.add_box(root, "Barrel", Vector3(0.006, 0.025, 0.14), Vector3(0, 0.003, -0.12), MeshKit.flat(BLADE))
 		&"bat":
 			MeshKit.add_box(root, "Handle", Vector3(0.04, 0.04, 0.3), Vector3(0, -0.02, -0.1), MeshKit.flat(WOOD))
 			MeshKit.add_box(root, "Barrel", Vector3(0.07, 0.07, 0.55), Vector3(0, -0.035, -0.5), MeshKit.flat(WOOD))
@@ -26,6 +30,8 @@ static func held(id: StringName) -> Node3D:
 			_sawn_off(root)
 		&"vosa":
 			_vosa(root)
+		&"samopal":
+			_samopal(root)
 	return root
 
 
@@ -56,6 +62,24 @@ static func _vosa(root: Node3D) -> void:
 	MeshKit.add_mesh(root, "Barrel", _tube(0.007, 0.06), Vector3(0, 0.0, -0.19))
 	MeshKit.add_box(root, "Stock", Vector3(0.03, 0.008, 0.18), Vector3(0, 0.024, -0.03), black)
 	MeshKit.add_box(root, "Sight", Vector3(0.01, 0.012, 0.012), Vector3(0, 0.028, -0.15), black)
+
+
+## A rifle in the old army pattern: wooden butt and fore-end, a pressed-steel receiver,
+## a curved magazine (two boxes canted forward) and a long barrel with a front sight.
+static func _samopal(root: Node3D) -> void:
+	var wood := MeshKit.flat(WOOD)
+	var steel := MeshKit.flat(STEEL)
+	var black := MeshKit.flat(BLUED)
+	MeshKit.add_box(root, "Grip", Vector3(0.032, 0.1, 0.045), Vector3(0, -0.07, 0.02), wood)
+	MeshKit.add_box(root, "Stock", Vector3(0.04, 0.09, 0.28), Vector3(0, -0.03, 0.2), wood)
+	MeshKit.add_box(root, "Receiver", Vector3(0.042, 0.06, 0.26), Vector3(0, 0.0, -0.09), steel)
+	MeshKit.add_box(root, "Magazine", Vector3(0.026, 0.11, 0.04), Vector3(0, -0.08, -0.1), black)
+	var lower := MeshKit.add_box(root, "MagazineCurve", Vector3(0.026, 0.09, 0.04), Vector3(0, -0.16, -0.125), black)
+	lower.rotation.x = -0.35
+	MeshKit.add_box(root, "ForeEnd", Vector3(0.046, 0.045, 0.2), Vector3(0, -0.005, -0.3), wood)
+	MeshKit.add_mesh(root, "Barrel", _tube(0.009, 0.34), Vector3(0, 0.012, -0.47))
+	MeshKit.add_box(root, "Sight", Vector3(0.01, 0.03, 0.012), Vector3(0, 0.035, -0.6), black)
+	MeshKit.add_box(root, "Guard", Vector3(0.01, 0.025, 0.05), Vector3(0, -0.04, -0.02), black)
 
 
 ## A barrel: an open eight-sided tube along Z, its bore dark.

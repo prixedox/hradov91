@@ -108,8 +108,8 @@ func test_no_parked_car_in_a_lane() -> void:
 			assert_false(EstateLayout.segment_rect(r).has_point(p.pos), "parked %s at %s stands in a road" % [p.kind, p.pos])
 
 
-func test_druzba_has_pickups() -> void:
-	var l := EstateDruzba.build()
+func test_the_city_has_every_pickup() -> void:
+	var l := Hradov.build()
 	var kinds := {}
 	for p: Dictionary in l.pickups:
 		kinds[p.kind] = true

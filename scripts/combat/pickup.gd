@@ -27,9 +27,9 @@ func take(player: Player, arsenal: Arsenal) -> bool:
 	if not _available or player.health.is_dead():
 		return false
 	match kind:
-		&"bat":
-			arsenal.give(&"bat")
-		&"pistol", &"shotgun", &"vosa":
+		&"bat", &"knife":
+			arsenal.give(kind)
+		&"pistol", &"shotgun", &"vosa", &"samopal":
 			arsenal.give(kind, WeaponSpecs.get_spec(kind).pickup_ammo)
 		&"ammo":
 			var gun := ammo_for(arsenal)

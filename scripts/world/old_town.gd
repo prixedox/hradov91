@@ -168,6 +168,7 @@ static func _furnish(l: EstateLayout, rng: RandomNumberGenerator) -> void:
 	for k in 5:
 		for side: float in [-1.0, 1.0]:
 			LayoutKit.place(l, &"market_stall", c + Vector2(-66.0 + k * 4.2, -22.0 + side * 3.6), 0.0 if side < 0 else PI, 1.8, k * 2 + int(side > 0))
+	l.pickups.append({kind = &"knife", pos = c + Vector2(-71.0, -22.0)})
 	for k in 4:
 		LayoutKit.place(l, &"tree", Vector2(STATION_SQUARE.position.x + 10.0 + k * 26.0, STATION_SQUARE.end.y - 6.0), rng.randf() * TAU, 2.0, rng.randi() % 8)
 		LayoutKit.place(l, &"bench", Vector2(STATION_SQUARE.position.x + 18.0 + k * 26.0, STATION_SQUARE.end.y - 6.0), PI, 0.5)

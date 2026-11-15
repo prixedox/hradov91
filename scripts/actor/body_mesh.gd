@@ -391,10 +391,13 @@ func strike(weapon: StringName) -> void:
 		&"fists":
 			_clip = BodyClips.JAB if _jab_next else BodyClips.CROSS
 			_jab_next = not _jab_next
+		# A knife only stabs from the hand that holds it.
+		&"knife":
+			_clip = BodyClips.JAB
 		&"bat":
 			_clip = BodyClips.BAT_SWING
 		_:
-			push_error("BodyMesh.strike: no strike move for '%s', expected &\"fists\" or &\"bat\"" % weapon)
+			push_error("BodyMesh.strike: no strike move for '%s', expected &\"fists\", &\"knife\" or &\"bat\"" % weapon)
 			return
 	_clip_t = 0.0
 
@@ -404,12 +407,12 @@ func is_striking() -> bool:
 	return not _clip.is_empty() and _clip.get("strike", true)
 
 
-## Reloads `weapon` (&"pistol", &"shotgun" or &"vosa") by hand; a strike cuts it short.
+## Reloads `weapon` (a gun) by hand; a strike cuts it short.
 func reload(weapon: StringName) -> void:
 	match weapon:
 		&"shotgun":
 			_clip = BodyClips.RELOAD_SHOTGUN
-		&"vosa":
+		&"vosa", &"samopal":
 			_clip = BodyClips.RELOAD_MAG
 		&"pistol":
 			_clip = BodyClips.RELOAD_PISTOL
@@ -682,15 +685,15 @@ func _add_look(delta: float) -> void:
 ## aiming raises only the gun arm.
 func _add_aim(delta: float) -> void:
 	_raise_s = maxf(_raise_s - delta, 0.0)
-	# A sawn-off is never held in one hand: lowered across the body when not aimed.
-	if held == &"shotgun":
+	# A long gun is never held in one hand: lowered across the body when not aimed.
+	if WeaponSpecs.is_two_handed(held):
 		_blend_arms(BodyClips.CARRY_SHOTGUN, 1.0)
 	_aim_w = _ease(_aim_w, 1.0 if aim_pose or _raise_s > 0.0 else 0.0, AIM_EASE, delta)
 	if _aim_w <= 0.01:
 		return
 	var w := _aim_w
-	match held:
-		&"shotgun":
+	match &"long_gun" if WeaponSpecs.is_two_handed(held) else held:
+		&"long_gun":
 			var p := aim_pitch
 			_rot[B.SPINE] = _rot[B.SPINE].lerp(Vector3(p * 0.2, 0, 0), w)
 			for bone: int in BodyClips.AIM_SHOTGUN:
@@ -738,7 +741,7 @@ func _add_recoil(delta: float) -> void:
 		return
 	_shot_t += delta
 	var k := _kick(_shot_t, r.peak)
-	var both := held == &"shotgun" or (aim_pose and held != &"fists")
+	var both := WeaponSpecs.is_two_handed(held) or (aim_pose and held != &"fists")
 	for arm: Array in ARMS if both else GUN_ARM:
 		_rot[arm[0]] += Vector3(r.arm, 0, 0) * k
 		_rot[arm[1]] += Vector3(r.fore, 0, 0) * k

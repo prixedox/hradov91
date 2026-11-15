@@ -9,6 +9,7 @@ signal changed
 
 const GUNSHOT_RADIUS := 25.0
 const TRACER_S := 0.06
+const HIT_SOUNDS := {&"bat": &"hit_bat", &"knife": &"impact_flesh"}
 
 var current: StringName = &"fists"
 var states: Dictionary = {}
@@ -140,7 +141,7 @@ func _attack() -> void:
 		for target in hits:
 			target.take_damage(spec.damage, _player)
 		if not hits.is_empty():
-			Sfx.at(&"hit_bat" if current == &"bat" else &"hit_punch", hits[0].global_position + Vector3.UP * Combat.CHEST_HEIGHT)
+			Sfx.at(HIT_SOUNDS.get(current, &"hit_punch"), hits[0].global_position + Vector3.UP * Combat.CHEST_HEIGHT)
 		fired.emit(current, {hit = hits[0] if not hits.is_empty() else null})
 		return
 	_player.shot()

@@ -2,12 +2,14 @@ class_name WeaponSpecs
 extends RefCounted
 ## The player's weapons. Fictional names, no real manufacturer marks.
 
-const ORDER: Array[StringName] = [&"fists", &"bat", &"pistol", &"shotgun", &"vosa"]
+const ORDER: Array[StringName] = [&"fists", &"knife", &"bat", &"pistol", &"shotgun", &"vosa", &"samopal"]
 const MELEE_KEYS: Array[String] = ["name", "kind", "damage", "cooldown", "reach"]
 const HITSCAN_KEYS: Array[String] = ["name", "kind", "damage", "cooldown", "mag", "reload", "range", "spread_move", "spread_aim"]
 
 const _SPECS := {
 	&"fists": {name = "pěst", kind = &"melee", damage = 8.0, cooldown = 0.45, reach = 1.2},
+	# Short and quick: closer than the bat, but it cuts deep.
+	&"knife": {name = "nůž", kind = &"melee", damage = 30.0, cooldown = 0.4, reach = 1.1},
 	&"bat": {name = "pálka", kind = &"melee", damage = 22.0, cooldown = 0.75, reach = 1.7},
 	&"pistol": {
 		name = "Pistole P91", kind = &"hitscan", damage = 25.0, cooldown = 0.25, mag = 12,
@@ -30,7 +32,21 @@ const _SPECS := {
 		pickup_ammo = 40, kick = 0.1,
 		enemy = {damage = 5.0, every = 1.6, hit_chance = 0.3, burst = 5, keep = 8.0, range = 22.0},
 	},
+	# The army's rifle, sold off by the crate from barracks the Soviets left: hits hard, far,
+	# and climbs on a long burst.
+	&"samopal": {
+		name = "Samopal 58", kind = &"hitscan", damage = 24.0, cooldown = 0.1, mag = 30,
+		reload = 2.0, range = 120.0, spread_move = 3.5, spread_aim = 0.5,
+		auto = true, climb = 0.8, climb_max = 7.0, climb_recover = 8.0,
+		pickup_ammo = 30, kick = 0.25, two_handed = true,
+		enemy = {damage = 9.0, every = 1.8, hit_chance = 0.35, burst = 3, keep = 12.0, range = 32.0},
+	},
 }
+
+
+## True for guns held in both hands (the sawn-off, the rifle).
+static func is_two_handed(id: StringName) -> bool:
+	return _SPECS.has(id) and _SPECS[id].get("two_handed", false)
 
 
 ## Share of a pellet's (or round's) damage left after `distance` metres: all of it up
