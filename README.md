@@ -49,7 +49,7 @@ while you stay at the wheel. Pick the passenger up at the beacon, drive them acr
 get paid by the distance. Dying costs 100 Kčs and every weapon but your fists; you wake up at
 home.
 
-In a car: E get in / out (from either door) · W throttle · S brake, then reverse · A/D steer ·
+In a car: E get in / out (from either door; at speed you dive out and roll) · W throttle · S brake, then reverse · A/D steer ·
 Space handbrake · Q turns the radio dial: Rádio Kupón 101,1 (a dance hit), Dechovka Hradov
 (a brass polka), off
 

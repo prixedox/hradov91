@@ -87,7 +87,7 @@ func set_enabled(on: bool) -> void:
 
 
 func _can_act() -> bool:
-	return _enabled and not _player.is_driving() and not _player.health.is_dead()
+	return _enabled and not _player.is_driving() and not _player.is_tumbling() and not _player.health.is_dead()
 
 
 func _unhandled_input(event: InputEvent) -> void:

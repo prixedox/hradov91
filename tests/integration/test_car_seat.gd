@@ -177,3 +177,26 @@ func test_camera_aligns_behind_car() -> void:
 	await wait_seconds(4.0)
 	Input.action_release("move_forward")
 	assert_lt(absf(angle_difference(_cam.yaw, car.global_rotation.y)), 0.2)
+
+
+func test_diving_out_of_a_moving_car_hurts_and_floors_the_player_while_the_car_runs_on() -> void:
+	var car := await _park(Vector3(20, 0.3, 360))
+	await _stand_at(car.door_point(Car.RIGHT))
+	_seat.use()
+	Input.action_press("move_forward")
+	await wait_seconds(2.5)
+	Input.action_release("move_forward")
+	var speed := car.linear_velocity.length()
+	assert_gt(speed, 8.0, "the car is going fast enough to make it a dive")
+	_seat.use()
+	assert_null(_seat.car, "out at speed")
+	assert_false(car.occupied)
+	assert_true(_player.is_tumbling())
+	assert_lt(_player.health.hp, 100.0, "the road hurts")
+	assert_gt(_player.health.hp, 50.0, "but a dive at town speed does not come close to killing")
+	var left_at := car.global_position
+	await wait_seconds(0.5)
+	assert_gt(car.global_position.distance_to(left_at), 2.0, "the empty car rolls on")
+	await wait_seconds(Player.TUMBLE_DOWN_S + BodyMesh.GET_UP_S)
+	assert_false(_player.is_tumbling(), "back on their feet")
+	assert_gt(_player.global_position.distance_to(car.global_position), 2.0, "not run over by their own car")

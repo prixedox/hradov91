@@ -12,6 +12,11 @@ const MAX_ENTER_SPEED := 2.0
 const CHASE_HEIGHT := 1.4
 const CHASE_ARM := 6.5
 const EXIT_END_GAP := 0.8
+## Diving out of a moving car: health lost per m/s over MAX_ENTER_SPEED, the share of
+## the car's speed the body keeps, and how far out from the door it lands.
+const BAIL_DAMAGE_PER_MS := 1.2
+const BAIL_KEEP := 0.35
+const BAIL_GAP := 0.6
 ## The one real headlight in the game, on the player's car after dark (others fake a pool).
 const BEAM_ENERGY := 14.0
 const BEAM_RANGE := 30.0
@@ -150,6 +155,7 @@ func _carjack(taken: Car) -> void:
 
 func _try_exit() -> void:
 	if car.linear_velocity.length() > MAX_ENTER_SPEED:
+		_bail()
 		return
 	var spots := _exit_spots(car)
 	for i in spots.size():
@@ -159,6 +165,22 @@ func _try_exit() -> void:
 				car.swing_door(Car.LEFT if i == 0 else Car.RIGHT)
 			_leave(spots[i])
 			return
+
+
+## Out of a moving car through a free door, rolling on the road; the car runs on empty.
+func _bail() -> void:
+	for side: int in [Car.LEFT, Car.RIGHT]:
+		var out := car.global_basis.x * (-1.0 if side == Car.LEFT else 1.0)
+		var spot := _floor_under(car.door_point(side) + out * BAIL_GAP)
+		if not _is_free(car, spot):
+			continue
+		var speed := car.linear_velocity.length()
+		var slide := Vector3(car.linear_velocity.x, 0, car.linear_velocity.z) * BAIL_KEEP + out * 2.0
+		car.swing_door(side)
+		_leave(spot)
+		_player.take_damage((speed - MAX_ENTER_SPEED) * BAIL_DAMAGE_PER_MS, null)
+		_player.tumble(slide)
+		return
 
 
 ## Out of the car no matter what (the player died), straight to `to`: never next to

@@ -43,7 +43,7 @@ const CONTROLS: Array[Array] = [
 	["Chůze", "WASD · Shift běh · Alt pomalu · mezerník skok"],
 	["Rozhlížení", "myš (klikni do hry)"],
 	["Boj", "LMB rána / výstřel · RMB mířit · R přebít · 1–9 nebo kolečko zbraně"],
-	["Auto", "E nastoupit / vystoupit · W plyn · S brzda, couvání · A/D řízení · mezerník ruční brzda · Q rádio"],
+	["Auto", "E nastoupit / vystoupit, za jízdy vyskočit · W plyn · S brzda, couvání · A/D řízení · mezerník ruční brzda · Q rádio"],
 	["Mise", "vejdi do zlatého sloupu světla · E mluvit, přeskočit větu"],
 	["Uložení", "E na zelené rohožce u domu"],
 	["Kdykoli", "Esc pauza · F12 snímek obrazovky"],

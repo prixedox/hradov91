@@ -12,6 +12,8 @@ const STEP_HEIGHT := 0.35
 const TURN_RATE := 12.0
 ## The player's look; a car seats a body built from it while the player drives.
 const BODY_SEED := 0
+## Lying in the road after diving out of a moving car, before getting up.
+const TUMBLE_DOWN_S := 1.0
 
 @export var camera_yaw_source: Node3D
 var health := Health.new()
@@ -21,6 +23,8 @@ var _driving := false
 var _aiming := false
 var _body: BodyMesh
 var _shape: CollisionShape3D
+## Seconds left on the ground and then getting up after a tumble; no control meanwhile.
+var _tumble_s := 0.0
 
 
 func _init() -> void:
@@ -58,6 +62,7 @@ func take_damage(amount: float, from: Node3D) -> void:
 ## Back on their feet at `pos`, healed, with no armour and nothing in motion.
 func respawn_at(pos: Vector3) -> void:
 	health.reset()
+	_tumble_s = 0.0
 	_body.rise()
 	velocity = Vector3.ZERO
 	teleport(pos)
@@ -73,6 +78,19 @@ func teleport(pos: Vector3) -> void:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	_shape.disabled = _driving
+
+
+## Thrown to the ground sliding at `slide` (m/s), then back up after a moment.
+func tumble(slide: Vector3) -> void:
+	if health.is_dead():
+		return
+	velocity = slide
+	_body.fall()
+	_tumble_s = TUMBLE_DOWN_S + BodyMesh.GET_UP_S
+
+
+func is_tumbling() -> bool:
+	return _tumble_s > 0.0
 
 
 func set_input_enabled(on: bool) -> void:
@@ -149,13 +167,17 @@ func set_driving(on: bool) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _tumble_s > 0.0:
+		_tumble_s -= delta
+		if _tumble_s <= BodyMesh.GET_UP_S and _tumble_s + delta > BodyMesh.GET_UP_S and not health.is_dead():
+			_body.get_up()
 	var wish := _wish_dir()
 	var gait := FootMotor.Gait.RUN
 	if _input_enabled and Input.is_action_pressed("sprint"):
 		gait = FootMotor.Gait.SPRINT
 	elif _input_enabled and Input.is_action_pressed("walk"):
 		gait = FootMotor.Gait.WALK
-	var jump := _input_enabled and Input.is_action_just_pressed("jump")
+	var jump := _input_enabled and not is_tumbling() and Input.is_action_just_pressed("jump")
 	velocity = FootMotor.step(velocity, wish, gait, is_on_floor(), jump, delta)
 	StepUp.apply(self, delta, RADIUS, STEP_HEIGHT)
 	move_and_slide()
@@ -171,7 +193,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _wish_dir() -> Vector3:
-	if not _input_enabled:
+	if not _input_enabled or is_tumbling():
 		return Vector3.ZERO
 	var v := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var yaw := camera_yaw_source.global_rotation.y if camera_yaw_source else 0.0
