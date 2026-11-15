@@ -57,6 +57,8 @@ func give(id: StringName, ammo := 0) -> void:
 func select(id: StringName) -> void:
 	if not states.has(id) or id == current:
 		return
+	if states[current].is_reloading():
+		Sfx.stop(StringName("reload_%s" % current))
 	states[current].cancel_reload()
 	current = id
 	_show_held()

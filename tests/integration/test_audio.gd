@@ -67,6 +67,20 @@ func test_reload_clicks() -> void:
 	assert_has(_sfx.sounding(), &"shot_vosa")
 
 
+func test_switching_weapons_cuts_the_reload_short() -> void:
+	_arsenal.give(&"vosa", 40)
+	_arsenal.select(&"vosa")
+	Input.action_press("fire")
+	await wait_physics_frames(4)
+	Input.action_release("fire")
+	Input.action_press("reload")
+	await wait_physics_frames(2)
+	Input.action_release("reload")
+	assert_has(_sfx.sounding(), &"reload_vosa")
+	_arsenal.select(&"fists")
+	assert_does_not_have(_sfx.sounding(), &"reload_vosa")
+
+
 func test_swinging_the_bat_whooshes() -> void:
 	_arsenal.give(&"bat")
 	_arsenal.select(&"bat")

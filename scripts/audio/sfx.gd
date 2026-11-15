@@ -99,6 +99,12 @@ static func at(sound: StringName, pos: Vector3, volume_db := 0.0) -> void:
 		_current.play(sound, pos, volume_db)
 
 
+## Silences every voice playing `sound`, e.g. a reload cut short by a weapon switch.
+static func stop(sound: StringName) -> void:
+	if _current:
+		_current.cut(sound)
+
+
 ## A footstep at `pos` (feet), on whatever ground lies there.
 static func footstep(pos: Vector3, volume_db: float) -> void:
 	if _current:
@@ -133,6 +139,12 @@ func play(sound: StringName, pos: Vector3, volume_db := 0.0) -> AudioStreamPlaye
 	_playing[i] = sound
 	_started[i] = Time.get_ticks_msec()
 	return v
+
+
+func cut(sound: StringName) -> void:
+	for i in VOICES:
+		if _playing[i] == sound:
+			_voices[i].stop()
 
 
 func step(pos: Vector3, volume_db: float) -> AudioStreamPlayer3D:
