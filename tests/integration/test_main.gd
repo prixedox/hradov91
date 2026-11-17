@@ -81,7 +81,7 @@ func _enter_first_car(main: Node) -> Car:
 
 func test_main_has_cars_and_seat() -> void:
 	var main: Node = await _boot()
-	assert_eq(main.get_node("World/Cars").get_child_count(), main.layout.parked.size() + Population.TRAFFIC, "parked cars plus traffic")
+	assert_eq(main.get_node("World/Cars").get_child_count(), main.layout.parked.size() + Population.TRAFFIC + 1, "parked cars, traffic and the patrol car outside the police station")
 	assert_not_null(main.seat)
 	var car := await _enter_first_car(main)
 	assert_same(main.seat.car, car)

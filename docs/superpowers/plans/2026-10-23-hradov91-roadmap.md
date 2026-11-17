@@ -51,7 +51,8 @@ slice for 30 minutes and calls it a fun toy.
     - the gun dealer by the Družba garages;
     - the Večerka snack window;
     - Bureš's paint shop;
-    - racketeer crews to fight for their takings at three spots.
+    - racketeer crews to fight for their takings at three spots;
+    - vigilante chases in a stolen patrol car.
 
 ## Phase 3 — Toward full scale
 

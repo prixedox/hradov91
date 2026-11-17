@@ -267,3 +267,10 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
     150 s for 400, 600 or 900 Kčs; a cleared spot stays quiet for 10 minutes (not saved).
     `MissionMarker` takes a colour.
   Suites: unit 298/298, integration 307/307.
+- 2026-11-17: Vigilante chases (`VigilanteJobs`), the genre's other loved side job.
+  - A patrol car is parked at the avenue kerb outside the police station. Taking it is a
+    crime; once the stars are gone, any police car the player drives gets radio calls.
+  - Each call spawns a thief's car 90–220 m away on a clear lane, fleeing (`flee`); wreck
+    it or stop it within 120 s (`stop_car`). Catch n in a row pays n × 150 Kčs; a miss
+    resets the run, and so does leaving the car between calls.
+  Suites: unit 298/298, integration 308/308.

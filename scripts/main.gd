@@ -48,6 +48,7 @@ var gun_dealer: GunDealer
 var snack_counter: SnackCounter
 var taxi_fares: TaxiFares
 var turf_fights: TurfFights
+var vigilante: VigilanteJobs
 var minimap: Minimap
 var sfx: Sfx
 var ambience: Ambience
@@ -213,6 +214,13 @@ func _ready() -> void:
 		add_child(turf_fights)
 		turf_fights.setup(self, turf_sites(layout))
 		minimap.turf = turf_fights.waiting
+	if layout.places.has(&"police_hq"):
+		vigilante = VigilanteJobs.new()
+		add_child(vigilante)
+		vigilante.setup(self, world.get_node("Cars"))
+		# At the avenue kerb, the other side of the door from where the story parks its car.
+		var hq: Vector3 = layout.places[&"police_hq"].pos
+		vigilante.park_patrol_car(Vector3(hq.x + 8.0, 0, Hradov.AVENUE_Z + 2.5), PI / 2.0)
 	if layout.places.has(&"chop_shop"):
 		var shop: Dictionary = layout.places[&"chop_shop"]
 		respray = Respray.build(self, shop.pos + Vector3(0, GroundBuilder.AREA_TOP, 0), shop.facing)
