@@ -25,6 +25,7 @@ var has_arrived := false
 
 var _goal := Vector2.ZERO
 var _pursuer: Node3D
+var _quarry: Node3D
 var _reroute_s := 0.0
 var _stuck_s := 0.0
 var _back_up_s := 0.0
@@ -50,6 +51,16 @@ static func flee(target: Car, graph: LaneGraph, pursuer: Node3D) -> StoryDriver:
 	return d
 
 
+## Puts a driver in `target` who chases `quarry` (a car) along the lanes and never arrives.
+static func chase(target: Car, graph: LaneGraph, quarry: Node3D) -> StoryDriver:
+	var pos := Vector2(target.global_position.x, target.global_position.z)
+	var d := _attach(target, graph, graph.nearest_lane(pos))
+	d._quarry = quarry
+	d.brain.cruise = FLEE_CRUISE
+	d.brain.junction_speed = FLEE_JUNCTION
+	return d
+
+
 static func _attach(target: Car, graph: LaneGraph, lane: int) -> StoryDriver:
 	var d := StoryDriver.new()
 	d.name = "StoryDriver"
@@ -68,6 +79,8 @@ func _physics_process(delta: float) -> void:
 	var pos := Vector2(car.global_position.x, car.global_position.z)
 	if _pursuer:
 		_flee_route(pos, delta)
+	elif _quarry:
+		_chase_route(delta)
 	elif not has_arrived and pos.distance_to(_goal) <= ARRIVE_RADIUS:
 		has_arrived = true
 		arrived.emit()
@@ -97,6 +110,15 @@ func _flee_route(pos: Vector2, delta: float) -> void:
 		if end.distance_to(from) > best.distance_to(from) and (end - pos).dot(pos - from) > 0.0:
 			best = end
 	brain.set_route(LaneRoute.find(brain.graph, brain.lane, best))
+
+
+## Heads for where the quarry is now, rerouted now and then as it runs.
+func _chase_route(delta: float) -> void:
+	_reroute_s -= delta
+	if _reroute_s > 0.0 or not is_instance_valid(_quarry):
+		return
+	_reroute_s = REROUTE_S
+	brain.set_route(LaneRoute.find(brain.graph, brain.lane, Vector2(_quarry.global_position.x, _quarry.global_position.z)))
 
 
 func _unstick(delta: float, want: float) -> void:

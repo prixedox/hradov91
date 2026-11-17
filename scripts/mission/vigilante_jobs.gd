@@ -59,38 +59,21 @@ func _physics_process(delta: float) -> void:
 ## A chase starting near `from`: a mission Dictionary for the runner, or {} when no lane
 ## in range is clear (the radio tries again a moment later).
 func job_near(from: Vector3) -> Dictionary:
-	var graph := _main.lane_graph
 	var taken: Array[Vector3] = []
 	for c in _cars.get_children():
 		if c is Car:
 			taken.append(c.global_position)
-	var spots: Array[Vector3] = []
-	var yaws: Array[float] = []
-	for info: Dictionary in graph.lanes:
-		var pts: PackedVector2Array = info.points
-		for i in range(2, pts.size() - 2):
-			var at := Vector3(pts[i].x, 0, pts[i].y)
-			var d := Vector2(at.x - from.x, at.z - from.z).length()
-			if d >= SPAWN_RANGE.x and d <= SPAWN_RANGE.y and _clear(at, taken):
-				spots.append(at)
-				yaws.append(atan2(-info.dir.x, -info.dir.y))
+	var spots := _main.lane_graph.open_spots(from, SPAWN_RANGE, taken, CLEAR_M)
 	if spots.is_empty():
 		return {}
-	var k := _rng.randi() % spots.size()
+	var spot: Dictionary = spots[_rng.randi() % spots.size()]
 	var pay := (level + 1) * PAY_PER_LEVEL
-	return {id = ID, title = "", start = spots[k], steps = [
-		{type = &"spawn_car", id = &"thief", kind = CarSpecs.KINDS[_rng.randi() % CarSpecs.KINDS.size()], paint = _rng.randi() % 6, at = spots[k], yaw = yaws[k]},
+	return {id = ID, title = "", start = spot.at, steps = [
+		{type = &"spawn_car", id = &"thief", kind = CarSpecs.KINDS[_rng.randi() % CarSpecs.KINDS.size()], paint = _rng.randi() % 6, at = spot.at, yaw = spot.yaw},
 		{type = &"flee", id = &"thief", who = THIEVES[_rng.randi() % THIEVES.size()]},
 		{type = &"stop_car", id = &"thief", limit = LIMIT_S, text = "Hlídka %d: zastav ukradené auto, nebo ho rozbij." % (level + 1)},
 		{type = &"pay", amount = pay},
 	]}
-
-
-func _clear(at: Vector3, taken: Array[Vector3]) -> bool:
-	for p in taken:
-		if Vector2(p.x - at.x, p.z - at.z).length() < CLEAR_M:
-			return false
-	return true
 
 
 func _on_completed(id: StringName, _choices: Dictionary) -> void:

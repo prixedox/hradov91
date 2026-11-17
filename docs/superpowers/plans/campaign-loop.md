@@ -303,3 +303,13 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
     him and the wallet (80–260 Kčs) is Pavel's; hurting a mugger is no crime. Past 140 m
     or 45 s he is gone. A tough victim may fight back on their own.
   Suites: unit 299/299, integration 316/316.
+- 2026-11-17: Police chases in town, the other half of "random crimes and the police
+  responding". Street events now pick a mugging or a chase at even odds.
+  - A stolen car starts on a clear lane 60–160 m away and flees (`StoryDriver.flee`); a
+    patrol car with its siren on starts 22 m behind and chases it (new `StoryDriver.chase`,
+    rerouting to the quarry every 3 s). The stolen car is on the radar.
+  - Wreck the stolen car: the police pay 300 Kčs. Past 260 m or after 90 s both cars go.
+  - `LaneGraph.open_spots` finds clear lane spots for this and for the vigilante jobs.
+  - Getting into a car with a scripted driver now takes the wheel from them (`CarSeat`),
+    as carjacking traffic always did.
+  Suites: unit 299/299, integration 318/318.

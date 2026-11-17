@@ -38,3 +38,34 @@ func test_a_mugger_left_alone_gets_away() -> void:
 	await wait_physics_frames(3)
 	assert_null(main.street_events.mugger, "out of reach, he is gone")
 	assert_eq(main.minimap.alerts.call().size(), 0)
+
+
+func test_a_patrol_car_chases_a_stolen_car_and_wrecking_it_pays() -> void:
+	var main: Node = await _boot()
+	assert_true(main.street_events.start_police_chase(), "a lane is clear for the chase")
+	var thief: Car = main.street_events.thief_car
+	var police: Car = main.street_events.police_car
+	assert_true(police.siren, "siren on")
+	assert_not_null(thief.get_node_or_null("StoryDriver"), "the thief drives himself")
+	assert_not_null(police.get_node_or_null("StoryDriver"), "and the police after him")
+	var start := thief.global_position
+	await wait_seconds(3.0)
+	assert_gt(thief.global_position.distance_to(start), 10.0, "the thief is off")
+	assert_gt(police.linear_velocity.length(), 3.0, "the police follow")
+	assert_eq(main.minimap.alerts.call().size(), 1, "the stolen car is on the radar")
+	var money: int = main.wallet.money
+	thief.damage.wreck()
+	await wait_physics_frames(2)
+	assert_eq(main.wallet.money, money + StreetEvents.CHASE_REWARD, "the police pay a reward")
+	assert_false(main.street_events.is_busy(), "the event is over")
+	assert_false(police.siren)
+
+
+func test_a_chase_out_of_sight_is_cleared_away() -> void:
+	var main: Node = await _boot()
+	assert_true(main.street_events.start_police_chase())
+	var thief: Car = main.street_events.thief_car
+	main.player.global_position = thief.global_position + Vector3(StreetEvents.CHASE_GONE_M + 30.0, 0.2, 0)
+	await wait_physics_frames(3)
+	assert_false(is_instance_valid(thief) and not thief.is_queued_for_deletion(), "both cars go")
+	assert_false(main.street_events.is_busy())

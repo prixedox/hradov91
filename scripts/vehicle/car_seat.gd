@@ -97,6 +97,10 @@ func _try_enter() -> void:
 		_carjack(car)
 	if car.has_meta("police") and not car.has_meta("stolen"):
 		_steal_police_car(car)
+	# A scripted driver (a chase, a story car) stops steering once the player has the wheel.
+	var scripted := car.get_node_or_null("StoryDriver")
+	if scripted:
+		scripted.queue_free()
 	car.swing_door(best_side)
 	car.seat(BodyMesh.build(Player.BODY_SEED), Car.LEFT)
 	_add_beam(car)

@@ -1,8 +1,10 @@
 class_name StreetEvents
 extends Node3D
-## Things that happen in town without the player: now and then, somewhere near but not
-## on top of them, a mugger jumps a passer-by and runs off with the wallet. Stop him (put
-## him down or beat him) and the wallet's cash is yours; let him go and he is gone.
+## Things that happen in town without the player, now and then and somewhere near:
+## - a mugger jumps a passer-by and runs off with the wallet; stop him (put him down or
+##   beat him) and the wallet's cash is yours, let him go and he is gone;
+## - a patrol car with its siren on chases a stolen car through the streets; wreck the
+##   thief's car and the police pay a reward.
 
 const EVERY_S := Vector2(70.0, 130.0)
 ## The victim is picked this far from the player.
@@ -16,9 +18,22 @@ const ESCAPE_M := 140.0
 const ESCAPE_S := 45.0
 const WALLET := Vector2i(80, 260)
 const ALERT := "Přepadení! Chyť zloděje (červená tečka na radaru)."
+## The stolen car starts this far from the player, the patrol car this far behind it.
+const CHASE_RANGE := Vector2(60.0, 160.0)
+const CHASE_GAP := 22.0
+const CHASE_CLEAR := 12.0
+## The chase is over past this distance from the player, or after this long.
+const CHASE_GONE_M := 260.0
+const CHASE_S := 90.0
+const CHASE_REWARD := 300
+const CHASE_ALERT := "Policie honí kradené auto! Rozbij ho a dostaneš odměnu."
 
 ## The mugger now loose, or null.
 var mugger: Pedestrian
+## The stolen car and the patrol car after it, while a chase is on; else null.
+var thief_car: Car
+var police_car: Car
+var _chase_s := 0.0
 var _main: Main
 var _rng := RandomNumberGenerator.new()
 var _next_s := 0.0
@@ -38,20 +53,33 @@ func alerts() -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	if is_instance_valid(mugger):
 		out.append(mugger.global_position)
+	if is_instance_valid(thief_car):
+		out.append(thief_car.global_position)
 	return out
+
+
+func is_busy() -> bool:
+	return is_instance_valid(mugger) or is_instance_valid(thief_car)
 
 
 func _physics_process(delta: float) -> void:
 	if is_instance_valid(mugger):
 		_follow_mugger(delta)
+	if is_instance_valid(thief_car):
+		_follow_chase(delta)
+	if is_busy():
 		return
 	mugger = null
+	thief_car = null
 	if _main.missions.is_running() or _main.wanted.stars > 0 or _main.player.health.is_dead():
 		return
 	_next_s -= delta
 	if _next_s <= 0.0:
 		_next_s = _rng.randf_range(EVERY_S.x, EVERY_S.y)
-		start_mugging()
+		if _rng.randf() < 0.5:
+			start_mugging()
+		else:
+			start_police_chase()
 
 
 ## A mugger jumps someone near the player; false when nobody suitable is about.
@@ -114,3 +142,65 @@ func _caught() -> void:
 func _drop_mugger() -> void:
 	mugger.queue_free()
 	mugger = null
+
+
+## A patrol car chases a stolen car near the player; false when no lane is clear for it.
+func start_police_chase() -> bool:
+	var cars := _main.world.get_node("Cars")
+	var taken: Array[Vector3] = []
+	for c in cars.get_children():
+		if c is Car:
+			taken.append(c.global_position)
+	var spots := _main.lane_graph.open_spots(_main.player.global_position, CHASE_RANGE, taken, CHASE_CLEAR)
+	if spots.is_empty():
+		return false
+	var spot: Dictionary = spots[_rng.randi() % spots.size()]
+	var basis := Basis(Vector3.UP, spot.yaw)
+	thief_car = CarBuilder.build(CarSpecs.KINDS[_rng.randi() % CarSpecs.KINDS.size()], _rng.randi())
+	cars.add_child(thief_car)
+	thief_car.global_transform = Transform3D(basis, spot.at + Vector3.UP * 0.3)
+	thief_car.seat(BodyMesh.build(_rng.randi()), Car.LEFT)
+	police_car = CarBuilder.build_police(_rng.randi())
+	cars.add_child(police_car)
+	# Behind the thief on the same lane: yaw 0 faces -Z, so behind is +Z turned by the yaw.
+	police_car.global_transform = Transform3D(basis, spot.at + basis * Vector3(0, 0.3, CHASE_GAP))
+	police_car.seat(BodyMesh.build_officer(_rng.randi()), Car.LEFT)
+	police_car.siren = true
+	StoryDriver.flee(thief_car, _main.lane_graph, police_car)
+	StoryDriver.chase(police_car, _main.lane_graph, thief_car)
+	_chase_s = 0.0
+	_main.hud.flash_message(CHASE_ALERT, 4.0)
+	return true
+
+
+func _follow_chase(delta: float) -> void:
+	_chase_s += delta
+	if thief_car.is_wrecked():
+		_main.wallet.earn(CHASE_REWARD)
+		Sfx.ui(&"till")
+		_main.hud.flash_message("Odměna od policie: +%d Kčs" % CHASE_REWARD, 3.0)
+		_end_chase(false)
+		return
+	var far := thief_car.global_position.distance_to(_main.player.global_position) > CHASE_GONE_M
+	if far or _chase_s > CHASE_S:
+		_end_chase(true)
+
+
+## Lets the chase go: the cars drive off and are cleared once nobody is in them, or at
+## once when `clear_now` (they are far away or the time is up).
+func _end_chase(clear_now: bool) -> void:
+	for c: Car in [thief_car, police_car]:
+		if not is_instance_valid(c) or c == _main.seat.car:
+			continue
+		if clear_now:
+			c.queue_free()
+		else:
+			c.siren = false
+			get_tree().create_timer(Pedestrian.CORPSE_TIME, false, true).timeout.connect(_clear_unless_driven.bind(c))
+	thief_car = null
+	police_car = null
+
+
+func _clear_unless_driven(c: Car) -> void:
+	if is_instance_valid(c) and c != _main.seat.car:
+		c.queue_free()

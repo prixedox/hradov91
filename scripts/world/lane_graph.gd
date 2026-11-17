@@ -180,3 +180,25 @@ func _reaches_all(adj: Array[PackedInt32Array]) -> bool:
 				count += 1
 				stack.append(m)
 	return count == lanes.size()
+
+
+## Lane points between `range` metres from `from`, at least `clear` metres from every
+## position in `taken`, away from the lane ends where junctions are: [{at, yaw}], yaw
+## facing along the lane.
+func open_spots(from: Vector3, range: Vector2, taken: Array[Vector3], clear: float) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for info: Dictionary in lanes:
+		var pts: PackedVector2Array = info.points
+		for i in range(2, pts.size() - 2):
+			var at := Vector3(pts[i].x, 0, pts[i].y)
+			var d := Vector2(at.x - from.x, at.z - from.z).length()
+			if d < range.x or d > range.y:
+				continue
+			var free := true
+			for p in taken:
+				if Vector2(p.x - at.x, p.z - at.z).length() < clear:
+					free = false
+					break
+			if free:
+				out.append({at = at, yaw = atan2(-info.dir.x, -info.dir.y)})
+	return out
