@@ -274,3 +274,12 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
     it or stop it within 120 s (`stop_car`). Catch n in a row pays n × 150 Kčs; a miss
     resets the run, and so does leaving the car between calls.
   Suites: unit 298/298, integration 308/308.
+- 2026-11-17: Stunt jumps (`StuntJumps`, prop `ramp`): four plank ramps on brick stacks,
+  added to the layout by `Hradov.build`, two in Družba, one on an old-town square, one by
+  the industrial avenue.
+  - Leaving the ground within 4.5 m of a lip at 11 m/s or more slows time to 0.45 until
+    the car lands; landing intact 12 m or more from the lip pays 300 Kčs, once per ramp.
+  - Paid ramps are saved as `jumps`.
+  - A test floods open ground from each run-up to a road, so no ramp sits in a closed
+    courtyard (the first old-town pick did).
+  Suites: unit 298/298, integration 311/311.

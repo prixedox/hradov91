@@ -27,6 +27,7 @@ static func build() -> EstateLayout:
 	OldTown.add(l)
 	IndustrialZone.add(l)
 	_drop_buried_props(l)
+	StuntJumps.add_ramps(l)
 	return l
 
 

@@ -56,6 +56,9 @@ const PRODUCE: Array[Color] = [Color("e8862a"), Color("b8302a"), Color("8ab04a")
 const LAUNDRY: Array[Color] = [Color("e8e4da"), Color("c84a3a"), Color("4a78b8"), Color("e0c050"), Color("7aa86a"), Color("d890a8")]
 const WASHING_LOOKS := 4
 const TRUNK_RADIUS := 0.22
+const RAMP_LENGTH := 7.0
+const RAMP_WIDTH := 3.2
+const RAMP_ANGLE := deg_to_rad(15.0)
 const CROWN_CLUSTERS := 12
 
 static var _lamp_glow: StandardMaterial3D
@@ -144,6 +147,7 @@ static func build(prop: Dictionary) -> StaticBody3D:
 		&"scrap": _scrap(body, _look(prop))
 		&"market_stall": _market_stall(body, _look(prop))
 		&"washing_line": _washing_line(body, _look(prop))
+		&"ramp": _ramp(body)
 		_:
 			push_error("PropBuilder.build: unknown prop kind '%s' in %s" % [prop.kind, prop])
 	if prop.kind != &"tree":
@@ -350,6 +354,27 @@ static func _bench(body: StaticBody3D) -> void:
 	MeshKit.add_box(body, "Back", Vector3(1.8, 0.35, 0.06), Vector3(0, 0.6, -0.22), wood)
 	for x: float in [-0.8, 0.8]:
 		MeshKit.add_box(body, "Leg", Vector3(0.08, 0.42, 0.4), Vector3(x, 0, 0), MeshKit.flat(METAL))
+
+
+## A jump ramp knocked together from scaffold planks on a stack of bricks, rising towards
+## local -Z, its low edge flush with the ground.
+static func _ramp(body: StaticBody3D) -> void:
+	var a := RAMP_ANGLE
+	var deck := Vector3(RAMP_WIDTH, 0.25, RAMP_LENGTH)
+	var tilt := Basis(Vector3.RIGHT, a)
+	var centre := Vector3(0, RAMP_LENGTH / 2.0 * sin(a) - deck.y / 2.0 * cos(a) + 0.02, 0)
+	var planks := MeshKit.add_box(body, "Deck", deck, Vector3.ZERO, MeshKit.flat(Color("8a6a42")), Vector2(1.0, 0.25))
+	# add_box puts a box's bottom at `pos`; the deck is placed by its centre instead.
+	planks.transform = Transform3D(tilt, centre - tilt * Vector3(0, deck.y / 2.0, 0))
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = deck
+	shape.shape = box
+	shape.transform = Transform3D(tilt, centre)
+	body.add_child(shape)
+	var lip := RAMP_LENGTH / 2.0 * cos(a)
+	var under := RAMP_LENGTH * sin(a) - 0.2
+	_solid(body, "Bricks", Vector3(RAMP_WIDTH - 0.4, under, 0.8), Vector3(0, 0, -lip + 0.5), MeshKit.flat(Color("9a4a36")))
 
 
 ## A painted pipe cube (prolézačka): colliders on the posts only, so kids' gaps stay open.

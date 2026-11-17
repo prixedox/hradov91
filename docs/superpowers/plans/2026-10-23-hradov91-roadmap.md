@@ -52,7 +52,8 @@ slice for 30 minutes and calls it a fun toy.
     - the Večerka snack window;
     - Bureš's paint shop;
     - racketeer crews to fight for their takings at three spots;
-    - vigilante chases in a stolen patrol car.
+    - vigilante chases in a stolen patrol car;
+    - four stunt-jump ramps.
 
 ## Phase 3 — Toward full scale
 

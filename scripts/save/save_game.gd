@@ -20,6 +20,7 @@ static func capture(main: Main) -> Dictionary:
 		clock_minutes = main.clock.minutes,
 		story = main.campaign.progress,
 		choices = main.campaign.choices,
+		jumps = main.stunt_jumps.done,
 	}
 
 
@@ -52,6 +53,10 @@ static func validate(data: Dictionary) -> String:
 	if data.has("choices"):
 		if not data.choices is Dictionary or data.choices.values().any(func(v: Variant) -> bool: return not (v is String or v is StringName)):
 			return "save choices %s is not an object of named choices" % [data.get("choices")]
+	# Saves from before the ramps have no jumps field: none are done yet.
+	if data.has("jumps"):
+		if not data.jumps is Array or data.jumps.any(func(v: Variant) -> bool: return not ((v is int or v is float) and v >= 0 and v < StuntJumps.RAMPS.size())):
+			return "save jumps %s is not a list of ramp numbers 0..%d" % [data.get("jumps"), StuntJumps.RAMPS.size() - 1]
 	var current: String = str(data.get("current", ""))
 	if current != "fists" and not data.weapons.has(current):
 		return "save current weapon '%s' is not owned" % current
@@ -78,6 +83,9 @@ static func apply(data: Dictionary, main: Main) -> void:
 	for key: String in data.get("choices", {}):
 		main.campaign.choices[StringName(key)] = StringName(data.choices[key])
 	main.campaign.set_progress(int(data.get("story", 0)))
+	main.stunt_jumps.done.clear()
+	for i in data.get("jumps", []):
+		main.stunt_jumps.done.append(int(i))
 
 
 static func write(path: String, data: Dictionary) -> Error:

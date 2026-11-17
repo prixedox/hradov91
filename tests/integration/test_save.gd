@@ -34,14 +34,17 @@ func test_round_trip() -> void:
 	main.arsenal.select(&"pistol")
 	main.clock.minutes = 600.0
 	main.campaign.choices = {&"cleaner": &"saved"}
+	main.stunt_jumps.done.assign([0, 2])
 	var data := SaveGame.capture(main)
 	assert_eq(SaveGame.validate(data), "")
 	assert_eq(SaveGame.write(PATH, data), OK)
 	main.wallet.money = 1
 	main.arsenal.strip_to_fists()
 	main.campaign.choices = {}
+	main.stunt_jumps.done.clear()
 	SaveGame.apply(SaveGame.read(PATH), main)
 	assert_eq(main.wallet.money, 777)
+	assert_eq(main.stunt_jumps.done, [0, 2] as Array[int], "paid jumps stay paid")
 	assert_eq(main.campaign.choices, {&"cleaner": &"saved"}, "story choices come back as names")
 	assert_eq(main.player.health.armour, 30.0)
 	assert_eq(main.arsenal.current, &"pistol")

@@ -49,6 +49,7 @@ var snack_counter: SnackCounter
 var taxi_fares: TaxiFares
 var turf_fights: TurfFights
 var vigilante: VigilanteJobs
+var stunt_jumps: StuntJumps
 var minimap: Minimap
 var sfx: Sfx
 var ambience: Ambience
@@ -214,6 +215,9 @@ func _ready() -> void:
 		add_child(turf_fights)
 		turf_fights.setup(self, turf_sites(layout))
 		minimap.turf = turf_fights.waiting
+	stunt_jumps = StuntJumps.new()
+	add_child(stunt_jumps)
+	stunt_jumps.setup(self)
 	if layout.places.has(&"police_hq"):
 		vigilante = VigilanteJobs.new()
 		add_child(vigilante)
