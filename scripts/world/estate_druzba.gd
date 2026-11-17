@@ -61,6 +61,7 @@ static func build() -> EstateLayout:
 	l.spawn = Vector3(70, 0, 79)
 	l.pickups = [
 		{kind = &"bat", pos = Vector2(96, 41)},
+		{kind = &"crowbar", pos = Vector2(116, 41)},
 		{kind = &"pistol", pos = Vector2(294, 335)},
 		{kind = &"shotgun", pos = Vector2(136, 33)},
 		{kind = &"vosa", pos = Vector2(274, 356)},

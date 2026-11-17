@@ -31,15 +31,18 @@ tools/test.sh res://tests/integration  # scene-level tests
 On foot: WASD move · Shift sprint · Alt walk · Space jump · mouse look (click the game to capture it)
 
 Fighting: LMB hit / shoot (hold for the Vosa and the Samopal) · RMB aim over the shoulder ·
-R reload · 1–9 or mouse wheel to switch between pěst (fists), nůž (a knife), pálka (bat),
-Pistole P91, the upilovaná brokovnice (a sawn-off, two shells that knock people over up close),
-the Vosa machine pistol, the Samopal 58 army rifle, the zápalná láhev (a petrol bomb that sets
-the ground alight for 8 s) and the granát (it bounces, and goes off 2.2 s after the throw,
-flooring anyone close). Walk over pickups to take them: the bat
+R reload · mouse wheel, or 1–6 to pick a group (press again for the next weapon in it):
+1 hand to hand: pěst (fists), nůž (a knife), pálka (bat), páčidlo (a crowbar, slower and harder);
+2 pistols: Pistole P91, Pistole Sokol (eight heavier rounds); 3 the upilovaná brokovnice (a
+sawn-off, two shells that knock people over up close); 4 the Vosa machine pistol; 5 rifles: the
+Samopal 58 army rifle, the Opakovačka (a five-round bolt-action, dead on when aimed standing
+still); 6 thrown: the zápalná láhev (a petrol bomb that sets the ground alight for 8 s) and the
+granát (it bounces, and goes off 2.2 s after the throw, flooring anyone close). Walk over pickups to take them: the bat
 by the garages, the sawn-off at the far end of the garage row, the pistol behind the herna, the
-Vosa behind the pub, ammo (for the gun in hand) at the boiler house, armour by the playground,
+Vosa behind the pub, the crowbar by the garages next to the bat, ammo (for the gun in hand) at the boiler house, armour by the playground,
 the knife between the market stalls on the main square, the Samopal behind the rail yard's
-hut, petrol bombs by the station square's bins and grenades behind the steelworks' guard hut.
+hut, the Sokol among the scrap behind the chop shop, the Opakovačka by the main square's phone
+booth, petrol bombs by the station square's bins and grenades behind the steelworks' guard hut.
 The dealer and ammo boxes restock guns only. Past the west end of the garage row a dealer sells rounds for the gun
 in hand (150 Kčs) and vests (300 Kčs): stand on a mat and press E. The mat at the Večerka's
 window sells a roll and a lemonade for 40 Kčs, which puts back half your health.

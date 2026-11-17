@@ -41,9 +41,9 @@ slice for 30 minutes and calls it a fun toy.
 - **M8 Weapons ×12:** knife, crowbar, sawn-off shotgun, "Vosa" (fictional machine pistol),
   "Samopal 58" (fictional assault rifle), Soviet-style pistol and rifle variants, Molotov,
   hand grenade. A data-driven weapon table so the roster scales to 30+.
-  - **Status:** nine built on branch `campaign`: fists, knife, bat, Pistole P91, the sawn-off,
-    the Vosa, the Samopal 58, the Molotov (zápalná láhev) and the grenade. Not built: the
-    crowbar and the Soviet-style variants.
+  - **Status:** twelve built on branch `campaign`: fists, knife, bat, crowbar, Pistole P91, Pistole Sokol, the sawn-off,
+    the Vosa, the Samopal 58, the Opakovačka bolt-action rifle, the Molotov (zápalná láhev)
+    and the grenade. Keys 1–6 pick a weapon group, so the roster can grow past nine.
 - **M9 Economy and shops:** money from street jobs, a gun dealer in a garage, corner shop food
   (health), clothes shop, a mechanic (respray loses the stars, as in the genre).
   - **Status:** built on branch `campaign`, except the clothes shop:

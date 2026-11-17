@@ -154,6 +154,8 @@ static func _furnish(l: EstateLayout, rng: RandomNumberGenerator) -> void:
 	LayoutKit.place(l, &"kiosk", c + Vector2(-40, -22), 0.0, 1.0, 3)
 	LayoutKit.place(l, &"poster_column", c + Vector2(44, 20), 0.0, 0.8)
 	LayoutKit.place(l, &"phone_booth", c + Vector2(-62, 28), PI / 2.0, 0.8)
+	# A hunting rifle in its case, leaning on the phone booth for someone who never came.
+	l.pickups.append({kind = &"bolt_rifle", pos = c + Vector2(-58, 28)})
 	# A ring of lanterns just inside the square's edge, so it is not a black pit at night.
 	var inner := SQUARE.grow(-3.5)
 	for side: Array in [[inner.position, Vector2(1, 0), inner.size.x], [Vector2(inner.position.x, inner.end.y), Vector2(1, 0), inner.size.x],

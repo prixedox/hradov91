@@ -113,6 +113,8 @@ static func _bazaar(l: EstateLayout, rng: RandomNumberGenerator) -> void:
 	l.buildings.append({kind = &"shed", rect = chop, height = 6.0, seed = 2, front = Vector2(0, 1)})
 	l.areas.append({rect = Rect2(chop.position.x, chop.end.y + 0.5, chop.size.x, 14.0), surface = &"concrete"})
 	LayoutKit.name_place(l, &"chop_shop", Vector3(chop.get_center().x, 0, chop.end.y + 4.0), LayoutKit.yaw_towards(Vector2(0, -1)))
+	# Left among the scrap by whoever stripped the last car.
+	l.pickups.append({kind = &"sokol", pos = Vector2(chop.end.x + 4.0, chop.get_center().y)})
 	for s in 3:
 		l.props.append({kind = &"scrap", pos = Vector2(chop.end.x + 8.0 + s * 7.0, chop.get_center().y + (s % 2) * 6.0), rot = rng.randf() * TAU, seed = s})
 

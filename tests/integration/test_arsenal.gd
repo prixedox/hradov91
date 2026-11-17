@@ -84,6 +84,41 @@ func test_slot_keys_and_wheel_cycle_owned_only() -> void:
 	assert_eq(_arsenal.current, &"pistol")
 
 
+func test_number_keys_pick_a_group_and_step_through_it() -> void:
+	_arsenal.give(&"bat")
+	_arsenal.give(&"crowbar")
+	_arsenal.give(&"bolt_rifle", 10)
+	_arsenal.select_group(0)
+	assert_eq(_arsenal.current, &"bat", "fists are in hand, so the next in the group")
+	_arsenal.select_group(0)
+	assert_eq(_arsenal.current, &"crowbar")
+	_arsenal.select_group(0)
+	assert_eq(_arsenal.current, &"fists", "round to the start")
+	_arsenal.select_group(4)
+	assert_eq(_arsenal.current, &"bolt_rifle", "the only rifle owned")
+	_arsenal.select_group(1)
+	assert_eq(_arsenal.current, &"bolt_rifle", "no pistol owned: nothing changes")
+
+
+func test_crowbar_hits_harder_than_the_bat() -> void:
+	_arsenal.give(&"crowbar")
+	_arsenal.select(&"crowbar")
+	var ped := await _dummy(Vector3(250, 0.05, 228.8))
+	await _pull_trigger()
+	assert_almost_eq(ped.health.hp, 100.0 - 30.0, 0.01)
+	assert_true(_player._body.is_striking(), "the arm swings")
+
+
+func test_bolt_rifle_drops_a_man_with_one_aimed_round_far_off() -> void:
+	var ped := await _dummy(Vector3(250, 0.05, 150))
+	_arsenal.give(&"bolt_rifle", 10)
+	_arsenal.select(&"bolt_rifle")
+	await _aim_camera_at(ped.global_position + Vector3.UP * 1.2)
+	await _pull_trigger()
+	assert_true(ped.is_dead(), "one round at 80 m")
+	assert_eq(_arsenal.states[&"bolt_rifle"].ammo_in_mag, 4)
+
+
 func test_pistol_hits_pedestrian_in_crosshair() -> void:
 	var ped := await _dummy(Vector3(250, 0.05, 215))
 	_arsenal.give(&"pistol", 12)

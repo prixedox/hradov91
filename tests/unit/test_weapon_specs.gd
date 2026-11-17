@@ -53,12 +53,20 @@ func test_only_the_vosa_and_the_rifle_are_automatic() -> void:
 
 func test_long_guns_are_two_handed() -> void:
 	for id: StringName in WeaponSpecs.ORDER:
-		assert_eq(WeaponSpecs.is_two_handed(id), id in [&"shotgun", &"samopal"], "%s two-handed" % id)
+		assert_eq(WeaponSpecs.is_two_handed(id), id in [&"shotgun", &"samopal", &"bolt_rifle"], "%s two-handed" % id)
 
 
-func test_every_weapon_has_a_slot_key() -> void:
-	for k in WeaponSpecs.ORDER.size():
-		assert_true(InputMap.has_action("slot_%d" % (k + 1)), "a key for %s" % WeaponSpecs.ORDER[k])
+func test_every_weapon_sits_in_one_group_and_every_group_has_a_key() -> void:
+	for g in WeaponSpecs.GROUPS.size():
+		assert_true(InputMap.has_action("slot_%d" % (g + 1)), "a key for group %s" % [WeaponSpecs.GROUPS[g]])
+	for id: StringName in WeaponSpecs.ORDER:
+		var n := WeaponSpecs.GROUPS.filter(func(group: Array) -> bool: return id in group).size()
+		assert_eq(n, 1, "%s is in exactly one group" % id)
+
+
+func test_borrowed_sounds_fall_back_to_the_weapon_itself() -> void:
+	assert_eq(WeaponSpecs.sound_id(&"crowbar"), &"bat")
+	assert_eq(WeaponSpecs.sound_id(&"sokol"), &"sokol")
 
 
 func test_every_gun_can_arm_an_enemy() -> void:

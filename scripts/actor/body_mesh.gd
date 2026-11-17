@@ -397,7 +397,7 @@ func strike(weapon: StringName) -> void:
 		# A throw: the arm drives forward and lets go.
 		&"molotov", &"grenade":
 			_clip = BodyClips.CROSS
-		&"bat":
+		&"bat", &"crowbar":
 			_clip = BodyClips.BAT_SWING
 		_:
 			push_error("BodyMesh.strike: no strike move for '%s', expected fists, a blade, a bat or a throwable" % weapon)
@@ -415,9 +415,9 @@ func reload(weapon: StringName) -> void:
 	match weapon:
 		&"shotgun":
 			_clip = BodyClips.RELOAD_SHOTGUN
-		&"vosa", &"samopal":
+		&"vosa", &"samopal", &"bolt_rifle":
 			_clip = BodyClips.RELOAD_MAG
-		&"pistol":
+		&"pistol", &"sokol":
 			_clip = BodyClips.RELOAD_PISTOL
 		_:
 			push_error("BodyMesh.reload: no reload move for '%s', expected a gun" % weapon)
@@ -704,7 +704,7 @@ func _add_aim(delta: float) -> void:
 				if bone == B.L_UPPER_ARM or bone == B.R_UPPER_ARM:
 					pose += Vector3(p * 0.8, 0, 0)
 				_rot[bone] = _rot[bone].lerp(pose, w)
-		&"pistol", &"vosa":
+		&"pistol", &"sokol", &"vosa":
 			var p := aim_pitch
 			_rot[B.SPINE] = _rot[B.SPINE].lerp(Vector3(p * 0.2, 0, 0), w)
 			_rot[B.CHEST] = _rot[B.CHEST].lerp(Vector3(p * 0.2, 0, 0), w)
@@ -716,7 +716,7 @@ func _add_aim(delta: float) -> void:
 				if bone == B.L_UPPER_ARM or bone == B.R_UPPER_ARM:
 					pose += tilt
 				_rot[bone] = _rot[bone].lerp(pose, w)
-		&"bat":
+		&"bat", &"crowbar":
 			_blend_upper(BodyClips.AIM_BAT, w)
 		_:
 			_blend_upper(BodyClips.GUARD, w)

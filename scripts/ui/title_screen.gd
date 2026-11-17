@@ -42,7 +42,7 @@ func _ready() -> void:
 const CONTROLS: Array[Array] = [
 	["Chůze", "WASD · Shift běh · Alt pomalu · mezerník skok"],
 	["Rozhlížení", "myš (klikni do hry)"],
-	["Boj", "LMB rána / výstřel · RMB mířit · R přebít · 1–9 nebo kolečko zbraně"],
+	["Boj", "LMB rána / výstřel · RMB mířit · R přebít · 1–6 skupina zbraní (znovu: další v ní) nebo kolečko"],
 	["Auto", "E nastoupit / vystoupit, za jízdy vyskočit · W plyn · S brzda, couvání · A/D řízení · mezerník ruční brzda · Q rádio"],
 	["Mise", "vejdi do zlatého sloupu světla · E mluvit, přeskočit větu"],
 	["Uložení", "E na zelené rohožce u domu"],

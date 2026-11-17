@@ -6,8 +6,8 @@ extends RefCounted
 ## Sounds made to loop seamlessly (engines, sirens, beds); the rest play once.
 const LOOPS: Array[StringName] = [&"engine_four", &"engine_two", &"tyre_squeal", &"siren", &"traffic", &"rain", &"crickets"]
 const NAMES: Array[StringName] = [
-	&"shot_pistol", &"shot_shotgun", &"shot_vosa", &"shot_samopal",
-	&"reload_pistol", &"reload_shotgun", &"reload_vosa", &"reload_samopal",
+	&"shot_pistol", &"shot_shotgun", &"shot_vosa", &"shot_samopal", &"shot_sokol", &"shot_bolt_rifle",
+	&"reload_pistol", &"reload_shotgun", &"reload_vosa", &"reload_samopal", &"reload_sokol", &"reload_bolt_rifle",
 	&"swing_bat", &"swing_fists", &"swing_knife", &"hit_punch", &"hit_bat",
 	&"impact_dust", &"impact_metal", &"impact_flesh",
 	&"engine_four", &"engine_two", &"tyre_squeal", &"crash_light", &"crash_heavy",
@@ -40,6 +40,13 @@ static func make(name: StringName, seed: int) -> PackedFloat32Array:
 		&"glass_break": return _glass_break(rng)
 		# A rifle round: a harder crack and a longer, lower boom than the pistol's.
 		&"shot_samopal": return _gunshot(rng, 0.9, 2400.0, Vector2(150, 45), 0.07, 1.0, 0.2, 0.18)
+		# A heavier pistol round than the P91's: a little lower and longer.
+		&"shot_sokol": return _gunshot(rng, 0.7, 2600.0, Vector2(170, 52), 0.055, 0.75, 0.15, 0.13)
+		# A full-power rifle round: the hardest crack and the longest tail of all.
+		&"shot_bolt_rifle": return _gunshot(rng, 1.3, 2200.0, Vector2(130, 40), 0.09, 1.3, 0.28, 0.22)
+		&"reload_sokol": return _reload(rng, 1.8, [[0.15, 3000.0], [1.0, 2200.0], [1.4, 2600.0], [1.55, 2400.0]], [0.35])
+		# Five rounds pressed in one by one, then the bolt run home.
+		&"reload_bolt_rifle": return _reload(rng, 3.0, [[0.3, 1800.0], [0.8, 2900.0], [1.2, 2900.0], [1.6, 2900.0], [2.0, 2900.0], [2.4, 2900.0], [2.8, 1700.0]], [0.4])
 		&"reload_pistol": return _reload(rng, 1.6, [[0.15, 3200.0], [0.9, 2300.0], [1.25, 2700.0], [1.38, 2500.0]], [0.3])
 		&"reload_shotgun": return _reload(rng, 2.4, [[0.2, 2000.0], [1.1, 2600.0], [1.55, 2600.0], [2.1, 1700.0]], [0.5])
 		&"reload_samopal": return _reload(rng, 2.0, [[0.25, 2200.0], [1.0, 1900.0], [1.45, 2500.0], [1.7, 2300.0]], [0.4, 1.6])

@@ -15,7 +15,7 @@ const OLIVE := Color("4a5232")
 
 ## The mesh held in the right hand for `id` (null for fists). Hand origin, barrel along -Z.
 static func held(id: StringName) -> Node3D:
-	if not id in [&"knife", &"bat", &"pistol", &"shotgun", &"vosa", &"samopal", &"molotov", &"grenade"]:
+	if not id in [&"knife", &"bat", &"crowbar", &"pistol", &"sokol", &"shotgun", &"vosa", &"samopal", &"bolt_rifle", &"molotov", &"grenade"]:
 		return null
 	var root := Node3D.new()
 	root.name = "Held_%s" % id
@@ -26,6 +26,18 @@ static func held(id: StringName) -> Node3D:
 		&"bat":
 			MeshKit.add_box(root, "Handle", Vector3(0.04, 0.04, 0.3), Vector3(0, -0.02, -0.1), MeshKit.flat(WOOD))
 			MeshKit.add_box(root, "Barrel", Vector3(0.07, 0.07, 0.55), Vector3(0, -0.035, -0.5), MeshKit.flat(WOOD))
+		&"crowbar":
+			var bar := MeshKit.flat(Color("3a3f44"))
+			MeshKit.add_box(root, "Barrel", Vector3(0.025, 0.025, 0.7), Vector3(0, -0.012, -0.3), bar)
+			var claw := MeshKit.add_box(root, "Claw", Vector3(0.03, 0.025, 0.1), Vector3(0, 0.0, -0.66), bar)
+			claw.rotation.x = 0.9
+			MeshKit.add_box(root, "Tip", Vector3(0.035, 0.02, 0.06), Vector3(0, -0.012, 0.07), MeshKit.flat(Color("8a2a22")))
+		&"sokol":
+			MeshKit.add_box(root, "Grip", Vector3(0.038, 0.115, 0.055), Vector3(0, -0.095, 0.005), MeshKit.flat(Color("3a2a22")))
+			MeshKit.add_box(root, "Slide", Vector3(0.036, 0.045, 0.21), Vector3(0, 0.0, -0.08), MeshKit.flat(BLUED))
+			MeshKit.add_box(root, "Guard", Vector3(0.01, 0.025, 0.05), Vector3(0, -0.035, -0.04), MeshKit.flat(BLUED))
+		&"bolt_rifle":
+			_bolt_rifle(root)
 		&"pistol":
 			MeshKit.add_box(root, "Grip", Vector3(0.035, 0.11, 0.05), Vector3(0, -0.09, 0), MeshKit.flat(STEEL))
 			MeshKit.add_box(root, "Slide", Vector3(0.035, 0.04, 0.19), Vector3(0, 0.0, -0.07), MeshKit.flat(STEEL))
@@ -91,6 +103,21 @@ static func _samopal(root: Node3D) -> void:
 	MeshKit.add_mesh(root, "Barrel", _tube(0.009, 0.34), Vector3(0, 0.012, -0.47))
 	MeshKit.add_box(root, "Sight", Vector3(0.01, 0.03, 0.012), Vector3(0, 0.035, -0.6), black)
 	MeshKit.add_box(root, "Guard", Vector3(0.01, 0.025, 0.05), Vector3(0, -0.04, -0.02), black)
+
+
+## A long bolt-action rifle: one wooden stock from butt to fore-end, a round receiver,
+## the bolt handle sticking out to the right and a long barrel past the wood.
+static func _bolt_rifle(root: Node3D) -> void:
+	var wood := MeshKit.flat(DARK_WOOD)
+	var steel := MeshKit.flat(BLUED)
+	MeshKit.add_box(root, "Stock", Vector3(0.04, 0.1, 0.3), Vector3(0, -0.06, 0.2), wood)
+	MeshKit.add_box(root, "Grip", Vector3(0.035, 0.07, 0.08), Vector3(0, -0.05, 0.02), wood)
+	MeshKit.add_box(root, "ForeEnd", Vector3(0.044, 0.045, 0.5), Vector3(0, -0.03, -0.27), wood)
+	MeshKit.add_box(root, "Receiver", Vector3(0.034, 0.035, 0.14), Vector3(0, 0.012, -0.04), steel)
+	MeshKit.add_box(root, "Bolt", Vector3(0.06, 0.012, 0.012), Vector3(0.03, 0.02, 0.02), steel)
+	MeshKit.add_mesh(root, "Barrel", _tube(0.009, 0.42), Vector3(0, 0.018, -0.52))
+	MeshKit.add_box(root, "Sight", Vector3(0.008, 0.025, 0.01), Vector3(0, 0.035, -0.72), steel)
+	MeshKit.add_box(root, "Guard", Vector3(0.01, 0.025, 0.05), Vector3(0, -0.05, -0.04), steel)
 
 
 ## A barrel: an open eight-sided tube along Z, its bore dark.

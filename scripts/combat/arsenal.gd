@@ -58,11 +58,24 @@ func select(id: StringName) -> void:
 	if not states.has(id) or id == current:
 		return
 	if states[current].is_reloading():
-		Sfx.stop(StringName("reload_%s" % current))
+		Sfx.stop(StringName("reload_%s" % WeaponSpecs.sound_id(current)))
 	states[current].cancel_reload()
 	current = id
 	_show_held()
 	changed.emit()
+
+
+## The first owned weapon of group `g`, or the next owned one after the weapon in hand
+## when that is already from `g`.
+func select_group(g: int) -> void:
+	var mine: Array[StringName] = []
+	for id: StringName in WeaponSpecs.GROUPS[g]:
+		if states.has(id):
+			mine.append(id)
+	if mine.is_empty():
+		return
+	var at := mine.find(current)
+	select(mine[(at + 1) % mine.size()] if at != -1 else mine[0])
 
 
 ## Next (+1) or previous (-1) owned weapon, wrapping.
@@ -93,9 +106,9 @@ func _can_act() -> bool:
 func _unhandled_input(event: InputEvent) -> void:
 	if not _can_act():
 		return
-	for k in WeaponSpecs.ORDER.size():
-		if event.is_action_pressed("slot_%d" % (k + 1)):
-			select(WeaponSpecs.ORDER[k])
+	for g in WeaponSpecs.GROUPS.size():
+		if event.is_action_pressed("slot_%d" % (g + 1)):
+			select_group(g)
 	if event.is_action_pressed("next_weapon"):
 		cycle(1)
 	elif event.is_action_pressed("prev_weapon"):
@@ -126,7 +139,7 @@ func _physics_process(delta: float) -> void:
 		changed.emit()
 	if state.is_reloading() and not was_reloading and not state.is_thrown():
 		_player.reload_motion(current)
-		Sfx.at(StringName("reload_%s" % current), _player.chest())
+		Sfx.at(StringName("reload_%s" % WeaponSpecs.sound_id(current)), _player.chest())
 		changed.emit()
 
 
@@ -148,12 +161,12 @@ func _attack() -> void:
 		return
 	if spec.kind == &"melee":
 		_player.strike(current)
-		Sfx.at(StringName("swing_%s" % current), _player.chest())
+		Sfx.at(StringName("swing_%s" % WeaponSpecs.sound_id(current)), _player.chest())
 		var hits := Combat.melee_hits(_player.get_world_3d(), _player.global_position, _player.facing(), spec.reach, exclude)
 		for target in hits:
 			target.take_damage(spec.damage, _player)
 		if not hits.is_empty():
-			Sfx.at(HIT_SOUNDS.get(current, &"hit_punch"), hits[0].global_position + Vector3.UP * Combat.CHEST_HEIGHT)
+			Sfx.at(HIT_SOUNDS.get(WeaponSpecs.sound_id(current), &"hit_punch"), hits[0].global_position + Vector3.UP * Combat.CHEST_HEIGHT)
 		fired.emit(current, {hit = hits[0] if not hits.is_empty() else null})
 		return
 	_player.shot()
@@ -163,7 +176,7 @@ func _attack() -> void:
 	var dir := _spread(aim_dir, spec, states[current].climb)
 	var result := _volley(spec, muzzle, aim_dir, dir, exclude)
 	ImpactFx.muzzle(_player.get_parent(), muzzle, dir)
-	Sfx.at(StringName("shot_%s" % current), muzzle)
+	Sfx.at(StringName("shot_%s" % WeaponSpecs.sound_id(current)), muzzle)
 	fired.emit(current, result)
 	noise.emit(muzzle, GUNSHOT_RADIUS)
 	if _crime_log:

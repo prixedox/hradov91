@@ -283,3 +283,14 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
   - A test floods open ground from each run-up to a road, so no ramp sits in a closed
     courtyard (the first old-town pick did).
   Suites: unit 298/298, integration 311/311.
+- 2026-11-17: Weapon groups and three more weapons (twelve in all).
+  - Keys 1–6 pick a group (`WeaponSpecs.GROUPS`): hand to hand, pistols, shotgun, the Vosa,
+    rifles, thrown. Pressing a group's key again steps to the next owned weapon in it.
+    The nine-key limit no longer caps the roster.
+  - Páčidlo (crowbar): melee, 30 damage, 1.5 m, slower than the bat; borrows the bat's
+    sounds (`sounds` in the spec, `WeaponSpecs.sound_id`). By the Družba garages.
+  - Pistole Sokol: 34 damage, eight rounds, more kick. Among the scrap behind the chop shop.
+  - Opakovačka: a bolt-action rifle, 120 damage (one round drops a man), five rounds,
+    1.3 s between shots, 220 m range, 0.12° spread when aimed standing still. By the main
+    square's phone booth.
+  Suites: unit 299/299, integration 314/314.
