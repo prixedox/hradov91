@@ -40,6 +40,9 @@ var mission_target: Callable
 var respray_at: Variant = null
 ## Where things can be bought (Vector3s), drawn as small white squares when in range.
 var shops: Array[Vector3] = []
+## Returns where something is happening the player may want to stop (a mugger on the
+## run), drawn as blinking red dots, held on the rim when out of range.
+var alerts: Callable
 ## Returns where racketeer crews wait (Vector3s), drawn as red squares when in range.
 var turf: Callable
 var _blink := 0.0
@@ -142,6 +145,10 @@ func _draw() -> void:
 			var at := _to_map(Vector2(p.global_position.x, p.global_position.z))
 			if p.is_available() and _inside(at):
 				draw_circle(at, 3.5, PICKUP)
+	if alerts.is_valid():
+		for spot: Vector3 in alerts.call():
+			var at := clamp_to_rim(_to_map(Vector2(spot.x, spot.z)), centre, RADIUS - 6.0)
+			draw_circle(at, 5.0, TurfFights.COLOR if _blink < BLINK_S else Color.WHITE)
 	var flashing := _wanted != null and _wanted.stars > 0 and _blink < BLINK_S
 	for at in police_blips():
 		draw_circle(at, 4.5, Color.WHITE if flashing else POLICE)

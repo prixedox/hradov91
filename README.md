@@ -57,7 +57,9 @@ the stars that earns you, and the radio sends car thieves fleeing nearby. Wreck 
 it with yours alongside within two minutes; each catch in a row pays 150 Kčs more, a miss
 starts the run again. Four plank ramps stand round town (two in Družba, one on an old-town
 square, one by the avenue in the industrial zone): hit one fast and time slows in the air,
-and the first clean landing of 12 m or more off each pays 300 Kčs. Dying costs 100 Kčs and every weapon but your fists; you wake up at
+and the first clean landing of 12 m or more off each pays 300 Kčs. Now and then a mugger jumps somebody near you and runs with the wallet (a
+blinking red dot on the radar): beat him or shoot him before he gets away and the cash is
+yours. Dying costs 100 Kčs and every weapon but your fists; you wake up at
 home.
 
 In a car: E get in / out (from either door; at speed you dive out and roll) · W throttle · S brake, then reverse · A/D steer ·

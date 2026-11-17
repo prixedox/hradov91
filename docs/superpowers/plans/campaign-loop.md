@@ -294,3 +294,12 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
     1.3 s between shots, 220 m range, 0.12° spread when aimed standing still. By the main
     square's phone booth.
   Suites: unit 299/299, integration 314/314.
+- 2026-11-17: Research round three ("what makes a world feel alive", r/gaming): things
+  happening without the player, above all "random crimes going on", and the world reacting
+  to what the player does. First answer: street muggings (`StreetEvents`).
+  - Every 70–130 s of free roam (no mission, no stars) a mugger jumps a townsperson
+    25–70 m away, hits them for 2.5 s, then runs from the player.
+  - A blinking red dot on the radar (`Minimap.alerts`). Beat him below 60 health or kill
+    him and the wallet (80–260 Kčs) is Pavel's; hurting a mugger is no crime. Past 140 m
+    or 45 s he is gone. A tough victim may fight back on their own.
+  Suites: unit 299/299, integration 316/316.
