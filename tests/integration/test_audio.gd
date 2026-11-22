@@ -91,9 +91,12 @@ func test_swinging_the_bat_whooshes() -> void:
 
 func test_walking_makes_footsteps() -> void:
 	Input.action_press("move_forward")
-	await wait_seconds(1.0)
-	var steps := _sfx.sounding().filter(func(s: StringName) -> bool: return String(s).begins_with("step_"))
-	assert_gt(steps.size(), 0, "steps while walking")
+	# A step sounds for a fraction of a second, so listen through the walk, not at one instant.
+	var steps := 0
+	for i in 60:
+		await wait_physics_frames(1)
+		steps += _sfx.sounding().filter(func(s: StringName) -> bool: return String(s).begins_with("step_")).size()
+	assert_gt(steps, 0, "steps while walking")
 
 
 func test_only_the_nearest_engines_run() -> void:
