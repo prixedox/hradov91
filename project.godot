@@ -8,7 +8,7 @@ config/features=PackedStringArray("4.7")
 
 [autoload]
 
-InputSetup="*res://scripts/core/input_setup.gd"
+InputSetup="*res://addons/engine/core/input_setup.gd"
 
 [display]
 
