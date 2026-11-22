@@ -110,12 +110,13 @@ func test_crowbar_hits_harder_than_the_bat() -> void:
 
 
 func test_bolt_rifle_drops_a_man_with_one_aimed_round_far_off() -> void:
-	var ped := await _dummy(Vector3(250, 0.05, 150))
+	# Just past the playground climbing frame at z 149-151, whose rails would catch the round.
+	var ped := await _dummy(Vector3(250, 0.05, 153))
 	_arsenal.give(&"bolt_rifle", 10)
 	_arsenal.select(&"bolt_rifle")
 	await _aim_camera_at(ped.global_position + Vector3.UP * 1.2)
 	await _pull_trigger()
-	assert_true(ped.is_dead(), "one round at 80 m")
+	assert_true(ped.is_dead(), "one round at 77 m")
 	assert_eq(_arsenal.states[&"bolt_rifle"].ammo_in_mag, 4)
 
 
