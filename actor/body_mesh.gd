@@ -34,17 +34,29 @@ const PUMPS: Array[Color] = [Color("4a1a20"), Color("1e1a1a"), Color("5a4030")]
 const CAP := Color("3c4436")
 const CIGARETTE := Color("e8e4d8")
 const EMBER := Color("ff6a1a")
-## Speeds (m/s) where the gait is all walk clip, all jog clip and all run clip; between
-## them the clips blend.
+## Speeds (m/s) where the gait is all walk, jog, run and sprint clip; between them the
+## clips blend.
 const GAIT_WALK_SPEED := FootMotor.WALK_SPEED
 const GAIT_JOG_SPEED := 3.0
 const GAIT_RUN_SPEED := FootMotor.RUN_SPEED
+const GAIT_SPRINT_SPEED := FootMotor.SPRINT_SPEED
 ## A clip played faster than it was captured also lengthens its stride a little (square
 ## root of the speed ratio, within these bounds), as people do, instead of only stepping faster.
 const STRIDE_STRETCH_MIN := 0.8
 const STRIDE_STRETCH_MAX := 1.3
 ## How fast the shown speed follows the real one, per second; hides start and stop pops.
 const SPEED_EASE := 8.0
+## Radians the upper arms swing out from the captured gait, walking and running (see
+## _clear_of_body).
+const ARM_SPREAD_WALK := 0.1
+const ARM_SPREAD_RUN := 0.2
+## How fast the gait pose follows the speed: about a third of a second from walk to run.
+const GAIT_EASE := 3.5
+## How fast a body settles into or out of its stride when starting and stopping.
+const MOVING_EASE := 10.0
+## Gravity on the body between footfalls of a running stride, m/s2: 1.5 g keeps the flight
+## low (a sole clears the floor by about 6 cm at a run) yet smooth.
+const STRIDE_GRAVITY := 14.7
 ## Leaning into turns and speed changes: radians per m/s^2 of the body's own acceleration, the most
 ## it leans each way, and how fast the measured velocity and lean settle (per second).
 const LEAN_PER_ACCEL := 0.012
@@ -59,6 +71,10 @@ const HEAD_STEADY := 0.85
 const AIM_EASE := 18.0
 ## A hop off a kerb is shorter than this and keeps the gait going.
 const AIR_DELAY := 0.12
+## A standing jump leaves the ground crouched, holds it this long, then springs straight over
+## SPRING_S: the push-off, shown in the air so the press is never held back.
+const CROUCH_HOLD_S := 0.03
+const SPRING_S := 0.08
 ## Rising faster than this is a jump, not a stumble off a kerb: tuck at once.
 const TAKE_OFF_SPEED := 2.0
 ## How long the gun arm stays up after a shot fired without aiming.
@@ -114,6 +130,16 @@ var step_db := -6.0
 
 var _speed := 0.0
 var _shown_speed := 0.0
+## The speed that picks and blends the gait clips: slower than _shown_speed, since clips differ
+## a lot (a walking elbow hangs, a running one bends past 90 degrees) and must morph, not snap.
+var _gait_speed := 0.0
+## How far into the gait (0 standing, 1 moving) the body is.
+var _moving_w := 0.0
+## The pelvis's lift above its rest height and its rate (see _ground), and the lift that kept
+## the lowest sole on the floor last frame.
+var _lift := 0.0
+var _lift_rate := 0.0
+var _lift_prev_needed := 0.0
 var _last_pos := Vector3.INF
 var _vel := Vector3.ZERO
 ## Eased acceleration in the body's own frame: x to the right, y forward.
@@ -134,6 +160,20 @@ var _panic_w := 0.0
 var _air_s := 0.0
 var _air_w := 0.0
 var _rise_w := 0.0
+## This time in the air began with a jump, not a step off an edge.
+var _jumped := false
+## How much of a running leap (vs a standing hop) this jump is, fixed at take-off: in the air
+## the player reports no ground speed.
+var _jump_run_w := 0.0
+## The leap leads with the right leg (the stride poses are written leading with the left).
+var _jump_mirror := false
+## The jump's phase (vertical speed over JUMP_SPEED) as last seen in the air: on landing the
+## vertical speed drops to 0, which would throw the pose back to the top of the jump.
+var _jump_r := 0.0
+## Arm angles and their rates, following the posed arms on a spring through a jump and its
+## landing so the arms swing and follow through rather than jumping between poses.
+var _arm_at: Array[Vector3] = []
+var _arm_rate: Array[Vector3] = []
 var _drop_speed := 0.0
 var _land_t := LAND_S
 var _land_depth := 0.0
@@ -148,6 +188,9 @@ var _getting_up := false
 var _down_clip: Dictionary = {}
 var _down_t := 0.0
 var _down_from: Array[Vector3] = []
+
+## Ready-made people a game opted into (see use_people); empty means the built-in bodies.
+static var _people: Array[PackedScene] = []
 
 
 ## Each trait has its own hash so outfits, faces and builds do not repeat together.
@@ -192,7 +235,17 @@ static func idle_for(seed: int) -> Idle:
 	return posmod(hash(["idle", seed]), Idle.size()) as Idle
 
 
+## From now on build() picks one of `scenes` by seed instead of assembling a body. Each is a
+## person made by tools/people/make_person.py: a Skeleton3D with the engine's 17 bones at
+## identity rest rotations, standing in the rest pose, with its meshes skinned to it.
+## An empty array switches back to the built-in bodies.
+static func use_people(scenes: Array[PackedScene]) -> void:
+	_people = scenes
+
+
 static func build(seed: int) -> BodyMesh:
+	if not _people.is_empty():
+		return _from_person(_people[posmod(seed, _people.size())], seed)
 	var female := is_female(seed)
 	var outfit := outfit_for(seed)
 	var top: Material
@@ -262,16 +315,45 @@ static func _hair_colour(seed: int, age: int) -> Color:
 
 
 static func _assemble(seed: int, female: bool, build: BodyParts.Build, outfit: StringName, top: Material, legs: Material, shoes: Material) -> BodyMesh:
-	var body := BodyMesh.new()
-	body.name = "BodyMesh"
-	body.skeleton = BodyParts.skeleton()
-	body.add_child(body.skeleton)
+	var body := _on_skeleton(BodyParts.skeleton(), seed)
 	var mi := body._add_skinned("Body", BodyParts.body(female, build, outfit), null)
 	mi.set_surface_override_material(BodyParts.Surface.TOP, top)
 	mi.set_surface_override_material(BodyParts.Surface.LEGS, legs)
 	mi.set_surface_override_material(BodyParts.Surface.SHOES, shoes)
 	body.set_meta("female", female)
 	body.set_meta("build", build)
+	return body
+
+
+## A body wearing a ready-made person's skeleton and meshes (see use_people).
+static func _from_person(scene: PackedScene, seed: int) -> BodyMesh:
+	var person := scene.instantiate()
+	var found := person.find_children("*", "Skeleton3D", true, false)
+	if found.size() != 1:
+		person.free()
+		push_error("BodyMesh: %s has %d skeletons, expected one" % [scene.resource_path, found.size()])
+		return null
+	var sk: Skeleton3D = found[0]
+	for i in BodyParts.BONE_NAMES.size():
+		if sk.find_bone(BodyParts.BONE_NAMES[i]) != i:
+			person.free()
+			push_error("BodyMesh: %s bone %d is not %s; make it with tools/people/make_person.py" % [scene.resource_path, i, BodyParts.BONE_NAMES[i]])
+			return null
+	sk.get_parent().remove_child(sk)
+	person.free()
+	sk.name = "Skeleton"
+	sk.reset_bone_poses()
+	var body := _on_skeleton(sk, seed)
+	body.set_meta("person", scene.resource_path)
+	return body
+
+
+## A new body on `sk`, with the right-hand mount and its idle clock set from `seed`.
+static func _on_skeleton(sk: Skeleton3D, seed: int) -> BodyMesh:
+	var body := BodyMesh.new()
+	body.name = "BodyMesh"
+	body.skeleton = sk
+	body.add_child(sk)
 	body._hand = BoneAttachment3D.new()
 	body._hand.name = "RightHand"
 	body._hand.bone_name = BodyParts.BONE_NAMES[B.R_HAND]
@@ -479,6 +561,8 @@ func fall() -> void:
 	_getting_up = false
 	_speed = 0.0
 	_shown_speed = 0.0
+	_gait_speed = 0.0
+	_moving_w = 0.0
 
 
 ## Climbs back to its feet over GET_UP_S seconds; does nothing unless lying down.
@@ -519,15 +603,19 @@ func _process(delta: float) -> void:
 	_time += delta
 	_shown_speed = lerpf(_shown_speed, _speed, 1.0 - exp(-SPEED_EASE * delta))
 	var s := _shown_speed
+	_gait_speed = lerpf(_gait_speed, _speed, 1.0 - exp(-GAIT_EASE * delta))
 	var run := clampf((s - FootMotor.WALK_SPEED) / (FootMotor.RUN_SPEED - FootMotor.WALK_SPEED), 0.0, 1.0)
 	var was := _phase
-	_pick_gait(s)
+	_pick_gait(_gait_speed)
 	if _gait_a != null:
 		var natural := lerpf(_gait_a.speed, _gait_b.speed, _gait_t)
 		var stride := lerpf(_gait_a.stride, _gait_b.stride, _gait_t) \
 			* clampf(sqrt(maxf(s, 0.05) / natural), STRIDE_STRETCH_MIN, STRIDE_STRETCH_MAX)
 		_phase = fmod(_phase + TAU * s / stride * delta, TAU)
-	var moving := smoothstep(0.05, 0.9, s)
+	# Eased on its own: the speed's first eased step is its largest, and starting from a stand
+	# swung the arms from the idle pose into the stride in a single frame.
+	_moving_w = _ease(_moving_w, smoothstep(0.05, 0.9, s), MOVING_EASE, delta)
+	var moving := _moving_w
 	# A foot strikes at phase 0 and PI (see _add_gait); none while in the air.
 	if moving > 0.5 and _air_w < 0.5 and (_phase < was or (was < PI and _phase >= PI)):
 		Sfx.footstep(global_position, step_db + lerpf(-2.0, 2.0, run))
@@ -540,6 +628,7 @@ func _process(delta: float) -> void:
 	_add_panic(_panic_w * moving)
 	_add_air(delta)
 	_add_landing(delta)
+	_swing_arms(delta)
 	_add_look(delta)
 	_add_aim(delta)
 	_add_strike(delta)
@@ -548,7 +637,8 @@ func _process(delta: float) -> void:
 	for bone in _rot.size():
 		skeleton.set_bone_pose_rotation(bone, Quaternion.from_euler(_rot[bone]))
 	_steady_head(HEAD_STEADY * moving * (1.0 - _aim_w) * (1.0 - _air_w))
-	_ground(1.0 - _air_w)
+	# Once landed the soles are on the floor, even while the air pose is still fading out.
+	_ground(1.0 - _air_w if airborne else 1.0, delta)
 
 
 ## Measures this body's own velocity and acceleration, so whoever moves it (a player, a
@@ -609,8 +699,9 @@ func _add_idle(w: float) -> void:
 	_rot[B.HEAD] += Vector3(0.05 * sin(t * 0.31), 0.35 * sin(t * 0.21) * sin(t * 0.13), 0) * w
 	for side in 2:
 		var sign := -1.0 if side == 0 else 1.0
-		_rot[ARMS[side][0]] += Vector3(0.04 * sin(t * 1.7 + sign), 0, sign * 0.09) * w
-		_rot[ARMS[side][1]] += Vector3(0.18, 0, 0) * w
+		# Relaxed arms hang beside the thighs, a little away from the hips, elbows only just soft.
+		_rot[ARMS[side][0]] += Vector3(-0.03 + 0.02 * sin(t * 1.7 + sign), 0, sign * 0.11) * w
+		_rot[ARMS[side][1]] += Vector3(0.12, 0, 0) * w
 	# Weight on one leg: that knee locks, the other softens.
 	var shift := sin(t * 0.5)
 	_rot[B.L_SHIN] += Vector3(-0.08 * maxf(shift, 0.0), 0, 0) * w
@@ -655,9 +746,38 @@ func _add_gait(w: float) -> void:
 	if w <= 0.0 or _gait_a == null:
 		return
 	var cycle := _phase / TAU
+	# A running arm bends and pumps higher, so it needs more room than a walking one.
+	var spread := lerpf(ARM_SPREAD_WALK, ARM_SPREAD_RUN, smoothstep(GAIT_WALK_SPEED, GAIT_RUN_SPEED, _gait_speed))
 	for bone in B.size():
 		var q := _gait_a.sample(bone, cycle).slerp(_gait_b.sample(bone, cycle), _gait_t)
-		_rot[bone] += q.get_euler() * w
+		var e := _hinge_euler(q) if HINGES.has(bone) else q.get_euler()
+		_rot[bone] += _clear_of_body(bone, e, spread) * w
+
+
+## The capture's runner swung his forearms across his chest, which a slim body hid; a real one
+## in a jacket takes the hands through the torso. Upper arms hang a little wider and forearms
+## may not angle in toward the midline, so the arms pump beside the body.
+static func _clear_of_body(bone: int, e: Vector3, spread: float) -> Vector3:
+	# Z turns a left bone outward when negative, a right one when positive.
+	var out := -1.0 if bone == B.L_UPPER_ARM or bone == B.L_FOREARM else 1.0
+	if bone == B.L_UPPER_ARM or bone == B.R_UPPER_ARM:
+		return e + Vector3(0, 0, spread * out)
+	if bone == B.L_FOREARM or bone == B.R_FOREARM:
+		return Vector3(e.x, e.y, out * maxf(e.z * out, 0.0))
+	return e
+
+
+## Elbows and knees are hinges, and their bends pass 90 degrees in a run, where YXZ angles
+## lock and swap a bend about X for large turns about Y and Z that spin the limb whenever the
+## pose is scaled or blended.
+const HINGES: Array[int] = [B.L_FOREARM, B.R_FOREARM, B.L_SHIN, B.R_SHIN]
+
+
+## The angles of a hinge bone's rotation `q`: its bend about X and a sideways lean about Z,
+## read from where the bone points (no twist about Y, which a hinge does not have).
+static func _hinge_euler(q: Quaternion) -> Vector3:
+	var d := q * Vector3.DOWN
+	return Vector3(atan2(-d.z, -d.y), 0.0, asin(clampf(d.x, -1.0, 1.0)))
 
 
 ## The two clips to blend at speed `s` and how far toward the second.
@@ -665,17 +785,22 @@ func _pick_gait(s: float) -> void:
 	var walk := GaitClip.get_clip(GaitClip.WALK)
 	var jog := GaitClip.get_clip(GaitClip.JOG)
 	var run := GaitClip.get_clip(GaitClip.RUN)
-	if walk == null or jog == null or run == null:
+	var sprint := GaitClip.get_clip(GaitClip.SPRINT)
+	if walk == null or jog == null or run == null or sprint == null:
 		_gait_a = null
 		return
 	if s < GAIT_JOG_SPEED:
 		_gait_a = walk
 		_gait_b = jog
 		_gait_t = smoothstep(GAIT_WALK_SPEED, GAIT_JOG_SPEED, s)
-	else:
+	elif s < GAIT_RUN_SPEED:
 		_gait_a = jog
 		_gait_b = run
 		_gait_t = smoothstep(GAIT_JOG_SPEED, GAIT_RUN_SPEED, s)
+	else:
+		_gait_a = run
+		_gait_b = sprint
+		_gait_t = smoothstep(GAIT_RUN_SPEED, GAIT_SPRINT_SPEED, s)
 
 
 ## Running scared: odd seeds clutch their head, even ones throw their arms about.
@@ -706,22 +831,81 @@ func _add_panic(w: float) -> void:
 ## Rising, one knee comes up and the arms lift; falling, both legs reach for the ground.
 func _add_air(delta: float) -> void:
 	if airborne:
+		if _air_s == 0.0:
+			_jumped = vertical_speed > TAKE_OFF_SPEED
+			_jump_run_w = smoothstep(1.0, 3.0, _shown_speed)
+			# The knee already swinging forward drives on to lead; the planted leg pushes off.
+			_jump_mirror = _rot[B.R_THIGH].x > _rot[B.L_THIGH].x
 		_air_s += delta
 		_drop_speed = maxf(-vertical_speed, 0.0)
 	else:
 		if _air_s > AIR_DELAY:
 			_land_t = 0.0
 			_land_depth = clampf(_drop_speed / FootMotor.JUMP_SPEED, 0.35, 1.0)
+			if _jumped:
+				# A leap lands on the lead heel and runs on; only a hop sinks into the knees.
+				_land_depth *= lerpf(1.0, 0.45, _jump_run_w)
 		_air_s = 0.0
 	var aloft := airborne and (_air_s > AIR_DELAY or vertical_speed > TAKE_OFF_SPEED)
-	_air_w = _ease(_air_w, 1.0 if aloft else 0.0, 14.0 if airborne else 30.0, delta)
+	# A jump snaps into its pose: the press must show at once.
+	_air_w = _ease(_air_w, 1.0 if aloft else 0.0, (30.0 if _jumped else 14.0) if airborne else 30.0, delta)
 	_rise_w = _ease(_rise_w, clampf(vertical_speed / FootMotor.JUMP_SPEED + 0.3, 0.0, 1.0), 6.0, delta)
 	if _air_w <= 0.01:
+		return
+	if _jumped:
+		_add_jump_pose()
 		return
 	for bone: int in BodyClips.AIR_RISE:
 		var pose: Vector3 = BodyClips.AIR_DROP[bone].lerp(BodyClips.AIR_RISE[bone], _rise_w)
 		_rot[bone] = _rot[bone].lerp(pose, _air_w)
 
+
+
+func _add_jump_pose() -> void:
+	if airborne:
+		_jump_r = clampf(vertical_speed / FootMotor.JUMP_SPEED, -1.0, 1.0)
+	var r := _jump_r
+	var push := smoothstep(0.35, 0.85, r)
+	var reach := 1.0 - smoothstep(-0.7, 0.0, r)
+	var run := _jump_run_w
+	for bone: int in BodyClips.JUMP_STAND_TUCK:
+		var stand: Vector3 = BodyClips.JUMP_STAND_TUCK[bone].lerp(BodyClips.JUMP_STAND_PUSH[bone], push) \
+			.lerp(BodyClips.JUMP_STAND_REACH[bone], reach)
+		var side := BodyClips.twin(bone) if _jump_mirror else bone
+		var stride: Vector3 = BodyClips.JUMP_RUN_TUCK[side].lerp(BodyClips.JUMP_RUN_PUSH[side], push) \
+			.lerp(BodyClips.JUMP_RUN_REACH[side], reach)
+		if _jump_mirror:
+			stride = Vector3(stride.x, -stride.y, -stride.z)
+		# A hop leaves the ground at once and springs out of a crouch in its first moments,
+		# so the push-off shows without holding the jump back.
+		stand = BodyClips.JUMP_STAND_CROUCH[bone].lerp(stand, smoothstep(CROUCH_HOLD_S, CROUCH_HOLD_S + SPRING_S, _air_s))
+		_rot[bone] = _rot[bone].lerp(stand.lerp(stride, run), _air_w)
+
+
+## Arm bones that swing on a spring through a jump.
+const SWUNG: Array[int] = [B.L_UPPER_ARM, B.L_FOREARM, B.R_UPPER_ARM, B.R_FOREARM]
+## The spring's natural frequency (rad/s) in a jump, and on the ground where the arms should
+## follow the gait almost exactly; critically damped, so it never overshoots into a wobble.
+const ARM_SPRING_AIR := 13.0
+const ARM_SPRING_GROUND := 60.0
+
+
+func _swing_arms(delta: float) -> void:
+	if _arm_at.is_empty():
+		for bone in SWUNG:
+			_arm_at.append(_rot[bone])
+			_arm_rate.append(Vector3.ZERO)
+	var landing := 1.0 - smoothstep(0.0, LAND_S + 0.25, _land_t) if _jumped else 0.0
+	var w := lerpf(ARM_SPRING_GROUND, ARM_SPRING_AIR, maxf(_air_w if _jumped else 0.0, landing))
+	# Several small steps keep the stiff ground spring stable at any frame rate.
+	var steps := ceili(delta * w / 0.5)
+	var h := delta / steps
+	for i in SWUNG.size():
+		var target := _rot[SWUNG[i]]
+		for k in steps:
+			_arm_rate[i] += (w * w * (target - _arm_at[i]) - 2.0 * w * _arm_rate[i]) * h
+			_arm_at[i] += _arm_rate[i] * h
+		_rot[SWUNG[i]] = _arm_at[i]
 
 
 ## The knees soak up a landing, deeper the faster the fall.
@@ -863,7 +1047,7 @@ func _animate_down(delta: float) -> void:
 	var pitch := BodyClips.sample_body(_down_clip, _down_t, _down_from, _rot)
 	for bone in _rot.size():
 		skeleton.set_bone_pose_rotation(bone, Quaternion.from_euler(_rot[bone]))
-	skeleton.set_bone_pose_position(B.PELVIS, BodyParts.rest_origin(B.PELVIS))
+	skeleton.set_bone_pose_position(B.PELVIS, skeleton.get_bone_rest(B.PELVIS).origin)
 	_place_tipped(pitch)
 	if _getting_up and _down_t >= length:
 		rise()
@@ -886,15 +1070,34 @@ func _place_tipped(pitch: float) -> void:
 
 ## Drops (or lifts) the pelvis so the lowest heel or toe sits on y = 0; `w` below 1
 ## leaves the pelvis partway up, as when the feet are off the ground.
-func _ground(w: float) -> void:
-	var rest := BodyParts.rest_origin(B.PELVIS)
+func _ground(w: float, delta: float) -> void:
+	var rest := skeleton.get_bone_rest(B.PELVIS).origin
 	skeleton.set_bone_pose_position(B.PELVIS, rest)
 	if w <= 0.0:
+		_lift_rate = 0.0
+		_lift = 0.0
 		return
 	var lowest := INF
 	for foot in FEET:
 		var pose := skeleton.get_bone_global_pose(foot)
 		for p in SOLE:
 			lowest = minf(lowest, (pose * p).y)
-	skeleton.set_bone_pose_position(B.PELVIS, rest + Vector3(0, -lowest * w, 0))
+	var needed := -lowest * w
+	# A sole may never sink into the floor, so the pelvis rises at once when one would. When
+	# the lowest sole falls away (both feet off the ground in a running stride), the body
+	# flies on under gravity instead of dropping with it: pinning the lowest foot to the floor
+	# every frame turned each foot-to-foot handover into a jolt.
+	# A walk always has a foot down; only a run has a flight phase.
+	var flight := smoothstep(GAIT_JOG_SPEED, GAIT_RUN_SPEED, _gait_speed)
+	_lift_rate -= STRIDE_GRAVITY * delta
+	_lift += _lift_rate * delta
+	if _lift <= needed:
+		# Leaving the floor at the rate the stance leg was lifting the body carries it into
+		# the flight.
+		_lift_rate = (needed - _lift_prev_needed) / delta if delta > 0.0 else 0.0
+		_lift = needed
+	_lift_prev_needed = needed
+	# Gravity alone drops the body slower than a walker's heel-to-toe roll does, which left a
+	# walk floating; so a walk keeps the plain contact height.
+	skeleton.set_bone_pose_position(B.PELVIS, rest + Vector3(0, lerpf(needed, _lift, flight), 0))
 

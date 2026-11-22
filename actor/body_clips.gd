@@ -239,13 +239,16 @@ const GET_UP := {
 
 
 ## Idle habits, worn while standing still.
+## Solved for joint targets on a MakeHuman man: crossed, each wrist just past the midline so
+## the fingers end under the other arm (left on top); in pockets, the wrists at the front
+## trouser pockets with the elbows out behind.
 const HABIT_CROSSED := {
-	B.L_UPPER_ARM: Vector3(0.3, -1.25, -0.25), B.L_FOREARM: Vector3(1.45, 0, 0), B.L_HAND: Vector3(0, 0, 0),
-	B.R_UPPER_ARM: Vector3(0.3, 1.25, 0.25), B.R_FOREARM: Vector3(1.3, 0, 0),
+	B.L_UPPER_ARM: Vector3(0.12, -1.2, -0.41), B.L_FOREARM: Vector3(1.7, 0, 0), B.L_HAND: Vector3(0, 0, 0),
+	B.R_UPPER_ARM: Vector3(0.02, 1.17, 0.33), B.R_FOREARM: Vector3(1.68, 0, 0),
 }
 const HABIT_POCKETS := {
-	B.L_UPPER_ARM: Vector3(0.0, -0.55, -0.15), B.L_FOREARM: Vector3(0.75, 0, 0), B.L_HAND: Vector3(0.4, 0, 0),
-	B.R_UPPER_ARM: Vector3(0.0, 0.55, 0.15), B.R_FOREARM: Vector3(0.75, 0, 0), B.R_HAND: Vector3(0.4, 0, 0),
+	B.L_UPPER_ARM: Vector3(-0.48, -1.05, 0.1), B.L_FOREARM: Vector3(1.2, 0, -0.28), B.L_HAND: Vector3(0.3, 0, 0),
+	B.R_UPPER_ARM: Vector3(-0.48, 1.05, -0.1), B.R_FOREARM: Vector3(1.2, 0, 0.28), B.R_HAND: Vector3(0.3, 0, 0),
 }
 const HABIT_SMOKE := {
 	B.L_UPPER_ARM: Vector3(0.15, -0.6, -0.1), B.L_FOREARM: Vector3(1.5, 0, 0),
@@ -260,7 +263,70 @@ const HABIT_WATCH := {
 	B.R_UPPER_ARM: Vector3(0, 0, 0.09), B.R_FOREARM: Vector3(0.18, 0, 0),
 }
 
-## Airborne: rising (one knee up) and dropping (legs reaching down).
+## A jump, in three phases by vertical speed: the push-off, the top and the reach for the
+## ground. From standing it is a two-footed hop, arms driven overhead and both knees tucked;
+## from a run it is a leaning split leap that lands on the lead heel, arms in opposition.
+const JUMP_STAND_CROUCH := {
+	B.SPINE: Vector3(-0.35, 0, 0), B.NECK: Vector3(0.15, 0, 0),
+	B.L_THIGH: Vector3(0.75, 0, 0), B.L_SHIN: Vector3(-1.3, 0, 0), B.L_FOOT: Vector3(0.55, 0, 0),
+	B.R_THIGH: Vector3(0.75, 0, 0), B.R_SHIN: Vector3(-1.3, 0, 0), B.R_FOOT: Vector3(0.55, 0, 0),
+	B.L_UPPER_ARM: Vector3(-0.7, 0, -0.1), B.L_FOREARM: Vector3(0.3, 0, 0),
+	B.R_UPPER_ARM: Vector3(-0.7, 0, 0.1), B.R_FOREARM: Vector3(0.3, 0, 0),
+}
+const JUMP_STAND_PUSH := {
+	B.SPINE: Vector3(0.05, 0, 0), B.NECK: Vector3(-0.05, 0, 0),
+	B.L_THIGH: Vector3(-0.05, 0, 0), B.L_SHIN: Vector3(-0.05, 0, 0), B.L_FOOT: Vector3(-0.6, 0, 0),
+	B.R_THIGH: Vector3(-0.05, 0, 0), B.R_SHIN: Vector3(-0.05, 0, 0), B.R_FOOT: Vector3(-0.6, 0, 0),
+	B.L_UPPER_ARM: Vector3(1.9, 0, -0.2), B.L_FOREARM: Vector3(0.35, 0, 0),
+	B.R_UPPER_ARM: Vector3(1.9, 0, 0.2), B.R_FOREARM: Vector3(0.35, 0, 0),
+}
+const JUMP_STAND_TUCK := {
+	B.SPINE: Vector3(-0.1, 0, 0), B.NECK: Vector3(0.05, 0, 0),
+	B.L_THIGH: Vector3(0.85, 0, -0.08), B.L_SHIN: Vector3(-1.25, 0, 0), B.L_FOOT: Vector3(-0.1, 0, 0),
+	B.R_THIGH: Vector3(0.85, 0, 0.08), B.R_SHIN: Vector3(-1.25, 0, 0), B.R_FOOT: Vector3(-0.1, 0, 0),
+	B.L_UPPER_ARM: Vector3(0.9, 0, -0.35), B.L_FOREARM: Vector3(1.0, 0, 0),
+	B.R_UPPER_ARM: Vector3(0.9, 0, 0.35), B.R_FOREARM: Vector3(1.0, 0, 0),
+}
+const JUMP_STAND_REACH := {
+	B.SPINE: Vector3(-0.1, 0, 0), B.NECK: Vector3(0.05, 0, 0),
+	B.L_THIGH: Vector3(0.3, 0, -0.05), B.L_SHIN: Vector3(-0.4, 0, 0), B.L_FOOT: Vector3(0.1, 0, 0),
+	B.R_THIGH: Vector3(0.3, 0, 0.05), B.R_SHIN: Vector3(-0.4, 0, 0), B.R_FOOT: Vector3(0.1, 0, 0),
+	B.L_UPPER_ARM: Vector3(0.6, 0, -0.8), B.L_FOREARM: Vector3(0.35, 0, 0),
+	B.R_UPPER_ARM: Vector3(0.6, 0, 0.8), B.R_FOREARM: Vector3(0.35, 0, 0),
+}
+const JUMP_RUN_PUSH := {
+	B.SPINE: Vector3(-0.25, 0, 0), B.NECK: Vector3(0.15, 0, 0),
+	B.L_THIGH: Vector3(0.95, 0, 0), B.L_SHIN: Vector3(-1.4, 0, 0), B.L_FOOT: Vector3(0.1, 0, 0),
+	B.R_THIGH: Vector3(-0.6, 0, 0), B.R_SHIN: Vector3(-0.15, 0, 0), B.R_FOOT: Vector3(-0.7, 0, 0),
+	B.L_UPPER_ARM: Vector3(-0.75, 0, -0.15), B.L_FOREARM: Vector3(0.4, 0, 0),
+	B.R_UPPER_ARM: Vector3(1.2, 0, 0.1), B.R_FOREARM: Vector3(1.2, 0, 0),
+}
+const JUMP_RUN_TUCK := {
+	B.SPINE: Vector3(-0.22, 0, 0), B.NECK: Vector3(0.15, 0, 0),
+	B.L_THIGH: Vector3(1.15, 0, 0), B.L_SHIN: Vector3(-0.55, 0, 0), B.L_FOOT: Vector3(0.05, 0, 0),
+	B.R_THIGH: Vector3(-0.55, 0, 0), B.R_SHIN: Vector3(-1.2, 0, 0), B.R_FOOT: Vector3(-0.5, 0, 0),
+	B.L_UPPER_ARM: Vector3(-0.5, 0, -0.35), B.L_FOREARM: Vector3(0.6, 0, 0),
+	B.R_UPPER_ARM: Vector3(1.0, 0, 0.3), B.R_FOREARM: Vector3(1.0, 0, 0),
+}
+const JUMP_RUN_REACH := {
+	B.SPINE: Vector3(-0.15, 0, 0), B.NECK: Vector3(0.1, 0, 0),
+	B.L_THIGH: Vector3(0.8, 0, 0), B.L_SHIN: Vector3(-0.25, 0, 0), B.L_FOOT: Vector3(0.25, 0, 0),
+	B.R_THIGH: Vector3(-0.15, 0, 0), B.R_SHIN: Vector3(-0.9, 0, 0), B.R_FOOT: Vector3(-0.3, 0, 0),
+	B.L_UPPER_ARM: Vector3(0.1, 0, -0.55), B.L_FOREARM: Vector3(0.5, 0, 0),
+	B.R_UPPER_ARM: Vector3(0.6, 0, 0.5), B.R_FOREARM: Vector3(0.7, 0, 0),
+}
+
+## The same bone on the other side of the body (itself for the spine and head).
+static func twin(bone: int) -> int:
+	var name: String = BodyParts.BONE_NAMES[bone]
+	if name.begins_with("L_"):
+		return BodyParts.BONE_NAMES.find("R_" + name.substr(2))
+	if name.begins_with("R_"):
+		return BodyParts.BONE_NAMES.find("L_" + name.substr(2))
+	return bone
+
+
+## Stepping or falling off an edge without jumping: rising (one knee up) and dropping.
 const AIR_RISE := {
 	B.SPINE: Vector3(-0.12, 0, 0), B.NECK: Vector3(0.1, 0, 0),
 	B.L_THIGH: Vector3(1.15, 0, 0), B.L_SHIN: Vector3(-1.5, 0, 0), B.L_FOOT: Vector3(0.2, 0, 0),
