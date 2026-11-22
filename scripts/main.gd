@@ -52,6 +52,7 @@ var vigilante: VigilanteJobs
 var stunt_jumps: StuntJumps
 var street_events: StreetEvents
 var businesses: Businesses
+var traffic_stops: TrafficStops
 var minimap: Minimap
 var sfx: Sfx
 var ambience: Ambience
@@ -221,6 +222,9 @@ func _ready() -> void:
 		add_child(turf_fights)
 		turf_fights.setup(self, turf_sites(layout))
 		minimap.turf = turf_fights.waiting
+	traffic_stops = TrafficStops.new()
+	add_child(traffic_stops)
+	traffic_stops.setup(self, population.traffic[Population.PATROL])
 	street_events = StreetEvents.new()
 	add_child(street_events)
 	street_events.setup(self)

@@ -65,7 +65,11 @@ thief's car and the police pay 300 Kčs.
 Privatisation: three small businesses are for sale, each with a gold mat by its door (gold
 squares on the radar): Herna Eso (1500 Kčs, 150 a day) and Hospoda U Kotle (2500 Kčs, 250 a
 day) in Družba, and the Trafika on the old town square (1000 Kčs, 100 a day). Stand on the mat
-and press E to buy; every morning at six the takings of all you own come in. Dying costs 100 Kčs and every weapon but your fists; you wake up at
+and press E to buy; every morning at six the takings of all you own come in.
+
+One of the cars in the traffic is a police patrol on its rounds. Race past it at over 80 km/h
+and it puts the siren on: stop within eight seconds and pay a 100 Kčs fine, or drive on (or
+get out and run) and the police want you. Dying costs 100 Kčs and every weapon but your fists; you wake up at
 home.
 
 In a car: E get in / out (from either door; at speed you dive out and roll) · W throttle · S brake, then reverse · A/D steer ·

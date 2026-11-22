@@ -321,3 +321,13 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
   - At 06:00 every game day (24 real minutes) the takings of everything owned come in.
   - Owned businesses are saved as `businesses`.
   Suites: unit 299/299, integration 320/320.
+- 2026-11-22: Speeding tickets (`TrafficStops`), the "world reacting to the player" item
+  from research round three, and a small risk to fast driving that is not a shootout.
+  - One of the nine traffic cars (a lidovka slot, so the mix of kinds is unchanged) is a
+    police patrol with an officer at the wheel.
+  - Over 22 m/s (about 80 km/h) within 30 m of it: siren on. Stopped (under 1 m/s) within
+    8 s: a 100 Kčs fine. Still moving, or out of the car: new crime `EVADING`, one star.
+  - After a stop the patrol leaves Pavel alone for 60 s; it ignores him while wanted, on a
+    mission, or once the patrol car is stolen or wrecked.
+  Suites: unit 299/299, integration 321/323; the two failures were a flaky burst and rifle
+  test, fixed in the commit before this one (see the next entry's suite run).
