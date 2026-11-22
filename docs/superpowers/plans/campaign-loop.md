@@ -329,5 +329,7 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
     8 s: a 100 Kčs fine. Still moving, or out of the car: new crime `EVADING`, one star.
   - After a stop the patrol leaves Pavel alone for 60 s; it ignores him while wanted, on a
     mission, or once the patrol car is stolen or wrecked.
-  Suites: unit 299/299, integration 321/323; the two failures were a flaky burst and rifle
-  test, fixed in the commit before this one (see the next entry's suite run).
+  - Fixed on the way: the first round of a Samopal or Vosa burst carried the recoil of a
+    round not yet fired, so an aimed burst could miss at 25 m; and the bolt-rifle test's
+    target stood inside a climbing frame. Both made the arsenal tests flaky.
+  Suites: unit 299/299, integration 323/323.
