@@ -43,6 +43,8 @@ var shops: Array[Vector3] = []
 ## Returns where something is happening the player may want to stop (a mugger on the
 ## run), drawn as blinking red dots, held on the rim when out of range.
 var alerts: Callable
+## Returns where businesses are for sale (Vector3s), drawn as gold squares when in range.
+var for_sale: Callable
 ## Returns where racketeer crews wait (Vector3s), drawn as red squares when in range.
 var turf: Callable
 var _blink := 0.0
@@ -132,6 +134,11 @@ func _draw() -> void:
 		var at := _to_map(Vector2(shop.x, shop.z))
 		if _inside(at):
 			draw_rect(Rect2(at - Vector2(3.5, 3.5), Vector2(7, 7)), SHOP)
+	if for_sale.is_valid():
+		for spot: Vector3 in for_sale.call():
+			var at := _to_map(Vector2(spot.x, spot.z))
+			if _inside(at):
+				draw_rect(Rect2(at - Vector2(3.5, 3.5), Vector2(7, 7)), Businesses.MAT_COLOR)
 	if turf.is_valid():
 		for spot: Vector3 in turf.call():
 			var at := _to_map(Vector2(spot.x, spot.z))

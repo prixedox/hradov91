@@ -60,7 +60,12 @@ square, one by the avenue in the industrial zone): hit one fast and time slows i
 and the first clean landing of 12 m or more off each pays 300 Kčs. Now and then a mugger jumps somebody near you and runs with the wallet (a
 blinking red dot on the radar): beat him or shoot him before he gets away and the cash is
 yours. Sometimes a patrol car with its siren on chases a stolen car past you: wreck the
-thief's car and the police pay 300 Kčs. Dying costs 100 Kčs and every weapon but your fists; you wake up at
+thief's car and the police pay 300 Kčs.
+
+Privatisation: three small businesses are for sale, each with a gold mat by its door (gold
+squares on the radar): Herna Eso (1500 Kčs, 150 a day) and Hospoda U Kotle (2500 Kčs, 250 a
+day) in Družba, and the Trafika on the old town square (1000 Kčs, 100 a day). Stand on the mat
+and press E to buy; every morning at six the takings of all you own come in. Dying costs 100 Kčs and every weapon but your fists; you wake up at
 home.
 
 In a car: E get in / out (from either door; at speed you dive out and roll) · W throttle · S brake, then reverse · A/D steer ·

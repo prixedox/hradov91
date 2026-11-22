@@ -313,3 +313,11 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
   - Getting into a car with a scripted driver now takes the wheel from them (`CarSeat`),
     as carjacking traffic always did.
   Suites: unit 299/299, integration 318/318.
+- 2026-11-17: Research round four (Vice City asset threads): owning businesses that pay
+  is a loved money sink, but grinding for the price is not. Answer, fitting 1991:
+  privatisation (`Businesses`).
+  - Herna Eso 1500/150 a day, Hospoda U Kotle 2500/250, Trafika na náměstí 1000/100: a
+    gold mat by each door (gold squares on the radar), E to buy.
+  - At 06:00 every game day (24 real minutes) the takings of everything owned come in.
+  - Owned businesses are saved as `businesses`.
+  Suites: unit 299/299, integration 320/320.

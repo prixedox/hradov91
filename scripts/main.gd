@@ -51,6 +51,7 @@ var turf_fights: TurfFights
 var vigilante: VigilanteJobs
 var stunt_jumps: StuntJumps
 var street_events: StreetEvents
+var businesses: Businesses
 var minimap: Minimap
 var sfx: Sfx
 var ambience: Ambience
@@ -193,7 +194,7 @@ func _ready() -> void:
 	campaign.announced.connect(_sting)
 	campaign.advanced.connect(func(_progress: int) -> void: autosave())
 	campaign.retry_offered.connect(func(seconds: float) -> void: hud.flash_message("[E] Zkusit misi znovu", seconds))
-	seat.e_claimed = func() -> bool: return missions.claims_use() or campaign.retry_pending() or gun_dealer.claims_use() or snack_counter.claims_use()
+	seat.e_claimed = func() -> bool: return missions.claims_use() or campaign.retry_pending() or gun_dealer.claims_use() or snack_counter.claims_use() or businesses.claims_use()
 	music.choose = func() -> StringName: return Music.cue_for(on_title, missions.is_running(), radio.station() if player.is_driving() else &"")
 	minimap.mission_target = func() -> Variant: return missions.marker_position() if missions.is_running() else campaign.start_position()
 	save_point = SavePoint.build(self, layout.spawn)
@@ -205,6 +206,10 @@ func _ready() -> void:
 	snack_counter = SnackCounter.build(self, Vector3(grocer.get_center().x - grocer.size.x * 0.3, 0.02, grocer.end.y + 1.6))
 	add_child(snack_counter)
 	minimap.shops = [gun_dealer.global_position, snack_counter.global_position]
+	businesses = Businesses.new()
+	add_child(businesses)
+	businesses.setup(self, Businesses.offers_for(layout))
+	minimap.for_sale = businesses.for_sale
 	if layout.places.has(&"station_square"):
 		taxi_fares = TaxiFares.new()
 		taxi_fares.setup(self, OldTown.STATION_PARKING)
