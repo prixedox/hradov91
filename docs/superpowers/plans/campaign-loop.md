@@ -313,3 +313,23 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
   - Getting into a car with a scripted driver now takes the wheel from them (`CarSeat`),
     as carjacking traffic always did.
   Suites: unit 299/299, integration 318/318.
+- 2026-11-17: Research round four (Vice City asset threads): owning businesses that pay
+  is a loved money sink, but grinding for the price is not. Answer, fitting 1991:
+  privatisation (`Businesses`).
+  - Herna Eso 1500/150 a day, Hospoda U Kotle 2500/250, Trafika na náměstí 1000/100: a
+    gold mat by each door (gold squares on the radar), E to buy.
+  - At 06:00 every game day (24 real minutes) the takings of everything owned come in.
+  - Owned businesses are saved as `businesses`.
+  Suites: unit 299/299, integration 320/320.
+- 2026-11-22: Speeding tickets (`TrafficStops`), the "world reacting to the player" item
+  from research round three, and a small risk to fast driving that is not a shootout.
+  - One of the nine traffic cars (a lidovka slot, so the mix of kinds is unchanged) is a
+    police patrol with an officer at the wheel.
+  - Over 22 m/s (about 80 km/h) within 30 m of it: siren on. Stopped (under 1 m/s) within
+    8 s: a 100 Kčs fine. Still moving, or out of the car: new crime `EVADING`, one star.
+  - After a stop the patrol leaves Pavel alone for 60 s; it ignores him while wanted, on a
+    mission, or once the patrol car is stolen or wrecked.
+  - Fixed on the way: the first round of a Samopal or Vosa burst carried the recoil of a
+    round not yet fired, so an aimed burst could miss at 25 m; and the bolt-rifle test's
+    target stood inside a climbing frame. Both made the arsenal tests flaky.
+  Suites: unit 299/299, integration 323/323.

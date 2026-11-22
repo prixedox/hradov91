@@ -21,6 +21,7 @@ static func capture(main: Main) -> Dictionary:
 		story = main.campaign.progress,
 		choices = main.campaign.choices,
 		jumps = main.stunt_jumps.done,
+		businesses = main.businesses.owned.map(func(id: StringName) -> String: return String(id)),
 	}
 
 
@@ -57,6 +58,9 @@ static func validate(data: Dictionary) -> String:
 	if data.has("jumps"):
 		if not data.jumps is Array or data.jumps.any(func(v: Variant) -> bool: return not ((v is int or v is float) and v >= 0 and v < StuntJumps.RAMPS.size())):
 			return "save jumps %s is not a list of ramp numbers 0..%d" % [data.get("jumps"), StuntJumps.RAMPS.size() - 1]
+	# Saves from before privatisation own no businesses.
+	if data.has("businesses") and not (data.businesses is Array and data.businesses.all(func(v: Variant) -> bool: return v is String)):
+		return "save businesses %s is not a list of business names" % [data.get("businesses")]
 	var current: String = str(data.get("current", ""))
 	if current != "fists" and not data.weapons.has(current):
 		return "save current weapon '%s' is not owned" % current
@@ -83,6 +87,9 @@ static func apply(data: Dictionary, main: Main) -> void:
 	for key: String in data.get("choices", {}):
 		main.campaign.choices[StringName(key)] = StringName(data.choices[key])
 	main.campaign.set_progress(int(data.get("story", 0)))
+	main.businesses.owned.clear()
+	for id in data.get("businesses", []):
+		main.businesses.owned.append(StringName(id))
 	main.stunt_jumps.done.clear()
 	for i in data.get("jumps", []):
 		main.stunt_jumps.done.append(int(i))
