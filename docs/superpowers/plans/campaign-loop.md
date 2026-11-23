@@ -419,3 +419,13 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
     ended. The two tests that start a game wait one frame at the end.
   - `test_title_screen.gd` reports 0 orphans. Two other tests still leave some (task A7).
   Suites: unit 103/103, integration 326/326.
+- 2026-11-23: Task A4 (fictional-names audit) done.
+  - Listed every capitalised word in the game's strings and grepped for about 40 real
+    brands, people and places. The only finds besides the three remarks fixed earlier were
+    offstage places in the story (Vienna, Cyprus, Prague, Crimea).
+  - Martin's ruling: keep them. Distant real geography may be named in dialogue as offstage
+    places only. Recorded in the story spec and the README rule.
+  - New `tests/unit/test_fictional_names.gd`: it fails on any denied name in a string in
+    `scripts/`, and checks that its pattern catches names with Czech endings. A `\b` would
+    never have matched a leading "š".
+  Suites: unit 105/105, integration 326/326.

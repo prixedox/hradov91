@@ -154,5 +154,7 @@ picks up from `user://save.json` next time, back at home. Settings live in `user
 - **No asset files.** Textures come from `scripts/gfx/tex_gen.gd`, meshes from code. Do not add
   `.png`, `.glb`, `.wav` or similar files.
 - **Everything fictional.** No real brands, places, people or other games' names, maps or characters.
+  Distant real cities and countries may be named in dialogue as offstage places only.
+  `tests/unit/test_fictional_names.gd` fails on the real names found so far.
 - Design: `docs/superpowers/specs/2026-10-23-hradov91-design.md` · Roadmap:
   `docs/superpowers/plans/2026-10-23-hradov91-roadmap.md`

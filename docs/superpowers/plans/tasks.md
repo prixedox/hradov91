@@ -29,7 +29,7 @@ questions for every task.
       tests (19 per run): find which material the dummy renderer is asked about.
 - [x] Fix the 13 orphan nodes in `test_title_screen.gd` (a VBoxContainer or GridContainer is
       left behind per test).
-- [ ] Audit all Czech lines (remarks, chats, story, radio, HUD) for real people, brands and
+- [x] Audit all Czech lines (remarks, chats, story, radio, HUD) for real people, brands and
       events, under the "everything fictional" rule. The remarks were fixed on 2026-11-23.
 - [ ] Camera slips under shop awnings, which have no collision (known since 2026-10-29).
 - [ ] `Player.teleport()` resumed after the player is freed at the end of

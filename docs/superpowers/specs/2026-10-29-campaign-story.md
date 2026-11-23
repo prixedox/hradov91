@@ -17,6 +17,9 @@ Czechoslovakia and the Czech Republic between 1990 and 1994:
   sank them in barrels in a reservoir.
 
 No character, company, place or event in the game is a real one, or a thinly renamed one.
+The one exception is distant geography, named offstage only (Vienna, Prague, Cyprus,
+Crimea): a train leaves for it or a rumour puts someone there. Hradov and everywhere the
+player can go stay fictional (ruling, 2026-11-23).
 Names, biographies and details are invented, so no real person can be identified. Where an
 event echoes history, it is moved, merged with others and given different people, motives and
 outcomes.
