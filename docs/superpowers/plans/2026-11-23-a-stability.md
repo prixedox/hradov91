@@ -1,0 +1,80 @@
+# A. Stability and test health: detailed plan
+
+**Goal:** both suites stay green on every run, and the output has no noise that could hide a
+real error. Area A in `tasks.md`.
+
+**Done when:** the soak test passes 10 runs out of 10, and an integration run prints no
+`ERROR:` lines and no orphans.
+
+## A1. The intermittent soak stall
+
+About one soak run in six fails like this: "traffic Traffic0 standing still for 31 s at
+(76, 0, 28) (479 s in), blocked by <null>". A mugging was active near that spot in a debug
+run.
+
+1. Rebuild the DBG soak in the scratchpad, as on 2026-11-23. When `standstill_s > 25`, print:
+   - the car's `holding`, `_right_of_way`, `_yield_s`, `_passing`, `_backing_up` and
+     `locks` state;
+   - the cars within 15 m;
+   - the pedestrians within 6 m, with `hold`, `is_down` and `is_fighting`;
+   - whether the place is near `street_events` actors (the mugger, the drunk, the broken car).
+2. Run 6 soaks in parallel and keep the logs of any that fail. While waiting, use a loop
+   that does not match its own `pgrep` pattern; the waiter on 2026-11-23 matched itself and
+   never ended.
+3. Likely suspects:
+   - the car stops for a pedestrian who stands still in the road: a mugging victim, or a
+     brawl watcher with `hold`;
+   - a `JunctionLocks` lock that is never released.
+   The car is "blocked by nothing", so look at what makes `_wish` zero other than
+   `blocked_by`.
+4. Fix it where the cause is:
+   - street events: never pick a victim or watcher standing on a lane;
+   - engine traffic: send the cause to engine-9b with the log lines.
+5. Prove it with a test that recreates the cause (a held pedestrian on a lane in front of
+   a traffic car), then 10 soak runs.
+
+## A2. Headless `Parameter "material" is null`
+
+There are 19 per integration run, from GUT `autofree.free_all`, in car tests such as
+`test_wall_stops_car_at_top_speed`. The dummy renderer is asked for the instance shader
+parameters of a null material while a car is freed.
+
+1. Get a stack with `--verbose` on one car test to find which node owns the null material.
+   Candidates are a `GeometryInstance3D` with `material_override` set to null mid-free, or a
+   skid mark mesh.
+2. If it is an engine node, report it to engine-9b. If it is only a dummy-renderer quirk,
+   say so in the test README instead of hiding it.
+
+## A3. Orphans in `test_title_screen.gd`
+
+There are 13 orphans per run: a VBoxContainer and a GridContainer per test, left behind by
+the controls panel.
+
+1. Find where `title_screen.gd` builds the Ovládání panel. It is probably built and never
+   added to the tree when the test leaves before opening it.
+2. Either free the panel in `_exit_tree`, or build it only when it is first opened.
+3. Done when GUT reports 0 orphans for that file.
+
+## A4. Fictional-names audit
+
+Rule: "Everything fictional. No real brands, places, people or other games' names."
+
+1. Grep all string literals in `scripts/` into one list (remarks, chats, story steps, HUD,
+   radio, street events, title, credits).
+2. Read it through for real people (politicians, sportspeople), brands (cars, shops,
+   drinks), events, real companies and real places outside Hradov.
+3. Replace each with a fictional or generic word. Keep the period tone ("ten západní fár",
+   "ta reforma").
+4. Add a unit test with a short denylist of names found once (Husák, Havel, Klaus,
+   Mercedes, Tuzex, Barum, Škoda, Jawa…) that fails if any appears in a string in
+   `scripts/`.
+
+## A5. Camera under shop awnings
+
+Awnings have no collision, so the camera's spring arm slips under them and shows the
+inside.
+
+1. Find the awning meshes in the building builder (engine) or the old-town fronts (game).
+2. Give them a thin `StaticBody3D` box on a camera-only layer: the spring arm's mask, not
+   the player's. That way Pavel still walks under them.
+3. Render-check: stand under an awning with the camera pulled back.

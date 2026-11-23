@@ -2,21 +2,23 @@
 
 Open work as of 2026-11-23, grouped into big areas, each broken down into small, single-commit
 tasks. Within an area the tasks are roughly in priority order. The campaign loop picks from
-here; `campaign-loop.md` remains the log of what was done. Tick a box when its commit lands.
+here; `campaign-loop.md` remains the log of what was done. Tick a box when its commit lands. Each
+area has a detailed plan (linked in the table) with the steps, files, tests and open
+questions for every task.
 
 ## Overview
 
-| # | Area | Why it matters | Size |
-|---|---|---|---|
-| A | Stability and test health | A flaky soak hides real regressions | small |
-| B | Gates only Martin can close | Phase 1 and M6 stay formally open until played | Martin's time |
-| C | Wire up what the engine already gives | Features are built but not reachable in the game | small |
-| D | A living city | The research's top theme: the world reacts and goes on without you | medium |
-| E | Story and missions | 14 missions are playable; pacing and replay value are next | medium |
-| F | Economy and things to buy | Money piles up with little to spend it on | medium |
-| G | Sound | Cheap wins in feel | small |
-| H | Look and performance | M6 frame-rate gate missed on the laptop | medium |
-| I | Phase 3: the bigger map | Countryside, border, new vehicles, gangs | large |
+| # | Area | Why it matters | Size | Plan |
+|---|---|---|---|---|
+| A | Stability and test health | A flaky soak hides real regressions | small | [a-stability](2026-11-23-a-stability.md) |
+| B | Gates only Martin can close | Phase 1 and M6 stay formally open until played | Martin's time | [b-gates](2026-11-23-b-gates.md) |
+| C | Wire up what the engine already gives | Features are built but not reachable in the game | small | [c-engine-wiring](2026-11-23-c-engine-wiring.md) |
+| D | A living city | The research's top theme: the world reacts and goes on without you | medium | [d-living-city](2026-11-23-d-living-city.md) |
+| E | Story and missions | 14 missions are playable; pacing and replay value are next | medium | [e-story](2026-11-23-e-story.md) |
+| F | Economy and things to buy | Money piles up with little to spend it on | medium | [f-economy](2026-11-23-f-economy.md) |
+| G | Sound | Cheap wins in feel | small | [g-sound](2026-11-23-g-sound.md) |
+| H | Look and performance | M6 frame-rate gate missed on the laptop | medium | [h-look-performance](2026-11-23-h-look-performance.md) |
+| I | Phase 3: the bigger map | Countryside, border, new vehicles, gangs | large | [i-bigger-map](2026-11-23-i-bigger-map.md) |
 
 ## A. Stability and test health
 
