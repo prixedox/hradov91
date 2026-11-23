@@ -4,7 +4,8 @@
 real error. Area A in `tasks.md`.
 
 **Done when:** the soak test passes 10 runs out of 10, and an integration run prints no
-`ERROR:` lines and no orphans.
+unexpected `ERROR:` lines and no orphans. Errors that a test provokes on purpose to check
+the message (a bad layout, a bad save, a malformed mission) are expected.
 
 ## A1. The intermittent soak stall
 
@@ -78,3 +79,16 @@ inside.
 2. Give them a thin `StaticBody3D` box on a camera-only layer: the spring arm's mask, not
    the player's. That way Pavel still walks under them.
 3. Render-check: stand under an awning with the camera pulled back.
+
+## A6. `Player.teleport()` resumed after the player is gone
+
+One integration run prints "Resumed function 'teleport()' after await, but class instance
+is gone" (`player.gd:95–96`), at the end of `test_respawn_loads_home_first`. A test ends
+while the respawn's teleport is still awaiting.
+
+1. Read `Player.teleport` and `Main._send_home`: find the await that outlives the test.
+2. If the game can free the player mid-teleport (quitting to title during a respawn),
+   guard it in the engine with an `is_inside_tree()` check after the await. That fix goes
+   to engine-9b.
+3. If only the test ends too early, let it wait out the respawn before it finishes.
+4. Done when the line is gone from an integration run.
