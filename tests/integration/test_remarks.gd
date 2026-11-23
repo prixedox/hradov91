@@ -50,3 +50,27 @@ func test_one_person_does_not_keep_talking() -> void:
 	assert_false(main.remarks.speak(p, Remarks.Cause.BUMP), "quiet for a while after speaking")
 	var other: Pedestrian = main.population.pedestrians[1] if main.population.pedestrians[0] == p else main.population.pedestrians[0]
 	assert_true(main.remarks.speak(other, Remarks.Cause.BUMP), "while others may speak")
+
+
+func test_two_passers_by_stop_for_a_chat_and_walk_on() -> void:
+	var main: Node = await _boot()
+	var free: Array = main.population.pedestrians.filter(func(p: Pedestrian) -> bool: return not p.hold and not p.tough)
+	var a: Pedestrian = free[0]
+	var b: Pedestrian = free[1]
+	b.global_position = a.global_position + Vector3(1.5, 0, 0)
+	main.player.global_position = a.global_position + Vector3(0, 0.1, 8)
+	for p: Pedestrian in main.population.pedestrians:
+		if p != a and p != b:
+			p.global_position.y -= 500.0
+	assert_true(main.remarks.start_chat(), "a pair close by stops to chat")
+	assert_true(a.hold and b.hold, "both stand")
+	assert_eq(a.onlooked, b, "looking at each other")
+	await wait_seconds(1.0)
+	var first := _said(a) + _said(b)
+	assert_true(Remarks.CHATS.any(func(c: Array) -> bool: return c[0] == first), "one opens with a chat's first line")
+	await wait_seconds(Remarks.SHOW_S)
+	assert_ne(_said(a) + _said(b), first, "and the other answers")
+	await wait_seconds(Remarks.SHOW_S * 3)
+	assert_false(main.remarks.is_chatting(), "the chat is over")
+	assert_false(a.hold or b.hold, "and they walk on")
+	assert_eq(a.onlooked, main.player)

@@ -3,7 +3,8 @@ extends Node
 ## Townspeople speak up when Pavel does something to them: bumps into them, points a gun
 ## their way, tears past in a car, or stands there staring. The line floats over the
 ## speaker's head a moment. Players of the genre keep naming this as what makes passers-by
-## feel like people rather than scenery.
+## feel like people rather than scenery. Now and then two passers-by near him also stop for
+## a word with each other, the overheard chatter players credit for a street sounding lived in.
 
 enum Cause { BUMP, GUN, SPEEDING, STARE, BRAWL }
 
@@ -14,6 +15,15 @@ const LINES := {
 	Cause.BRAWL: ["Dej mu!", "Rvačka! Rvačka!", "Nechte toho, chlapi!", "Zavolejte někdo policajty!", "To je zase ten Franta z hospody."],
 	Cause.STARE: ["Co čumíš?", "Dobrý den.", "Nemáte drobný na tramvaj?", "Prý zase zdraží rohlíky.", "Taky čekáte na tu privatizaci?"],
 }
+## Small talk of 1991, said in turn by the two who stop: the first, third... line by one.
+const CHATS := [
+	["Slyšel jste, že zase zdražili mlíko?", "To je ta reforma. Prej si zvykneme.", "Za Husáka byl aspoň klid."],
+	["Kupóny už máte?", "Dal jsem je do nějakýho fondu. Slibujou desetkrát víc.", "Desetkrát. No to určitě."],
+	["Viděla jste toho novýho souseda?", "S tím Mercedesem? Prej dělá v bance.", "V bance. No jasně."],
+	["Kdy jede ta tramvaj?", "Měla jet před čtvrt hodinou.", "Tak jako vždycky."],
+	["Ve večerce maj banány, každej den!", "A kdo to má platit?"],
+	["Večer je hokej, přijdeš?", "Jestli mě stará pustí.", "Řekni, že jdeš na schůzi."],
+]
 ## A tough one answers a gun with this instead of begging.
 const TOUGH_GUN := ["Schovej to, frajere.", "Na mě s tím nechoď."]
 
@@ -30,6 +40,11 @@ const PERSON_QUIET_S := 20.0
 const TOWN_QUIET_S := 3.0
 const SHOW_S := 2.8
 const HEAD_HEIGHT := 2.15
+## Two walkers this close, within CHAT_SEEN_M of Pavel so he hears it, may stop to chat;
+## a chat starts at most every CHAT_EVERY_S.
+const CHAT_M := 3.0
+const CHAT_SEEN_M := 25.0
+const CHAT_EVERY_S := 25.0
 
 var _main: Main
 var _rng := RandomNumberGenerator.new()
@@ -38,6 +53,11 @@ var _town_s := 0.0
 var _quiet := {}
 var _stare_s := 0.0
 var _stared_at: Pedestrian
+var _chat: Array[Pedestrian] = []
+var _chat_lines: Array = []
+var _chat_line := 0
+var _chat_next_s := 0.0
+var _chat_wait_s := CHAT_EVERY_S * 0.5
 
 
 func setup(main: Main) -> void:
@@ -55,6 +75,7 @@ func _physics_process(delta: float) -> void:
 	var player := _main.player
 	if player.health.is_dead():
 		return
+	_tick_chat(delta)
 	var nearest: Pedestrian = null
 	var nearest_d := INF
 	for p in _main.population.pedestrians:
@@ -106,9 +127,17 @@ func speak(p: Pedestrian, cause: Cause) -> bool:
 	if _town_s > 0.0 or _quiet.has(p):
 		return false
 	var pool: Array = TOUGH_GUN if cause == Cause.GUN and p.tough else LINES[cause]
+	_say(p, pool[_rng.randi() % pool.size()])
+	_quiet[p] = PERSON_QUIET_S
+	_town_s = TOWN_QUIET_S
+	return true
+
+
+## Floats `text` over `p`'s head for SHOW_S, replacing whatever they were saying.
+func _say(p: Pedestrian, text: String) -> void:
 	var label := Label3D.new()
 	label.name = "Remark"
-	label.text = pool[_rng.randi() % pool.size()]
+	label.text = text
 	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	label.no_depth_test = true
 	label.pixel_size = 0.006
@@ -120,9 +149,78 @@ func speak(p: Pedestrian, cause: Cause) -> bool:
 		old.free()
 	p.add_child(label)
 	get_tree().create_timer(SHOW_S, false).timeout.connect(_drop.bind(label))
-	_quiet[p] = PERSON_QUIET_S
-	_town_s = TOWN_QUIET_S
-	return true
+
+
+func is_chatting() -> bool:
+	return not _chat.is_empty()
+
+
+## Starts a chat between two free walkers near Pavel when it is time; plays it line by line.
+func _tick_chat(delta: float) -> void:
+	if _chat.is_empty():
+		_chat_wait_s -= delta
+		if _chat_wait_s <= 0.0:
+			_chat_wait_s = CHAT_EVERY_S
+			start_chat()
+		return
+	if not (_still_chatting(_chat[0]) and _still_chatting(_chat[1])):
+		_end_chat()
+		return
+	_chat_next_s -= delta
+	if _chat_next_s > 0.0:
+		return
+	if _chat_line >= _chat_lines.size():
+		_end_chat()
+		return
+	_say(_chat[_chat_line % 2], _chat_lines[_chat_line])
+	_chat_line += 1
+	_chat_next_s = SHOW_S
+
+
+## Two free walkers within CHAT_M of each other and CHAT_SEEN_M of Pavel stop, turn to each
+## other and chat; false when no such pair is about.
+func start_chat() -> bool:
+	var free: Array[Pedestrian] = []
+	for p: Pedestrian in _main.population.pedestrians:
+		if _is_free(p) and p.global_position.distance_to(_main.player.global_position) <= CHAT_SEEN_M:
+			free.append(p)
+	for i in free.size():
+		for j in range(i + 1, free.size()):
+			if free[i].global_position.distance_to(free[j].global_position) <= CHAT_M:
+				_begin_chat(free[i], free[j])
+				return true
+	return false
+
+
+func _begin_chat(a: Pedestrian, b: Pedestrian) -> void:
+	_chat = [a, b]
+	_chat_lines = CHATS[_rng.randi() % CHATS.size()]
+	_chat_line = 0
+	_chat_next_s = 0.6
+	for p: Pedestrian in _chat:
+		var other := b if p == a else a
+		var to := other.global_position - p.global_position
+		p.hold = true
+		p.onlooked = other
+		p.face(atan2(-to.x, -to.z))
+
+
+## Lets the two walk on, unless something else (a brawl) has since claimed them.
+func _end_chat() -> void:
+	for p: Pedestrian in _chat:
+		if is_instance_valid(p) and p.onlooked in _chat:
+			p.hold = false
+			p.onlooked = _main.player
+			_quiet[p] = PERSON_QUIET_S
+	_chat = []
+
+
+func _is_free(p: Pedestrian) -> bool:
+	return is_instance_valid(p) and not p.hold and not _quiet.has(p) and _still_chatting(p)
+
+
+func _still_chatting(p: Pedestrian) -> bool:
+	return is_instance_valid(p) and not (p.is_dead() or p.is_down() or p.is_fighting() or p.brain.is_fleeing())
 
 
 func _drop(label: Label3D) -> void:

@@ -373,4 +373,13 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
   opening briefing (the talks before the first thing the player does; a talk that records
   a choice stays) and whoever gave it says one short line instead. The journalist, when the
   briefing is the frame story, has her own line. Two new runner tests; the runner file
-  passes 11/11. Full suites wait for the fixed engine.
+  passes 11/11.
+- 2026-11-23: Engine addon 85569ad pulled (the foot-planting fix, registries for sounds,
+  textures and cars, lock-on camera, graphics quality setting). Nothing in the game used
+  the removed `CarBuilder.SHAPES` or `CarParts.STYLES`.
+  Suites: unit 103/103, integration 322/322 (the retry change included).
+- 2026-11-23: Research round seven (GTA "world feels alive" threads and the Comes Alive
+  mod): overheard pedestrian chatter. `Remarks` now starts a chat about every 25 s: two
+  free walkers within 3 m of each other and 25 m of Pavel stop, face each other and trade
+  one of six 1991 small-talk exchanges, then walk on. A brawl that claims either of them
+  takes precedence. One new remarks test.
