@@ -1,0 +1,130 @@
+class_name Remarks
+extends Node
+## Townspeople speak up when Pavel does something to them: bumps into them, points a gun
+## their way, tears past in a car, or stands there staring. The line floats over the
+## speaker's head a moment. Players of the genre keep naming this as what makes passers-by
+## feel like people rather than scenery.
+
+enum Cause { BUMP, GUN, SPEEDING, STARE, BRAWL }
+
+const LINES := {
+	Cause.BUMP: ["Hej, koukej kam šlapeš!", "Neumíte chodit?", "Pozor, mladej!", "Jejda… no dovolte!"],
+	Cause.GUN: ["Proboha, nestřílejte!", "Já nic, já muzikant!", "Klid, pane, klid!", "Vezměte si peněženku, jen nestřílejte!"],
+	Cause.SPEEDING: ["Blázen! Tady chodí lidi!", "Myslíš, že jsi na Barum rallye?", "Zavolám na tebe policajty!", "Zpomal, ty pitomče!"],
+	Cause.BRAWL: ["Dej mu!", "Rvačka! Rvačka!", "Nechte toho, chlapi!", "Zavolejte někdo policajty!", "To je zase ten Franta z hospody."],
+	Cause.STARE: ["Co čumíš?", "Dobrý den.", "Nemáte drobný na tramvaj?", "Prý zase zdraží rohlíky.", "Taky čekáte na tu privatizaci?"],
+}
+## A tough one answers a gun with this instead of begging.
+const TOUGH_GUN := ["Schovej to, frajere.", "Na mě s tím nechoď."]
+
+const BUMP_M := 0.95
+const GUN_M := 12.0
+## How squarely (cosine) the aim must point at someone for them to feel it.
+const GUN_AIM := 0.97
+const SPEEDING_M := 6.0
+const SPEEDING := 14.0
+const STARE_M := 2.2
+const STARE_S := 2.0
+## Each person speaks at most this often, and the town as a whole at most this often.
+const PERSON_QUIET_S := 20.0
+const TOWN_QUIET_S := 3.0
+const SHOW_S := 2.8
+const HEAD_HEIGHT := 2.15
+
+var _main: Main
+var _rng := RandomNumberGenerator.new()
+var _town_s := 0.0
+## Pedestrian -> seconds until they may speak again.
+var _quiet := {}
+var _stare_s := 0.0
+var _stared_at: Pedestrian
+
+
+func setup(main: Main) -> void:
+	name = "Remarks"
+	_main = main
+	_rng.seed = 1991
+
+
+func _physics_process(delta: float) -> void:
+	_town_s = maxf(_town_s - delta, 0.0)
+	for p: Pedestrian in _quiet.keys():
+		_quiet[p] -= delta
+		if not is_instance_valid(p) or _quiet[p] <= 0.0:
+			_quiet.erase(p)
+	var player := _main.player
+	if player.health.is_dead():
+		return
+	var nearest: Pedestrian = null
+	var nearest_d := INF
+	for p in _main.population.pedestrians:
+		if not is_instance_valid(p) or p.is_dead() or p.is_down() or p.is_fighting():
+			continue
+		var d := p.global_position.distance_to(player.global_position)
+		if d < nearest_d:
+			nearest = p
+			nearest_d = d
+		var cause := _cause(p, d, player)
+		if cause >= 0:
+			speak(p, cause)
+	_watch_stare(nearest, nearest_d, delta)
+
+
+## Why `p`, `d` metres away, would speak up now; -1 for no reason.
+func _cause(p: Pedestrian, d: float, player: Player) -> int:
+	if player.is_driving():
+		var car := _main.seat.car
+		if car and d <= SPEEDING_M and car.linear_velocity.length() > SPEEDING:
+			return Cause.SPEEDING
+		return -1
+	if d <= BUMP_M and Vector2(player.velocity.x, player.velocity.z).length() > 1.0:
+		return Cause.BUMP
+	if d <= GUN_M and _main.arsenal.aiming and WeaponSpecs.get_spec(_main.arsenal.current).kind == &"hitscan":
+		var eye := _main.camera.camera.global_transform
+		var to := (p.global_position + Vector3.UP * 1.2 - eye.origin).normalized()
+		if (-eye.basis.z).dot(to) >= GUN_AIM:
+			return Cause.GUN
+	return -1
+
+
+## Standing still close to the same person for a while gets a word out of them.
+func _watch_stare(p: Pedestrian, d: float, delta: float) -> void:
+	var player := _main.player
+	var still := Vector2(player.velocity.x, player.velocity.z).length() < 0.3
+	if p == null or d > STARE_M or not still or player.is_driving() or p != _stared_at:
+		_stared_at = p
+		_stare_s = 0.0
+		return
+	_stare_s += delta
+	if _stare_s >= STARE_S:
+		speak(p, Cause.STARE)
+		_stare_s = -INF
+
+
+## `p` says a line for `cause` over their head; false while they or the town keep quiet.
+func speak(p: Pedestrian, cause: Cause) -> bool:
+	if _town_s > 0.0 or _quiet.has(p):
+		return false
+	var pool: Array = TOUGH_GUN if cause == Cause.GUN and p.tough else LINES[cause]
+	var label := Label3D.new()
+	label.name = "Remark"
+	label.text = pool[_rng.randi() % pool.size()]
+	label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	label.no_depth_test = true
+	label.pixel_size = 0.006
+	label.font_size = 32
+	label.outline_size = 10
+	label.position = Vector3.UP * HEAD_HEIGHT
+	var old := p.get_node_or_null("Remark")
+	if old:
+		old.free()
+	p.add_child(label)
+	get_tree().create_timer(SHOW_S, false).timeout.connect(_drop.bind(label))
+	_quiet[p] = PERSON_QUIET_S
+	_town_s = TOWN_QUIET_S
+	return true
+
+
+func _drop(label: Label3D) -> void:
+	if is_instance_valid(label):
+		label.queue_free()

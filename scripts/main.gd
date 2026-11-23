@@ -53,6 +53,7 @@ var stunt_jumps: StuntJumps
 var street_events: StreetEvents
 var businesses: Businesses
 var traffic_stops: TrafficStops
+var remarks: Remarks
 var minimap: Minimap
 var sfx: Sfx
 var ambience: Ambience
@@ -229,6 +230,9 @@ func _ready() -> void:
 	add_child(street_events)
 	street_events.setup(self)
 	minimap.alerts = street_events.alerts
+	remarks = Remarks.new()
+	add_child(remarks)
+	remarks.setup(self)
 	stunt_jumps = StuntJumps.new()
 	add_child(stunt_jumps)
 	stunt_jumps.setup(self)

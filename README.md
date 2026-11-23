@@ -69,7 +69,10 @@ and press E to buy; every morning at six the takings of all you own come in.
 
 One of the cars in the traffic is a police patrol on its rounds. Race past it at over 80 km/h
 and it puts the siren on: stop within eight seconds and pay a 100 Kčs fine, or drive on (or
-get out and run) and the police want you. Dying costs 100 Kčs and every weapon but your fists; you wake up at
+get out and run) and the police want you.
+
+Townspeople speak up: bump into someone, point a gun their way, tear past them in a car or
+stand staring at them, and they tell you what they think (a line over their head). Dying costs 100 Kčs and every weapon but your fists; you wake up at
 home.
 
 In a car: E get in / out (from either door; at speed you dive out and roll) · W throttle · S brake, then reverse · A/D steer ·

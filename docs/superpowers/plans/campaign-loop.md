@@ -339,3 +339,10 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
   (`Pedestrian._blocked` waits only for what the walk heads into) and pulled in; a new
   pedestrian test brushes past a stopped car's bumper.
   Suites: unit 103/103, integration 313/313.
+- 2026-11-23: Research round five (GTA pedestrian discussions): players single out
+  passers-by who react out loud to what the player does. Townspeople remarks (`Remarks`).
+  - Bumped into, aimed at with a gun (a tough one answers back), passed at speed in a car,
+    or stared at from close by for 2 s: the person says a 1991 Czech line, shown over their
+    head for 2.8 s.
+  - Each person speaks at most every 20 s and the town at most every 3 s, so it stays rare.
+  - Suites ran together with the brawls below.
