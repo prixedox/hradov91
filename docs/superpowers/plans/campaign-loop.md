@@ -396,3 +396,11 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
     car instead and the driver reports it as a carjacking. Gone after 90 s or 260 m.
   - Three new street-event tests (the picker, the fix, the theft).
   Suites: unit 103/103, integration 326/326.
+- 2026-11-23: Task A1 (soak stall) done. Six debug soaks all failed on an engine error,
+  "Trying to cast a freed object" in `TrafficDriver._blocking_loop`. The deadlock check
+  followed other drivers' `blocked_by` to a car freed since their last frame (street
+  events clear their cars). The error aborted that car's whole physics tick, which froze
+  it: the "standing still, blocked by nothing" failure. engine-9b fixed it in addon
+  fb29486, with a unit test reproducing the error. After the pull, the soak passed 10 runs
+  out of 10 with no car standing over 25 s.
+  Suites: unit 103/103, integration 326/326.
