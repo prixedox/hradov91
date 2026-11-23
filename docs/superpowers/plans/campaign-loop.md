@@ -364,3 +364,13 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
   the car, and the chosen on-foot view comes back on getting out. Listed in the README
   controls and on the title's help panel.
   Suites: unit 103/103, integration 320/320.
+- 2026-11-23: Engine addon 55b1121 pulled (stuck-pose recovery, planted feet, first-person
+  polish). Suites: unit 103/103, integration 319/320: the stunt-jump test hits an engine
+  error in foot planting (an axis not normalised in `BodyMesh._reach`), reported to the
+  engine session for a fix.
+- 2026-11-23: Research round six (GTA small details players love): a different line of
+  dialogue when a mission is retried. `Campaign.retold`: a retried mission skips its
+  opening briefing (the talks before the first thing the player does; a talk that records
+  a choice stays) and whoever gave it says one short line instead. The journalist, when the
+  briefing is the frame story, has her own line. Two new runner tests; the runner file
+  passes 11/11. Full suites wait for the fixed engine.

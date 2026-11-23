@@ -144,3 +144,39 @@ func test_choices_of_a_failed_mission_are_forgotten() -> void:
 	_player.global_position = Vector3(80, 0.2, 100)
 	await wait_seconds(0.8)
 	assert_signal_emitted_with_parameters(_runner, "completed", [&"test", {}])
+
+
+func test_a_retry_skips_the_briefing_for_one_line_from_whoever_gave_it() -> void:
+	var m := {id = &"r", title = "R", start = Vector3.ZERO, steps = [
+		{type = &"spawn", id = &"brko", who = &"brko", at = Vector3(1, 0, 1)},
+		{type = &"talk", lines = [[&"pavel", "Co mám dělat?"], [&"brko", "Vybrat prachy."]]},
+		{type = &"give", weapon = &"bat"},
+		{type = &"talk", lines = [[&"brko", "Tady máš pálku."]]},
+		{type = &"go_to", at = Vector3(80, 0, 100)},
+		{type = &"talk", lines = [[&"brko", "Dobrá práce."]]},
+	]}
+	var told := Campaign.retold(m, 1)
+	assert_eq(told.steps.map(func(s: Dictionary) -> StringName: return s.type),
+		[&"spawn", &"talk", &"give", &"go_to", &"talk"], "the briefing is one talk; later talks stay")
+	assert_eq(told.steps[1].lines, [[&"brko", Campaign.RETRY_LINES[1]]], "said by the one who briefed")
+	assert_eq(m.steps.size(), 6, "the story itself is untouched")
+	m.steps[1].lines = [[&"jana", "Začněte od začátku."]]
+	assert_eq(Campaign.retold(m, 0).steps[1].lines[0][1], Campaign.RETRY_NARRATED)
+
+
+func test_retrying_a_failed_mission_plays_it_retold() -> void:
+	var campaign := Campaign.new()
+	add_child_autofree(campaign)
+	var m := {id = &"b", title = "B", start = Vector3(75, 0, 100), steps = [
+		{type = &"talk", lines = [[&"brko", "Dlouhá řeč."], [&"brko", "Ještě delší."]]},
+		{type = &"go_to", at = Vector3(300, 0, 300)},
+	]}
+	campaign.setup(_runner, _player, _world, [m] as Array[Dictionary])
+	_player.global_position = Vector3(75, 0.2, 100)
+	await wait_physics_frames(2)
+	# Without a cutscene a talk ends at once, so look at the mission as started.
+	assert_eq(_runner.mission.steps[0].lines.size(), 2, "the first time in full")
+	_runner.fail("test")
+	await wait_physics_frames(2)
+	assert_true(_runner.is_running(), "still on the beacon, so it starts again")
+	assert_eq(_runner.mission.steps[0].lines, [[&"brko", Campaign.RETRY_LINES[0]]])

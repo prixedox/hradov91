@@ -26,6 +26,17 @@ const FAILED := "MISE NEÚSPĚŠNÁ"
 ## After a failure E puts the player back on the start beacon for this long, so a retry
 ## does not mean driving across the city again.
 const RETRY_S := 12.0
+## On a retry the opening briefing is not played again; whoever gave it says one of these.
+## Players of the genre name re-sitting the same briefing as a chore and a fresh line as a nice touch.
+const RETRY_LINES: Array[String] = [
+	"Tak znovu. A tentokrát pořádně.",
+	"Víš, co máš dělat. Tak to udělej.",
+	"Zase ty? No dobře, ještě jednou.",
+	"Nečum a jdi na to.",
+]
+## The journalist Pavel tells his story to retells it instead.
+const RETRY_NARRATED := "To jste mi vyprávěl jinak, pane Konvičko. Zkusme to znovu."
+const NARRATOR := &"jana"
 
 var progress := 0
 ## Story choices of won missions, {key: value} as StringNames; later missions read them.
@@ -37,6 +48,9 @@ var _player: Player
 var _world: Node3D
 var _start_marker: MissionMarker
 var _retry_s := 0.0
+## The mission last failed, and how many retries of it have begun.
+var _failed_id: StringName
+var _retries := 0
 
 
 ## `story` lists missions in play order; each has `id`, `title`, `start` (Vector3) and `steps`.
@@ -85,6 +99,9 @@ func _physics_process(delta: float) -> void:
 		_hide_start()
 		var m := next_mission()
 		announced.emit(m.title)
+		if m.id == _failed_id:
+			m = retold(m, _retries)
+			_retries += 1
 		_runner.start(m, choices)
 
 
@@ -93,6 +110,8 @@ func _on_completed(id: StringName, made: Dictionary) -> void:
 	if id != next_mission().get("id"):
 		return
 	choices = made
+	_failed_id = &""
+	_retries = 0
 	progress += 1
 	announced.emit(THE_END if is_finished() else WON)
 	_show_start()
@@ -113,9 +132,42 @@ func _on_failed(id: StringName, why: String) -> void:
 	if id != next_mission().get("id"):
 		return
 	announced.emit(FAILED + "\n" + why)
+	_failed_id = id
 	_show_start()
 	_retry_s = RETRY_S
 	retry_offered.emit(RETRY_S)
+
+
+## `m` as played on retry number `retry`: the talks before the first thing the player does
+## become one line from whoever gave the briefing. Talks that record a choice stay.
+static func retold(m: Dictionary, retry: int) -> Dictionary:
+	var steps: Array[Dictionary] = []
+	var briefing := true
+	var briefing_at := -1
+	var speaker := &"pavel"
+	var shot := {}
+	for step: Dictionary in m.steps:
+		if briefing and step.type == &"talk" and not step.has("record"):
+			if briefing_at < 0:
+				briefing_at = steps.size()
+				shot = step.get("shot", {})
+			for line: Array in step.lines:
+				if speaker == &"pavel":
+					speaker = line[0]
+			continue
+		if step.type != &"talk" and step.type not in MissionStep.INSTANT:
+			briefing = false
+		steps.append(step)
+	if briefing_at >= 0:
+		steps.insert(briefing_at, _retry_talk(speaker, shot, retry))
+	var told := m.duplicate()
+	told.steps = steps
+	return told
+
+
+static func _retry_talk(speaker: StringName, shot: Dictionary, retry: int) -> Dictionary:
+	var line := RETRY_NARRATED if speaker == NARRATOR else RETRY_LINES[retry % RETRY_LINES.size()]
+	return {type = &"talk", shot = shot, lines = [[speaker, line]]}
 
 
 func _show_start() -> void:

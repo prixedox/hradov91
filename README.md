@@ -119,7 +119,7 @@ screen say what to do next, and E talks to people or skips a line in a scene. St
 saved at home with the rest, and the title screen's Kapitoly list replays any chapter the save
 has reached. All three acts are playable: fourteen missions across Družba, the old town and
 the industrial zone, and the Bufet epilogue. A failed mission can be retried with E at the
-spot within 12 s. Everyone and everything in the story is fictional.
+spot within 12 s; a retry skips the opening briefing for one line from whoever gave it. Everyone and everything in the story is fictional.
 
 ## Sound
 
