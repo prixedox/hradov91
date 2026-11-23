@@ -25,7 +25,7 @@ questions for every task.
 - [x] Trace the intermittent soak stall: about 1 run in 6, a traffic car stands still 31 s,
       blocked by nothing, about 480 s in. Catch it with the DBG soak (holding,
       right-of-way, yield, passing) and fix the cause, in the engine if it is traffic.
-- [ ] Silence the headless `Parameter "material" is null` noise from GUT autofree in the car
+- [x] Silence the headless `Parameter "material" is null` noise from GUT autofree in the car
       tests (19 per run): find which material the dummy renderer is asked about.
 - [ ] Fix the 13 orphan nodes in `test_title_screen.gd` (a VBoxContainer or GridContainer is
       left behind per test).

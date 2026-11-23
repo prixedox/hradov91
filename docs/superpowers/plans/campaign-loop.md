@@ -404,3 +404,10 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
   fb29486, with a unit test reproducing the error. After the pull, the soak passed 10 runs
   out of 10 with no car standing over 25 s.
   Suites: unit 103/103, integration 326/326.
+- 2026-11-23: Task A2 (headless material noise) done. A wrecked car was burnt through
+  `material_override` on a body mesh whose one surface has no material, and freeing it made
+  the renderer query that null material: 19 errors per run, one in each test that frees a
+  wreck. engine-9b moved the burn to a surface override in addon 835aaa3 (with an engine
+  test); `test_car.gd` now checks the surface override. Integration runs print no material
+  errors.
+  Suites: unit 103/103, integration 326/326.

@@ -154,7 +154,7 @@ func test_wrecked_car_ignores_throttle() -> void:
 	var start := _car.global_position
 	await _drive(1, 0, 0, 3.0)
 	assert_lt(start.distance_to(_car.global_position), 0.5, "wrecked car stays put")
-	assert_same(_car.body_mesh.material_override, MeshKit.flat(Car.BURNT), "burnt paint: %s vs %s" % [_car.body_mesh.material_override, MeshKit.flat(Car.BURNT)])
+	assert_same(_car.body_mesh.get_surface_override_material(0), MeshKit.flat(Car.BURNT), "burnt paint: %s vs %s" % [_car.body_mesh.get_surface_override_material(0), MeshKit.flat(Car.BURNT)])
 
 
 func test_upside_down_car_wrecks() -> void:
