@@ -11,15 +11,15 @@ enum Cause { BUMP, GUN, SPEEDING, STARE, BRAWL }
 const LINES := {
 	Cause.BUMP: ["Hej, koukej kam šlapeš!", "Neumíte chodit?", "Pozor, mladej!", "Jejda… no dovolte!"],
 	Cause.GUN: ["Proboha, nestřílejte!", "Já nic, já muzikant!", "Klid, pane, klid!", "Vezměte si peněženku, jen nestřílejte!"],
-	Cause.SPEEDING: ["Blázen! Tady chodí lidi!", "Myslíš, že jsi na Barum rallye?", "Zavolám na tebe policajty!", "Zpomal, ty pitomče!"],
+	Cause.SPEEDING: ["Blázen! Tady chodí lidi!", "Myslíš, že jsi na závodech?", "Zavolám na tebe policajty!", "Zpomal, ty pitomče!"],
 	Cause.BRAWL: ["Dej mu!", "Rvačka! Rvačka!", "Nechte toho, chlapi!", "Zavolejte někdo policajty!", "To je zase ten Franta z hospody."],
 	Cause.STARE: ["Co čumíš?", "Dobrý den.", "Nemáte drobný na tramvaj?", "Prý zase zdraží rohlíky.", "Taky čekáte na tu privatizaci?"],
 }
 ## Small talk of 1991, said in turn by the two who stop: the first, third... line by one.
 const CHATS := [
-	["Slyšel jste, že zase zdražili mlíko?", "To je ta reforma. Prej si zvykneme.", "Za Husáka byl aspoň klid."],
+	["Slyšel jste, že zase zdražili mlíko?", "To je ta reforma. Prej si zvykneme.", "Za komunistů byl aspoň klid."],
 	["Kupóny už máte?", "Dal jsem je do nějakýho fondu. Slibujou desetkrát víc.", "Desetkrát. No to určitě."],
-	["Viděla jste toho novýho souseda?", "S tím Mercedesem? Prej dělá v bance.", "V bance. No jasně."],
+	["Viděla jste toho novýho souseda?", "S tím západním fárem? Prej dělá v bance.", "V bance. No jasně."],
 	["Kdy jede ta tramvaj?", "Měla jet před čtvrt hodinou.", "Tak jako vždycky."],
 	["Ve večerce maj banány, každej den!", "A kdo to má platit?"],
 	["Večer je hokej, přijdeš?", "Jestli mě stará pustí.", "Řekni, že jdeš na schůzi."],
