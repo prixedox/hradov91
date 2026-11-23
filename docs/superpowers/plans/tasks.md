@@ -27,13 +27,15 @@ questions for every task.
       right-of-way, yield, passing) and fix the cause, in the engine if it is traffic.
 - [x] Silence the headless `Parameter "material" is null` noise from GUT autofree in the car
       tests (19 per run): find which material the dummy renderer is asked about.
-- [ ] Fix the 13 orphan nodes in `test_title_screen.gd` (a VBoxContainer or GridContainer is
+- [x] Fix the 13 orphan nodes in `test_title_screen.gd` (a VBoxContainer or GridContainer is
       left behind per test).
 - [ ] Audit all Czech lines (remarks, chats, story, radio, HUD) for real people, brands and
       events, under the "everything fictional" rule. The remarks were fixed on 2026-11-23.
 - [ ] Camera slips under shop awnings, which have no collision (known since 2026-10-29).
 - [ ] `Player.teleport()` resumed after the player is freed at the end of
       `test_respawn_loads_home_first` (found 2026-11-23).
+- [ ] Orphans left by `test_unload_then_reload_same_nodes` (5143) and
+      `test_an_ally_rides_along_and_gets_out` (1) (found 2026-11-23).
 
 ## B. Gates only Martin can close
 

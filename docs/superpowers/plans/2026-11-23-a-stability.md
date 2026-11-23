@@ -92,3 +92,17 @@ while the respawn's teleport is still awaiting.
    to engine-9b.
 3. If only the test ends too early, let it wait out the respawn before it finishes.
 4. Done when the line is gone from an integration run.
+
+## A7. The remaining orphans
+
+After A3, two tests still leave orphans in a full integration run:
+- `test_unload_then_reload_same_nodes`: 5143;
+- `test_an_ally_rides_along_and_gets_out`: 1.
+
+1. Run each test alone and print the orphan list (GUT names them).
+2. For each one, decide whether it is a real leak or a node queued for freeing that the test
+   ends before. A3's world cells were the second kind; one frame cleared them.
+   - Queued: wait a frame at the end of the test.
+   - Leaked: free the node where it is made. If that code is in the engine, the fix goes
+     to engine-9b.
+3. Done when a full integration run reports no orphans.

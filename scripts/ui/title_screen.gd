@@ -133,6 +133,11 @@ func _build_menu() -> void:
 	root.grow_vertical = Control.GROW_DIRECTION_BOTH
 	root.add_theme_constant_override("separation", 14)
 	_ui.add_child(root)
+	# The sub-panels live in the tree from the start, hidden, so they are freed with the
+	# title even if never opened.
+	for panel: Control in [_chapter_list, _controls]:
+		panel.visible = false
+		_ui.add_child(panel)
 	var title := Label.new()
 	title.text = "HRADOV '91"
 	_style(title, 88, Color("f2e6b8"))
@@ -167,8 +172,6 @@ func _show_chapters() -> void:
 	_chapter_list.add_theme_constant_override("v_separation", 6)
 	_chapter_list.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT, Control.PRESET_MODE_MINSIZE, 90)
 	_chapter_list.grow_vertical = Control.GROW_DIRECTION_BOTH
-	if not _chapter_list.is_inside_tree():
-		_ui.add_child(_chapter_list)
 	for child in _chapter_list.get_children():
 		child.queue_free()
 	for i in chapters_reached():
@@ -189,7 +192,7 @@ func _show_chapters() -> void:
 ## Swaps the menu for the list of keys.
 func _show_controls() -> void:
 	_menu.visible = false
-	if not _controls.is_inside_tree():
+	if _controls.get_child_count() == 0:
 		_controls.add_theme_constant_override("separation", 8)
 		for row: Array in CONTROLS:
 			var line := Label.new()
@@ -204,7 +207,6 @@ func _show_controls() -> void:
 		back.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		_controls.add_child(back)
-		_ui.add_child(_controls)
 		_controls.set_anchors_and_offsets_preset(Control.PRESET_CENTER_LEFT, Control.PRESET_MODE_MINSIZE, 90)
 		_controls.grow_vertical = Control.GROW_DIRECTION_BOTH
 	_controls.visible = true

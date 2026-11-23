@@ -33,6 +33,8 @@ func test_title_holds_the_game_until_the_player_chooses() -> void:
 	assert_eq(t.main.campaign.progress, 0, "a new story")
 	var home := Vector2(t.main.player.global_position.x, t.main.player.global_position.z)
 	assert_true(t.main.streamer.is_loaded(WorldCells.cell_of(home)), "home is built the moment play starts")
+	# The aerial shot's far cells are queued for freeing; let them go before the test ends.
+	await wait_physics_frames(1)
 
 
 func test_continue_loads_the_save_and_without_one_does_nothing() -> void:
@@ -47,6 +49,7 @@ func test_continue_loads_the_save_and_without_one_does_nothing() -> void:
 	assert_eq(t.main.wallet.money, 4321)
 	assert_eq(t.main.campaign.progress, 2, "the story picks up where it was saved")
 	assert_true(t.main.player._input_enabled)
+	await wait_physics_frames(1)
 
 
 func test_chapters_reached_can_be_replayed() -> void:

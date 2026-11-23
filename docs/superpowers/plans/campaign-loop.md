@@ -411,3 +411,11 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
   test); `test_car.gd` now checks the surface override. Integration runs print no material
   errors.
   Suites: unit 103/103, integration 326/326.
+- 2026-11-23: Task A3 (title-screen orphans) done.
+  - The chapter list and the controls panel were built up front but entered the tree only
+    when opened, so a title that never opened them leaked both. They are now added hidden
+    in `_build_menu`.
+  - The world cells that entering the game unloads were queued for freeing when the test
+    ended. The two tests that start a game wait one frame at the end.
+  - `test_title_screen.gd` reports 0 orphans. Two other tests still leave some (task A7).
+  Suites: unit 103/103, integration 326/326.
