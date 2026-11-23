@@ -70,6 +70,8 @@ var settings := Settings.new()
 ## itself, only once the player chooses to continue.
 var resume_save := true
 var _going_home := false
+## Pavel's chosen on-foot view, restored after each drive since the car is always seen from behind.
+var _first_person_wanted := false
 var _shots := 0
 
 
@@ -151,6 +153,8 @@ func _ready() -> void:
 	arsenal.fired.connect(_on_fired)
 	seat.entered.connect(func(car: Car) -> void: car.crashed.connect(_on_crashed))
 	seat.exited.connect(func(car: Car) -> void: car.crashed.disconnect(_on_crashed))
+	seat.entered.connect(_drive_view)
+	seat.exited.connect(_foot_view)
 	var ui := CanvasLayer.new()
 	add_child(ui)
 	hud = Hud.new()
@@ -350,6 +354,28 @@ func _send_home(heal: bool) -> void:
 	_going_home = false
 
 
+## V on foot: from Pavel's eyes or from behind him.
+func toggle_view() -> void:
+	_first_person_wanted = not camera.is_first_person()
+	if _first_person_wanted:
+		camera.first_person(player)
+	else:
+		camera.third_person()
+
+
+## Driving is always from behind the car; the seat has already framed it, which third_person undoes.
+func _drive_view(_car: Car) -> void:
+	if not camera.is_first_person():
+		return
+	camera.third_person()
+	camera.set_profile(CarSeat.CHASE_HEIGHT, CarSeat.CHASE_ARM)
+
+
+func _foot_view(_car: Car) -> void:
+	if _first_person_wanted:
+		camera.first_person(player)
+
+
 func _environment() -> WorldEnvironment:
 	var sky_mat := ProceduralSkyMaterial.new()
 	sky_mat.sky_top_color = SKY_TOP
@@ -404,6 +430,8 @@ func _sun() -> DirectionalLight3D:
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and Input.mouse_mode != Input.MOUSE_MODE_CAPTURED and not get_tree().paused:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+	if event.is_action_pressed("toggle_view") and not player.is_driving() and not on_title:
+		toggle_view()
 	if event.is_action_pressed("radio") and player.is_driving() and not on_title:
 		hud.flash_message(radio.next())
 	if event.is_action_pressed("screenshot"):

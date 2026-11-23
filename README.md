@@ -28,7 +28,8 @@ tools/test.sh res://tests/integration  # scene-level tests
 
 ## Controls
 
-On foot: WASD move · Shift sprint · Alt walk · Space jump · mouse look (click the game to capture it)
+On foot: WASD move · Shift sprint · Alt walk · Space jump · mouse look (click the game to capture it) ·
+V first / third person (cars are always driven from behind)
 
 Fighting: LMB hit / shoot (hold for the Vosa and the Samopal) · RMB aim over the shoulder ·
 R reload · mouse wheel, or 1–6 to pick a group (press again for the next weapon in it):

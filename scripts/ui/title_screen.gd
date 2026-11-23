@@ -41,7 +41,7 @@ func _ready() -> void:
 ## The keys, as the title's help panel lists them: [what, keys].
 const CONTROLS: Array[Array] = [
 	["Chůze", "WASD · Shift běh · Alt pomalu · mezerník skok"],
-	["Rozhlížení", "myš (klikni do hry)"],
+	["Rozhlížení", "myš (klikni do hry) · V pohled z očí / zezadu"],
 	["Boj", "LMB rána / výstřel · RMB mířit · R přebít · 1–6 skupina zbraní (znovu: další v ní) nebo kolečko"],
 	["Auto", "E nastoupit / vystoupit, za jízdy vyskočit · W plyn · S brzda, couvání · A/D řízení · mezerník ruční brzda · Q rádio"],
 	["Mise", "vejdi do zlatého sloupu světla · E mluvit, přeskočit větu"],

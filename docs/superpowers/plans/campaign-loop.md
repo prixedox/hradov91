@@ -359,3 +359,8 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
   Suites (remarks and brawls together): unit 103/103, integration 317/318. The miss was the
   soak: a traffic car stood still 31 s about 480 s in (blocked by nothing). Five reruns of
   the soak passed, so it is intermittent; not yet traced.
+- 2026-11-23: First-person view from the engine (addon d89eee6), wired in `Main`: V on foot
+  switches between Pavel's eyes and over the shoulder. A drive is always seen from behind
+  the car, and the chosen on-foot view comes back on getting out. Listed in the README
+  controls and on the title's help panel.
+  Suites: unit 103/103, integration 320/320.
