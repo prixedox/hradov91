@@ -15,6 +15,9 @@ func test_stopping_a_mugger_pays_the_wallet() -> void:
 	assert_true(main.street_events.start_mugging(), "someone is near enough to be mugged")
 	var m: Pedestrian = main.street_events.mugger
 	assert_true(m.is_fighting(), "he goes for his victim")
+	await wait_physics_frames(10)
+	for p: Pedestrian in main.population.pedestrians:
+		assert_lt(p.global_position.y, 1.0, "nobody is lifted onto the mugger's head")
 	assert_eq(main.minimap.alerts.call().size(), 1, "he is on the radar")
 	await wait_seconds(StreetEvents.ATTACK_S + 0.5)
 	assert_false(m.is_fighting(), "then he runs")
@@ -69,3 +72,36 @@ func test_a_chase_out_of_sight_is_cleared_away() -> void:
 	await wait_physics_frames(3)
 	assert_false(is_instance_valid(thief) and not thief.is_queued_for_deletion(), "both cars go")
 	assert_false(main.street_events.is_busy())
+
+
+func test_a_drunk_picks_a_fight_and_putting_him_down_is_thanked() -> void:
+	var main: Node = await _boot()
+	await _near_someone(main)
+	assert_true(main.street_events.start_brawl(), "someone is near enough to be picked on")
+	var drunk: Pedestrian = main.street_events.drunk
+	var victim: Pedestrian = main.street_events.brawler
+	await wait_seconds(1.0)
+	assert_true(drunk.is_fighting(), "the drunk swings")
+	assert_lt(absf(victim.global_position.y - drunk.global_position.y), 0.5, "both on their feet, neither on the other's head")
+	assert_true(victim.is_fighting(), "and the other gives as good as he gets")
+	assert_eq(main.minimap.alerts.call().size(), 1, "the brawl is on the radar")
+	var money: int = main.wallet.money
+	main.arsenal.fired.emit(&"fists", {hit = drunk})
+	drunk.take_damage(50.0, main.player)
+	await wait_physics_frames(2)
+	assert_eq(main.wallet.money, money + StreetEvents.THANKS, "thanks from the one he went for")
+	assert_false(main.street_events.is_busy(), "the brawl is over")
+	assert_false(victim.is_fighting())
+
+
+func test_a_brawl_left_alone_ends_by_itself_and_the_watchers_move_on() -> void:
+	var main: Node = await _boot()
+	await _near_someone(main)
+	assert_true(main.street_events.start_brawl())
+	var onlookers: Array = main.population.pedestrians.filter(func(p: Pedestrian) -> bool: return p.hold and p.onlooked == main.street_events.drunk)
+	var money: int = main.wallet.money
+	await wait_seconds(StreetEvents.BRAWL_S + 1.0)
+	assert_false(main.street_events.is_busy(), "over within its time")
+	assert_eq(main.wallet.money, money, "no thanks for watching")
+	for p: Pedestrian in onlookers:
+		assert_false(p.hold, "watchers walk on")

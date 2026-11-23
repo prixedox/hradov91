@@ -346,3 +346,16 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
     head for 2.8 s.
   - Each person speaks at most every 20 s and the town at most every 3 s, so it stays rare.
   - Suites ran together with the brawls below.
+- 2026-11-23: Street brawls, the "a fight" street event from round three; street events
+  now pick a mugging, a police chase or a brawl at even odds.
+  - A drunk turns up 3 m along the pavement from a passer-by and goes for him; the
+    passer-by stands and hits back. People within 15 m stop and watch, and every few
+    seconds one of them shouts (`Remarks.Cause.BRAWL`). On the radar while it lasts.
+  - Put the drunk down: the man he went for pays 120 Kčs. Left alone, it ends when one is
+    beaten or after 25 s, and the watchers walk on.
+  - Fixed on the way: a mugger (and now the drunk) appeared on the walk node under the
+    victim's feet before being moved beside him, which lifted the victim onto his head and
+    carried him along; both are now placed before they enter the world.
+  Suites (remarks and brawls together): unit 103/103, integration 317/318. The miss was the
+  soak: a traffic car stood still 31 s about 480 s in (blocked by nothing). Five reruns of
+  the soak passed, so it is intermittent; not yet traced.

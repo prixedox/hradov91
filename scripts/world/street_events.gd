@@ -4,7 +4,9 @@ extends Node3D
 ## - a mugger jumps a passer-by and runs off with the wallet; stop him (put him down or
 ##   beat him) and the wallet's cash is yours, let him go and he is gone;
 ## - a patrol car with its siren on chases a stolen car through the streets; wreck the
-##   thief's car and the police pay a reward.
+##   thief's car and the police pay a reward;
+## - a drunk picks a fight with a passer-by while the people round about stop to watch;
+##   put the drunk down and the one he went for thanks you with a few crowns.
 
 const EVERY_S := Vector2(70.0, 130.0)
 ## The victim is picked this far from the player.
@@ -27,6 +29,16 @@ const CHASE_GONE_M := 260.0
 const CHASE_S := 90.0
 const CHASE_REWARD := 300
 const CHASE_ALERT := "Policie honí kradené auto! Rozbij ho a dostaneš odměnu."
+## People this close to a brawl stop and watch it.
+const ONLOOKER_M := 15.0
+## The brawl is over after this long, or once either man is beaten below LOSER_HP.
+const BRAWL_S := 25.0
+const LOSER_HP := 40.0
+## The drunk turns up this far from the one he goes for.
+const BRAWL_GAP := 3.0
+const CHEER_EVERY_S := 3.5
+const THANKS := 120
+const BRAWL_ALERT := "Rvačka na ulici! Srovnej toho opilce, nebo se dívej."
 
 ## The mugger now loose, or null.
 var mugger: Pedestrian
@@ -34,6 +46,15 @@ var mugger: Pedestrian
 var thief_car: Car
 var police_car: Car
 var _chase_s := 0.0
+## The drunk who started a brawl and the man he went for, while it lasts; else null.
+var drunk: Pedestrian
+var brawler: Pedestrian
+var _onlookers: Array[Pedestrian] = []
+var _brawl_s := 0.0
+var _cheer_s := 0.0
+var _brawler_was_tough := false
+## Whether the player has landed a blow or a shot on the drunk.
+var _drunk_hit := false
 var _main: Main
 var _rng := RandomNumberGenerator.new()
 var _next_s := 0.0
@@ -46,6 +67,12 @@ func setup(main: Main) -> void:
 	_main = main
 	_rng.seed = 1994
 	_next_s = _rng.randf_range(EVERY_S.x, EVERY_S.y)
+	main.arsenal.fired.connect(_on_fired)
+
+
+func _on_fired(_weapon: StringName, result: Dictionary) -> void:
+	if is_instance_valid(drunk) and result.get("hit") == drunk:
+		_drunk_hit = true
 
 
 ## Where the loose mugger is, for the radar: one point or none.
@@ -53,13 +80,15 @@ func alerts() -> Array[Vector3]:
 	var out: Array[Vector3] = []
 	if is_instance_valid(mugger):
 		out.append(mugger.global_position)
+	if is_instance_valid(drunk):
+		out.append(drunk.global_position)
 	if is_instance_valid(thief_car):
 		out.append(thief_car.global_position)
 	return out
 
 
 func is_busy() -> bool:
-	return is_instance_valid(mugger) or is_instance_valid(thief_car)
+	return is_instance_valid(mugger) or is_instance_valid(thief_car) or is_instance_valid(drunk)
 
 
 func _physics_process(delta: float) -> void:
@@ -67,10 +96,13 @@ func _physics_process(delta: float) -> void:
 		_follow_mugger(delta)
 	if is_instance_valid(thief_car):
 		_follow_chase(delta)
+	if is_instance_valid(drunk):
+		_follow_brawl(delta)
 	if is_busy():
 		return
 	mugger = null
 	thief_car = null
+	drunk = null
 	if _main.missions.is_running() or _main.wanted.stars > 0 or _main.player.health.is_dead():
 		return
 	_next_s -= delta
@@ -91,8 +123,10 @@ func start_mugging() -> bool:
 	var node := walk.nearest(Vector2(victim.global_position.x, victim.global_position.z))
 	mugger = Pedestrian.spawn(walk, node, _rng.randi())
 	mugger.name = "Mugger"
+	# Placed before he enters the world: the walk node lies under the victim's feet, and a
+	# body appearing there lifts the victim onto his head and carries him along.
+	mugger.position = victim.global_position + victim.global_basis.x * 1.2 + Vector3.UP * 0.05
 	add_child(mugger)
-	mugger.global_position = victim.global_position + victim.global_basis.x * 1.2 + Vector3.UP * 0.05
 	mugger.attack(victim)
 	_wallet = _rng.randi_range(WALLET.x, WALLET.y)
 	_run_s = -ATTACK_S
@@ -204,3 +238,88 @@ func _end_chase(clear_now: bool) -> void:
 func _clear_unless_driven(c: Car) -> void:
 	if is_instance_valid(c) and c != _main.seat.car:
 		c.queue_free()
+
+
+## A drunk goes for a passer-by near the player and the people about stop to watch; false
+## when nobody suitable is about.
+func start_brawl() -> bool:
+	var victim := _pick_victim()
+	if victim == null:
+		return false
+	var walk := _main.walk_graph
+	var node := walk.nearest(Vector2(victim.global_position.x, victim.global_position.z))
+	drunk = Pedestrian.spawn(walk, node, _rng.randi())
+	drunk.name = "Drunk"
+	# He walks up from a few metres along the pavement, placed before he enters the world
+	# for the same reason as the mugger.
+	var near: PackedInt32Array = walk.neighbours[node]
+	var here := Vector2(victim.global_position.x, victim.global_position.z)
+	var along := (walk.points[near[0]] - here).normalized() if not near.is_empty() else Vector2.RIGHT
+	var at := here + along * BRAWL_GAP
+	drunk.position = Vector3(at.x, drunk.position.y, at.y)
+	add_child(drunk)
+	brawler = victim
+	_brawler_was_tough = victim.tough
+	_drunk_hit = false
+	# Both stand their ground; an ordinary passer-by would otherwise run at the first blow.
+	# Only the drunk goes in; the other hits back once hit, as both rushing in at once
+	# lets one step up onto the other's shoulders.
+	drunk.tough = true
+	brawler.tough = true
+	drunk.attack(brawler)
+	_onlookers.clear()
+	for p in _main.population.pedestrians:
+		if is_instance_valid(p) and p != brawler and not p.hold and not p.is_down() and not p.is_fighting() \
+				and p.global_position.distance_to(brawler.global_position) <= ONLOOKER_M:
+			p.hold = true
+			p.onlooked = drunk
+			_onlookers.append(p)
+	_brawl_s = 0.0
+	_cheer_s = 1.0
+	_main.hud.flash_message(BRAWL_ALERT, 4.0)
+	return true
+
+
+func _follow_brawl(delta: float) -> void:
+	_brawl_s += delta
+	if _drunk_hit and (drunk.is_dead() or drunk.health.hp < GIVE_UP_HP):
+		_thanked()
+		return
+	_cheer_s -= delta
+	if _cheer_s <= 0.0 and not _onlookers.is_empty():
+		_cheer_s = CHEER_EVERY_S
+		var who := _onlookers[_rng.randi() % _onlookers.size()]
+		if is_instance_valid(who):
+			_main.remarks.speak(who, Remarks.Cause.BRAWL)
+	var beaten := drunk.health.hp < LOSER_HP or not is_instance_valid(brawler) or brawler.is_dead() or brawler.health.hp < LOSER_HP
+	if beaten or _brawl_s > BRAWL_S:
+		_end_brawl()
+
+
+## The player put the drunk down: the man he went for pays his thanks.
+func _thanked() -> void:
+	_main.wallet.earn(THANKS)
+	Sfx.ui(&"till")
+	_main.hud.flash_message("„Díky, mladej!“ +%d Kčs" % THANKS, 3.0)
+	_end_brawl()
+
+
+## Stops the fight: the beaten one goes down, the drunk staggers off, the watchers move on.
+func _end_brawl() -> void:
+	for p in [drunk, brawler]:
+		if is_instance_valid(p) and not p.is_dead():
+			p.attack(null)
+			if p.health.hp < LOSER_HP:
+				p.knock_down()
+	if is_instance_valid(brawler):
+		brawler.tough = _brawler_was_tough
+	for p in _onlookers:
+		if is_instance_valid(p):
+			p.hold = false
+			p.onlooked = _main.player
+	_onlookers.clear()
+	if is_instance_valid(drunk) and not drunk.is_dead():
+		drunk.flee_from(_main.player.global_position)
+		get_tree().create_timer(Pedestrian.CORPSE_TIME, false, true).timeout.connect(drunk.queue_free)
+	drunk = null
+	brawler = null
