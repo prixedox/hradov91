@@ -127,14 +127,14 @@ func speak(p: Pedestrian, cause: Cause) -> bool:
 	if _town_s > 0.0 or _quiet.has(p):
 		return false
 	var pool: Array = TOUGH_GUN if cause == Cause.GUN and p.tough else LINES[cause]
-	_say(p, pool[_rng.randi() % pool.size()])
+	say(p, pool[_rng.randi() % pool.size()])
 	_quiet[p] = PERSON_QUIET_S
 	_town_s = TOWN_QUIET_S
 	return true
 
 
 ## Floats `text` over `p`'s head for SHOW_S, replacing whatever they were saying.
-func _say(p: Pedestrian, text: String) -> void:
+func say(p: Pedestrian, text: String) -> void:
 	var label := Label3D.new()
 	label.name = "Remark"
 	label.text = text
@@ -172,7 +172,7 @@ func _tick_chat(delta: float) -> void:
 	if _chat_line >= _chat_lines.size():
 		_end_chat()
 		return
-	_say(_chat[_chat_line % 2], _chat_lines[_chat_line])
+	say(_chat[_chat_line % 2], _chat_lines[_chat_line])
 	_chat_line += 1
 	_chat_next_s = SHOW_S
 

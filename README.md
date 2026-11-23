@@ -62,7 +62,9 @@ and the first clean landing of 12 m or more off each pays 300 Kčs. Now and then
 blinking red dot on the radar): beat him or shoot him before he gets away and the cash is
 yours. Sometimes a patrol car with its siren on chases a stolen car past you: wreck the
 thief's car and the police pay 300 Kčs. Or a drunk picks a fight with a passer-by while people stop to
-watch and egg them on: put the drunk down and the man he went for gives you 120 Kčs.
+watch and egg them on: put the drunk down and the man he went for gives you 120 Kčs. Or a car breaks down
+in its lane, smoking: stand at the engine three seconds to mend it for 80 Kčs (take it
+instead and the driver calls it theft).
 
 Privatisation: three small businesses are for sale, each with a gold mat by its door (gold
 squares on the radar): Herna Eso (1500 Kčs, 150 a day) and Hospoda U Kotle (2500 Kčs, 250 a

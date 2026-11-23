@@ -39,6 +39,16 @@ const BRAWL_GAP := 3.0
 const CHEER_EVERY_S := 3.5
 const THANKS := 120
 const BRAWL_ALERT := "Rvačka na ulici! Srovnej toho opilce, nebo se dívej."
+## A car broken down in its lane, smoking, its driver at the bonnet: stand there FIX_S to
+## mend it for FIX_PAY. Players of the genre ask for road incidents such as blown engines.
+const BREAKDOWN_RANGE := Vector2(30.0, 90.0)
+const FIX_M := 1.6
+const FIX_S := 3.0
+const FIX_PAY := 80
+const BREAKDOWN_S := 90.0
+const BREAKDOWN_ALERT := "Porouchané auto u silnice. Řidič by potřeboval pomoct."
+const ASK := "Zase ten motor! Nerozumíte autům?"
+const ROBBED := "Hej! To je moje auto!"
 
 ## The mugger now loose, or null.
 var mugger: Pedestrian
@@ -55,6 +65,11 @@ var _cheer_s := 0.0
 var _brawler_was_tough := false
 ## Whether the player has landed a blow or a shot on the drunk.
 var _drunk_hit := false
+var broken_car: Car
+var stranded: Pedestrian
+var _fix_s := 0.0
+var _breakdown_s := 0.0
+var _asked := false
 var _main: Main
 var _rng := RandomNumberGenerator.new()
 var _next_s := 0.0
@@ -84,11 +99,18 @@ func alerts() -> Array[Vector3]:
 		out.append(drunk.global_position)
 	if is_instance_valid(thief_car):
 		out.append(thief_car.global_position)
+	if is_instance_valid(broken_car):
+		out.append(broken_car.global_position)
 	return out
 
 
 func is_busy() -> bool:
-	return is_instance_valid(mugger) or is_instance_valid(thief_car) or is_instance_valid(drunk)
+	return is_instance_valid(mugger) or is_instance_valid(thief_car) or is_instance_valid(drunk) or is_instance_valid(broken_car)
+
+
+## The events the timer picks from, at even odds.
+func events() -> Array[Callable]:
+	return [start_mugging, start_police_chase, start_brawl, start_breakdown]
 
 
 func _physics_process(delta: float) -> void:
@@ -98,20 +120,21 @@ func _physics_process(delta: float) -> void:
 		_follow_chase(delta)
 	if is_instance_valid(drunk):
 		_follow_brawl(delta)
+	if is_instance_valid(broken_car):
+		_follow_breakdown(delta)
 	if is_busy():
 		return
 	mugger = null
 	thief_car = null
 	drunk = null
+	broken_car = null
 	if _main.missions.is_running() or _main.wanted.stars > 0 or _main.player.health.is_dead():
 		return
 	_next_s -= delta
 	if _next_s <= 0.0:
 		_next_s = _rng.randf_range(EVERY_S.x, EVERY_S.y)
-		if _rng.randf() < 0.5:
-			start_mugging()
-		else:
-			start_police_chase()
+		var pool := events()
+		pool[_rng.randi() % pool.size()].call()
 
 
 ## A mugger jumps someone near the player; false when nobody suitable is about.
@@ -323,3 +346,109 @@ func _end_brawl() -> void:
 		get_tree().create_timer(Pedestrian.CORPSE_TIME, false, true).timeout.connect(drunk.queue_free)
 	drunk = null
 	brawler = null
+
+
+## A car breaks down in its lane near the player, its driver waiting at the bonnet; false
+## when there is no open stretch of road about.
+func start_breakdown() -> bool:
+	var cars := _main.world.get_node("Cars")
+	var taken: Array[Vector3] = []
+	for c in cars.get_children():
+		if c is Car:
+			taken.append(c.global_position)
+	var spots := _main.lane_graph.open_spots(_main.player.global_position, BREAKDOWN_RANGE, taken, CHASE_CLEAR)
+	if spots.is_empty():
+		return false
+	var spot: Dictionary = spots[_rng.randi() % spots.size()]
+	broken_car = CarBuilder.build(CarSpecs.KINDS[_rng.randi() % CarSpecs.KINDS.size()], _rng.randi())
+	cars.add_child(broken_car)
+	broken_car.global_transform = Transform3D(Basis(Vector3.UP, spot.yaw), spot.at + Vector3.UP * 0.3)
+	broken_car.smoke.emitting = true
+	var walk := _main.walk_graph
+	stranded = Pedestrian.spawn(walk, walk.nearest(Vector2(spot.at.x, spot.at.z)), _rng.randi())
+	stranded.name = "Stranded"
+	stranded.hold = true
+	stranded.tough = false
+	# Placed before entering the world, as the mugger is, and facing the engine.
+	stranded.position = bonnet_point() + broken_car.global_basis.x * 0.9 + Vector3.UP * 0.1
+	add_child(stranded)
+	stranded.onlooked = broken_car
+	var to := bonnet_point() - stranded.global_position
+	stranded.face(atan2(-to.x, -to.z))
+	_fix_s = 0.0
+	_breakdown_s = 0.0
+	_asked = false
+	_main.hud.flash_message(BREAKDOWN_ALERT, 4.0)
+	return true
+
+
+## Where to stand to work on the engine: just in front of the broken car.
+func bonnet_point() -> Vector3:
+	# A step out from the engine, which sits at the front or the back depending on the car.
+	var axis := broken_car.global_basis.z
+	var out := axis * signf(axis.dot(broken_car.smoke.global_position - broken_car.global_position))
+	var at := broken_car.smoke.global_position + out * 1.2
+	return Vector3(at.x, broken_car.global_position.y - 0.3, at.z)
+
+
+func _follow_breakdown(delta: float) -> void:
+	_breakdown_s += delta
+	if _main.seat.car == broken_car:
+		if _stranded_ok():
+			_main.remarks.say(stranded, ROBBED)
+			_main.crime_log.report(Wanted.Crime.CARJACK, broken_car.global_position)
+		_end_breakdown(false)
+		return
+	if not _stranded_ok() or broken_car.is_wrecked():
+		_end_breakdown(false)
+		return
+	var player := _main.player
+	var d := Vector2(player.global_position.x, player.global_position.z).distance_to(Vector2(bonnet_point().x, bonnet_point().z))
+	if not _asked and d < ONLOOKER_M:
+		_asked = true
+		_main.remarks.say(stranded, ASK)
+	_fix_s = _fix_s + delta if d <= FIX_M and not player.is_driving() else 0.0
+	if _fix_s >= FIX_S:
+		_fixed()
+		return
+	var far := broken_car.global_position.distance_to(player.global_position) > CHASE_GONE_M
+	if far or _breakdown_s > BREAKDOWN_S:
+		_end_breakdown(true)
+
+
+func _stranded_ok() -> bool:
+	return is_instance_valid(stranded) and not (stranded.is_dead() or stranded.is_down() or stranded.is_fighting())
+
+
+## Mended: the driver pays, gets in and drives off.
+func _fixed() -> void:
+	_main.wallet.earn(FIX_PAY)
+	Sfx.ui(&"till")
+	_main.hud.flash_message("„Zlatý ruce, mladej!“ +%d Kčs" % FIX_PAY, 3.0)
+	broken_car.smoke.emitting = false
+	stranded.queue_free()
+	broken_car.seat(BodyMesh.build(_rng.randi()), Car.LEFT)
+	StoryDriver.flee(broken_car, _main.lane_graph, _main.player)
+	stranded = null
+	_end_breakdown(false)
+
+
+## Lets the breakdown go; the car and driver are cleared at once when `clear_now`, otherwise
+## once out of the player's hands a while later.
+func _end_breakdown(clear_now: bool) -> void:
+	var c := broken_car
+	broken_car = null
+	if is_instance_valid(stranded):
+		if clear_now:
+			stranded.queue_free()
+		else:
+			stranded.hold = false
+			stranded.onlooked = _main.player
+			get_tree().create_timer(Pedestrian.CORPSE_TIME, false, true).timeout.connect(stranded.queue_free)
+	stranded = null
+	if c == _main.seat.car:
+		return
+	if clear_now:
+		c.queue_free()
+	else:
+		get_tree().create_timer(Pedestrian.CORPSE_TIME, false, true).timeout.connect(_clear_unless_driven.bind(c))

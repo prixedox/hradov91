@@ -387,3 +387,12 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
   Suites (with the chats): unit 103/103, integration 323/323.
 - 2026-11-23: Engine addon 0ac26fb pulled: finger bones, so hands close on what they hold
   and make fists in a fight. Suites: unit 103/103, integration 323/323.
+- 2026-11-23: Breakdowns, the road incident the Comes Alive mod and its players ask for, and
+  a fix: brawls were never in the event picker (only tests started them), so the README's
+  "even odds" was wrong. `StreetEvents.events()` now lists all four and the timer picks one.
+  - A car stops in its lane 30–90 m away with smoke from the engine; its driver waits by
+    it, on the radar, and asks for help when Pavel comes near.
+  - Stand at the engine for 3 s: 80 Kčs, the smoke stops and the car drives off. Take the
+    car instead and the driver reports it as a carjacking. Gone after 90 s or 260 m.
+  - Three new street-event tests (the picker, the fix, the theft).
+  Suites: unit 103/103, integration 326/326.

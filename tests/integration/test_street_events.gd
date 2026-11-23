@@ -105,3 +105,38 @@ func test_a_brawl_left_alone_ends_by_itself_and_the_watchers_move_on() -> void:
 	assert_eq(main.wallet.money, money, "no thanks for watching")
 	for p: Pedestrian in onlookers:
 		assert_false(p.hold, "watchers walk on")
+
+
+func test_every_event_can_come_up() -> void:
+	var main: Node = await _boot()
+	var names: Array = main.street_events.events().map(func(c: Callable) -> StringName: return c.get_method())
+	assert_eq(names, [&"start_mugging", &"start_police_chase", &"start_brawl", &"start_breakdown"])
+
+
+func test_mending_a_broken_down_car_is_paid_and_it_drives_off() -> void:
+	var main: Node = await _boot()
+	assert_true(main.street_events.start_breakdown(), "an open stretch of road nearby")
+	var car: Car = main.street_events.broken_car
+	var driver: Pedestrian = main.street_events.stranded
+	assert_true(car.smoke.emitting, "smoke from the bonnet")
+	assert_true(driver.hold, "the driver waits by it")
+	assert_eq(main.minimap.alerts.call().size(), 1, "on the radar")
+	var money: int = main.wallet.money
+	main.player.global_position = main.street_events.bonnet_point() + Vector3.UP * 0.2
+	await wait_seconds(StreetEvents.FIX_S + 0.5)
+	assert_eq(main.wallet.money, money + StreetEvents.FIX_PAY, "paid for the fix")
+	assert_false(main.street_events.is_busy())
+	assert_false(car.smoke.emitting, "mended")
+	assert_not_null(car.get_node_or_null("StoryDriver"), "and off it goes")
+
+
+func test_taking_the_broken_down_car_is_theft() -> void:
+	var main: Node = await _boot()
+	assert_true(main.street_events.start_breakdown())
+	var car: Car = main.street_events.broken_car
+	main.player.global_position = car.door_point(Car.LEFT)
+	main.seat.use()
+	await wait_physics_frames(5)
+	assert_eq(main.seat.car, car, "in the car")
+	assert_eq(main.wanted.stars, Wanted.STARS[Wanted.Crime.CARJACK], "the driver saw it")
+	assert_false(main.street_events.is_busy())
