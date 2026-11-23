@@ -385,3 +385,5 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
   takes precedence. One new remarks test.
 - 2026-11-23: Engine addon 68755e8 pulled: in first person Pavel's own arms hold the weapon.
   Suites (with the chats): unit 103/103, integration 323/323.
+- 2026-11-23: Engine addon 0ac26fb pulled: finger bones, so hands close on what they hold
+  and make fists in a fight. Suites: unit 103/103, integration 323/323.
