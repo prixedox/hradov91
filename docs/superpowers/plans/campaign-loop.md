@@ -383,3 +383,5 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
   free walkers within 3 m of each other and 25 m of Pavel stop, face each other and trade
   one of six 1991 small-talk exchanges, then walk on. A brawl that claims either of them
   takes precedence. One new remarks test.
+- 2026-11-23: Engine addon 68755e8 pulled: in first person Pavel's own arms hold the weapon.
+  Suites (with the chats): unit 103/103, integration 323/323.
