@@ -98,3 +98,21 @@ func test_flee_runs_away() -> void:
 	p.flee_from(threat)
 	await wait_seconds(2.0)
 	assert_gt(p.global_position.distance_to(threat) - start, 6.0)
+
+
+func test_walks_on_past_a_car_it_brushes() -> void:
+	# A stopped car whose bumper touches the pavement edge beside the walker: brushing it is
+	# no reason to wait (a car waiting for the walker would otherwise wait for ever).
+	var p := await _spawn(_straight_node())
+	var ahead := _graph.points[p.brain.target]
+	var dir := (ahead - _flat(p.global_position)).normalized()
+	var side := Vector2(-dir.y, dir.x)
+	var car := CarBuilder.build(&"lidovka", 1)
+	add_child_autofree(car)
+	var front: Vector2 = _flat(p.global_position) + dir * 1.0 + side * (car.spec.body.z / 2.0 + Player.RADIUS - 0.05)
+	car.global_position = Vector3(front.x, 0.3, front.y)
+	# Facing the walker's path, nose first.
+	car.rotation.y = atan2(side.x, side.y)
+	var start := _flat(p.global_position)
+	await wait_seconds(3.0)
+	assert_gt(_flat(p.global_position).distance_to(start), 2.5, "slides past the bumper and walks on")

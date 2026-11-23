@@ -333,3 +333,9 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
     round not yet fired, so an aimed burst could miss at 25 m; and the bolt-rifle test's
     target stood inside a climbing frame. Both made the arsenal tests flaky.
   Suites: unit 299/299, integration 323/323.
+- 2026-11-23: After moving to the shared engine, the soak test found the traffic patrol
+  stuck for 30 s behind a pedestrian who stood at its bumper. The walker counted the car it
+  only grazed as a blocker while the car waited for the walker. Fixed in the engine
+  (`Pedestrian._blocked` waits only for what the walk heads into) and pulled in; a new
+  pedestrian test brushes past a stopped car's bumper.
+  Suites: unit 103/103, integration 313/313.
