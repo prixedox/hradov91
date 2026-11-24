@@ -429,3 +429,14 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
     `scripts/`, and checks that its pattern catches names with Czech endings. A `\b` would
     never have matched a leading "š".
   Suites: unit 105/105, integration 326/326.
+- 2026-11-24: Task A5 (camera under awnings) done.
+  - Shop awnings already had a camera collider in the engine's `BuildingBuilder`. The
+    market-stall canopy did not: the spring arm passed through it, and the canopy hid
+    Pavel. engine-9b added a box over it in addon ac2caac (pulled as b32ee18, with
+    cheaper crowds). A render check shows the camera now stays under the canopy.
+  - The first full run on that engine failed the soak test: a traffic car stood behind
+    the breakdown event's driver. He waited in the lane, so a car that overtook the
+    broken car stopped for him when it pulled back in. He now waits 2.6 m to the kerb
+    side (`StreetEvents.waiting_point`), and the breakdown test checks that he is clear of
+    the lane.
+  Suites: unit 105/105, integration 326/326; four extra soaks passed.

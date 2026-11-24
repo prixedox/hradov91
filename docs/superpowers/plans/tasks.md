@@ -31,7 +31,7 @@ questions for every task.
       left behind per test).
 - [x] Audit all Czech lines (remarks, chats, story, radio, HUD) for real people, brands and
       events, under the "everything fictional" rule. The remarks were fixed on 2026-11-23.
-- [ ] Camera slips under shop awnings, which have no collision (known since 2026-10-29).
+- [x] Camera slips under shop awnings, which have no collision (known since 2026-10-29).
 - [ ] `Player.teleport()` resumed after the player is freed at the end of
       `test_respawn_loads_home_first` (found 2026-11-23).
 - [ ] Orphans left by `test_unload_then_reload_same_nodes` (5143) and

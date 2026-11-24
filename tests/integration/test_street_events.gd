@@ -120,6 +120,8 @@ func test_mending_a_broken_down_car_is_paid_and_it_drives_off() -> void:
 	var driver: Pedestrian = main.street_events.stranded
 	assert_true(car.smoke.emitting, "smoke from the bonnet")
 	assert_true(driver.hold, "the driver waits by it")
+	var across := (driver.global_position - car.global_position).dot(car.global_basis.x)
+	assert_gt(across, 2.0, "out at the kerb side, clear of the lane, so traffic can pass")
 	assert_eq(main.minimap.alerts.call().size(), 1, "on the radar")
 	var money: int = main.wallet.money
 	main.player.global_position = main.street_events.bonnet_point() + Vector3.UP * 0.2

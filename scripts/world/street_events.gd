@@ -45,6 +45,9 @@ const BREAKDOWN_RANGE := Vector2(30.0, 90.0)
 const FIX_M := 1.6
 const FIX_S := 3.0
 const FIX_PAY := 80
+## How far to the right of the broken car's centre line its driver waits: past the half of
+## the lane a traffic car's sensor sweeps, on the kerb side (traffic keeps right).
+const KERB_SIDE_M := 2.6
 const BREAKDOWN_S := 90.0
 const BREAKDOWN_ALERT := "Porouchané auto u silnice. Řidič by potřeboval pomoct."
 const ASK := "Zase ten motor! Nerozumíte autům?"
@@ -370,7 +373,7 @@ func start_breakdown() -> bool:
 	stranded.hold = true
 	stranded.tough = false
 	# Placed before entering the world, as the mugger is, and facing the engine.
-	stranded.position = bonnet_point() + broken_car.global_basis.x * 0.9 + Vector3.UP * 0.1
+	stranded.position = waiting_point() + Vector3.UP * 0.1
 	add_child(stranded)
 	stranded.onlooked = broken_car
 	var to := bonnet_point() - stranded.global_position
@@ -388,6 +391,13 @@ func bonnet_point() -> Vector3:
 	var axis := broken_car.global_basis.z
 	var out := axis * signf(axis.dot(broken_car.smoke.global_position - broken_car.global_position))
 	var at := broken_car.smoke.global_position + out * 1.2
+	return Vector3(at.x, broken_car.global_position.y - 0.3, at.z)
+
+
+## Where the driver waits: level with the engine but out at the kerb side, clear of the lane.
+## Standing in the lane, he stopped every car that overtook the wreck and pulled back in.
+func waiting_point() -> Vector3:
+	var at := bonnet_point() + broken_car.global_basis.x * KERB_SIDE_M
 	return Vector3(at.x, broken_car.global_position.y - 0.3, at.z)
 
 
