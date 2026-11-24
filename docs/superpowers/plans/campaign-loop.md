@@ -440,3 +440,9 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
     side (`StreetEvents.waiting_point`), and the breakdown test checks that he is clear of
     the lane.
   Suites: unit 105/105, integration 326/326; four extra soaks passed.
+- 2026-11-24: Task A6 (teleport resumed after the player was freed) done. `Player.teleport`
+  waits two physics frames before making the player solid again. Two tests ended inside
+  that wait (`test_respawn_loads_home_first`, `test_exit_puts_player_left`) and freed the
+  player under it. The game never frees the player mid-play, so the engine is unchanged,
+  and both tests now wait the teleport out.
+  Suites: unit 105/105, integration 326/326, no "Resumed function" errors.

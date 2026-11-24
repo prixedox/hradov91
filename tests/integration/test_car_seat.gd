@@ -99,6 +99,8 @@ func test_exit_puts_player_left() -> void:
 	assert_null(car.seated(Car.LEFT), "nobody left at the wheel")
 	var door := car.door_point(Car.LEFT)
 	assert_lt(Vector2(_player.global_position.x, _player.global_position.z).distance_to(Vector2(door.x, door.z)), 0.3)
+	# Getting out teleports, which waits two physics frames to make the player solid again.
+	await wait_physics_frames(2)
 
 
 func test_exit_blocked_left_uses_right() -> void:

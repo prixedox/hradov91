@@ -289,6 +289,8 @@ func test_respawn_loads_home_first() -> void:
 	assert_lt(main.player.global_position.distance_to(home), 1.0, "back home")
 	assert_true(main.streamer.is_loaded(WorldCells.cell_of(Vector2(home.x, home.z))), "home is built before the player lands in it")
 	main.streamer.set_physics_process(true)
+	# The landing's teleport still waits two physics frames to turn the player solid again.
+	await wait_physics_frames(3)
 
 
 func test_far_townspeople_come_back_behind_the_camera() -> void:
