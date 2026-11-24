@@ -446,3 +446,13 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
   player under it. The game never frees the player mid-play, so the engine is unchanged,
   and both tests now wait the teleport out.
   Suites: unit 105/105, integration 326/326, no "Resumed function" errors.
+- 2026-11-24: Task A7 (remaining orphans) done, and with it area A.
+  - Both leftovers were nodes already queued for freeing when the test ended, not leaks:
+    `test_unload_then_reload_same_nodes` (5143: world cells after `unload_all`) and
+    `test_an_ally_rides_along_and_gets_out` (1: the PhysicalBoneSimulator3D of Brko's
+    seated body, freed when he gets out). Each test waits one frame at the end.
+  - Area A's bar is met. The integration run reports no orphans, and its only `ERROR`
+    lines are the 7 that tests provoke on purpose (bad layout, bad save, malformed
+    mission, an invalid weapon). The soak has passed 14 runs in a row since the traffic
+    fix.
+  Suites: unit 105/105, integration 326/326.

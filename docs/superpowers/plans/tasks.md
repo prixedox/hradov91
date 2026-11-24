@@ -34,7 +34,7 @@ questions for every task.
 - [x] Camera slips under shop awnings, which have no collision (known since 2026-10-29).
 - [x] `Player.teleport()` resumed after the player is freed at the end of
       `test_respawn_loads_home_first` (found 2026-11-23).
-- [ ] Orphans left by `test_unload_then_reload_same_nodes` (5143) and
+- [x] Orphans left by `test_unload_then_reload_same_nodes` (5143) and
       `test_an_ally_rides_along_and_gets_out` (1) (found 2026-11-23).
 
 ## B. Gates only Martin can close

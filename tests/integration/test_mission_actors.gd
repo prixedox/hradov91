@@ -60,6 +60,8 @@ func test_an_ally_rides_along_and_gets_out() -> void:
 	assert_true(actors.try_leave(&"brko"), "a standing car lets him out")
 	assert_true(actors.person(&"brko").is_inside_tree())
 	assert_null(car.seated(Car.RIGHT))
+	# His seated body is only queued for freeing; let it go before the test ends.
+	await wait_physics_frames(1)
 
 
 func test_a_protected_character_dying_fails_the_mission() -> void:

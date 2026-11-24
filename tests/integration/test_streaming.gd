@@ -137,6 +137,8 @@ func test_unload_then_reload_same_nodes() -> void:
 	var after := _parent.get_node(cell_name).get_children().map(func(n: Node) -> String: return n.name)
 	assert_eq(after, before)
 	assert_eq(NightLights.count(), lights)
+	# The unloaded cells are only queued for freeing; let them go before the test ends.
+	await wait_physics_frames(1)
 
 
 func test_far_idle_cars_sleep_and_wake() -> void:
