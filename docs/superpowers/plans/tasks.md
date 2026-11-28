@@ -8,6 +8,10 @@ questions for every task.
 
 ## Overview
 
+Since 2026-11-28 the areas below are worked in the order set by the full-scale plan,
+[full-scale](2026-11-28-full-scale.md), which grows the game toward a large open world.
+
+
 | # | Area | Why it matters | Size | Plan |
 |---|---|---|---|---|
 | A | Stability and test health | A flaky soak hides real regressions | small | [a-stability](2026-11-23-a-stability.md) |
