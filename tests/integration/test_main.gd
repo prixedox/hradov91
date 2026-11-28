@@ -260,6 +260,26 @@ func test_quality_list_sets_the_renderer_and_is_saved() -> void:
 	main.pause_menu.close()
 
 
+func test_first_boot_measures_and_picks_the_quality() -> void:
+	DirAccess.remove_absolute(OS.get_environment("HRADOV91_SETTINGS_PATH"))
+	var main := MAIN.instantiate()
+	main.probe_quality_on_first_boot = true
+	add_child_autofree(main)
+	await wait_seconds(1.0)
+	assert_eq(main.settings.quality, Settings.Quality.HIGH, "measured at HIGH")
+	assert_not_null(main.get_node_or_null("QualityProbe"))
+	main.settle_quality(12.0)
+	assert_eq(main.settings.quality, Settings.Quality.LOW, "a slow machine gets LOW")
+	assert_eq(main.pause_menu.quality_list().selected, Settings.Quality.LOW)
+	assert_false(main.sun.shadow_enabled)
+	var reread := Settings.new()
+	assert_eq(reread.load(main.settings_path), OK, "saved, so the probe never runs again")
+	assert_eq(reread.quality, Settings.Quality.LOW)
+	main.get_node("QualityProbe").queue_free()
+	main.settings.quality = Settings.Quality.MEDIUM
+	assert_eq(main.settings.save(main.settings_path), OK, "leave the usual file for the other tests")
+
+
 func test_bad_settings_are_reported_and_defaults_kept() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("controls", "mouse_sensitivity", "fast")

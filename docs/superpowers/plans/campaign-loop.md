@@ -506,3 +506,13 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
   10 m behind the patrol on its own lane (3/3). Act two passed in the full run, which
   engine-50 had seen fail; watch it. Suites: unit 105/105, integration 329/329, no orphans,
   only the 7 provoked errors.
+- **2026-11-28, S1.3: frame budget per cell (H1 in part, H2).** The bench takes
+  `--quality=` and prints peak draw calls and triangles, which do not depend on machine load.
+  With other sessions loading the CPU: LOW 27 fps and 539 draw calls, MEDIUM 15 fps and
+  1210, HIGH 11 fps and 1359. `FrameBudget` sets 640 surfaces and 64 k triangles per
+  256 m cell, against today's heaviest of 561 (the old-town market) and 53 k (the estate
+  towers). A test builds every cell of the city and checks it, so new districts must fit.
+  H2: `QualityProbe` times 3 s at HIGH on a first boot and picks HIGH (≥ 40 fps), MEDIUM
+  (≥ 25) or LOW, then saves it. On this machine under load it picked LOW after 21 s. The H1
+  fps gate on a cool machine is still owed. Suites: unit 106/106, integration 332/332, no
+  orphans, only the 7 provoked errors.

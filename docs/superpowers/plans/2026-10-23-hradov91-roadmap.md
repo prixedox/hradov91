@@ -32,6 +32,11 @@ slice for 30 minutes and calls it a fun toy.
     (82 %), worst frame after the first second 47–54 ms. The gate (90 %, no frame over 50 ms) is
     not met; the laptop throttles at 75–90 °C and runs swing by up to 2×. **Ruling (user):** frame
     rate is set aside for now; revisit on a quiet, cool machine.
+  - **Bench 2026-11-28 (whole city, other sessions loading the CPU, 77 °C):** LOW 27 fps,
+    539 draw calls; MEDIUM 15 fps, 1210; HIGH 11 fps, 1359. Shadows more than double the draw
+    calls. The fps figures are pessimistic; the cool-machine run is still owed. Each cell
+    now has a budget (`FrameBudget`, a test checks every cell) and the first boot picks
+    the quality level from a 3-second probe.
   - **Rulings:** ground stays one node per district; cars, pickups, pedestrians, traffic and
     police stay global, and streaming actors moves to M7 if districts together pass about 1 km.
   - **Exit gate still open:** the user walks and drives Družba with no visible change except

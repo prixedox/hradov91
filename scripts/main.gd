@@ -77,6 +77,8 @@ var resume_save := true
 var _going_home := false
 ## Pavel's chosen on-foot view, restored after each drive since the car is always seen from behind.
 var _first_person_wanted := false
+## The headless test runner's dummy renderer has no real frame rate to measure.
+var probe_quality_on_first_boot := DisplayServer.get_name() != "headless"
 var _shots := 0
 
 
@@ -263,10 +265,14 @@ func _ready() -> void:
 		continue_saved()
 	pause_menu = PauseMenu.new()
 	ui.add_child(pause_menu)
-	# A first boot, or a settings file older than the quality option, starts at MEDIUM: the
-	# engine default (HIGH) adds SSAO and SSIL, too costly on the integrated GPUs we target.
+	# A settings file older than the quality option starts at MEDIUM: the engine default
+	# (HIGH) adds SSAO and SSIL, too costly on the integrated GPUs we target.
 	settings.quality = Settings.Quality.MEDIUM
 	var settings_err := settings.load(settings_path)
+	# A first boot measures the machine at HIGH and settles on what it can hold.
+	var probe := settings_err == ERR_FILE_NOT_FOUND and probe_quality_on_first_boot
+	if probe:
+		settings.quality = Settings.Quality.HIGH
 	if settings_err != OK and settings_err != ERR_FILE_NOT_FOUND:
 		push_error("main: could not read settings %s (%s); using defaults" % [settings_path, error_string(settings_err)])
 	# Settings.load already warns each bad value with its key; the player gets one line.
@@ -278,6 +284,10 @@ func _ready() -> void:
 	PauseMenu.apply_fullscreen(settings.fullscreen)
 	apply_quality(settings.quality)
 	pause_menu.setup(settings, settings_path, camera, apply_quality)
+	if probe:
+		var quality_probe := QualityProbe.new()
+		quality_probe.measured.connect(settle_quality)
+		add_child(quality_probe)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -388,6 +398,17 @@ func _drive_view(_car: Car) -> void:
 func _foot_view(_car: Car) -> void:
 	if _first_person_wanted:
 		camera.first_person(player)
+
+
+## Ends the first-boot probe: picks the level for `fps_at_high`, applies it and saves it, so
+## the probe never runs again.
+func settle_quality(fps_at_high: float) -> void:
+	settings.quality = QualityProbe.pick(fps_at_high)
+	apply_quality(settings.quality)
+	pause_menu.quality_list().select(settings.quality)
+	var err := settings.save(settings_path)
+	if err != OK:
+		push_error("main: could not save the picked quality to %s: %s" % [settings_path, error_string(err)])
 
 
 ## Sets the renderer to `quality`. Glow is Hradov's own call: the night look needs the bloom of

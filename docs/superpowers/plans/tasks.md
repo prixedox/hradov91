@@ -114,7 +114,8 @@ Since 2026-11-28 the areas below are worked in the order set by the full-scale p
 ## H. Look and performance
 
 - [ ] Re-run the M6 bench on a cool machine and decide the frame-rate gate.
-- [ ] Use the graphics quality setting (C) to drop shadows and far detail on weak GPUs.
+- [x] Use the graphics quality setting (C) to drop shadows and far detail on weak GPUs: the
+      first boot probes the machine and picks the level (2026-11-28).
 - [ ] Graphics pass on the industrial zone (the steelworks at night, sparks, the furnace
       glow).
 - [ ] Remark labels: scale them with distance so far ones stay legible, or fade them out.
