@@ -516,3 +516,7 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
   (≥ 25) or LOW, then saves it. On this machine under load it picked LOW after 21 s. The H1
   fps gate on a cool machine is still owed. Suites: unit 106/106, integration 332/332, no
   orphans, only the 7 provoked errors.
+- **2026-11-28, engine pull 6abf6bf.** Parked cars sleep frozen until something comes near,
+  walkers out of view pose 15 times a second, and `WeaponSpecs.register` lets the game add
+  weapons. Suites: unit 106/106, integration 332/332, no orphans, only the 7 provoked
+  errors. S1.4 (Population for a large map) is asked of engine-50; S1.6 goes ahead meanwhile.
