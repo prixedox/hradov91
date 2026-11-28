@@ -3,7 +3,7 @@ extends Node
 ## Plank ramps round town. Fly off one fast enough and time slows while the car is in the
 ## air; land far enough and in one piece, and the first good jump off each ramp pays.
 
-## Each ramp: where it stands and its yaw (it rises towards that yaw's forward, yaw 0
+## Each ramp, in city coordinates: where it stands and its yaw (it rises towards that yaw's forward, yaw 0
 ## being -Z). Placed on open grass and yards with a clear run-up and landing.
 const RAMPS: Array[Dictionary] = [
 	{pos = Vector2(160, 240), yaw = PI / 2.0},
@@ -42,7 +42,7 @@ static func add_ramps(l: EstateLayout) -> void:
 static func lip(i: int) -> Vector3:
 	var r: Dictionary = RAMPS[i]
 	var ahead := Vector3(-sin(r.yaw), 0, -cos(r.yaw))
-	return Vector3(r.pos.x, 0, r.pos.y) + ahead * PropBuilder.RAMP_LENGTH / 2.0 * cos(PropBuilder.RAMP_ANGLE)
+	return Hradov.at(Vector3(r.pos.x, 0, r.pos.y)) + ahead * PropBuilder.RAMP_LENGTH / 2.0 * cos(PropBuilder.RAMP_ANGLE)
 
 
 static func forward(i: int) -> Vector3:

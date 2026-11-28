@@ -536,3 +536,13 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
   by a layout offset once its absolute positions are made relative. The note also has
   densities for the Population request, the countryside cell budget (about 120 surfaces)
   and activities per place. Draft; three questions are open for Martin.
+- **2026-11-28, S2.5 prep: the city can be built at an offset.** `Hradov.origin` (zero for
+  now) moves the whole built layout through `LayoutShift.move_by`, and every city position
+  the game uses at runtime goes through `Hradov.at`, `xz`, `rect` or `avenue_z`: the gun
+  dealer, the ramps' lips, the patrol's parking, the taxi rank, the title orbit, and
+  absolute story spots in acts one to three. Tests:
+  - built at (1024, 1536), every Vector3 in all 15 missions is the same plus the offset;
+  - the game booted there puts the dealer, ramp and player spawn at the same plus offset;
+  - a guard fails if the engine adds an `EstateLayout` field that `LayoutShift` does not know.
+  Done ahead of S2.2–S2.4, which wait on the engine. Suites: unit 110/110, integration
+  338/338, no orphans, only the 7 provoked errors.

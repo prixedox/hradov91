@@ -70,10 +70,10 @@ static func stocktaking(layout: EstateLayout) -> Dictionary:
 ## meetings the Doctor's people break up, and comes home to find his mother has signed.
 static func coupon_book(layout: EstateLayout) -> Dictionary:
 	var home := layout.spawn
-	var car_spot := Vector3(96, 0, 95)
+	var car_spot := Hradov.at(Vector3(96, 0, 95))
 	# Block B's entrance side and the tower's, where the meetings are held.
-	var hall_one := Vector3(262, 0, 80)
-	var hall_two := Vector3(192, 0, 290)
+	var hall_one := Hradov.at(Vector3(262, 0, 80))
+	var hall_two := Hradov.at(Vector3(192, 0, 290))
 	return {
 		id = &"coupon_book",
 		title = "KUPÓNOVÁ KNÍŽKA\nHradov, duben 1992",
@@ -195,8 +195,8 @@ static func the_captain(layout: EstateLayout) -> Dictionary:
 	var yard := place(layout, &"rail_yard")
 	var gate := place(layout, &"steelworks_gate")
 	# Both cars wait on the avenue's eastbound side, already pointing towards the works.
-	var mares_spot := Vector3(hq.x + 8, 0, Hradov.AVENUE_Z + 2.5)
-	var pavel_spot := Vector3(hq.x - 6, 0, Hradov.AVENUE_Z + 2.5)
+	var mares_spot := Vector3(hq.x + 8, 0, Hradov.avenue_z() + 2.5)
+	var pavel_spot := Vector3(hq.x - 6, 0, Hradov.avenue_z() + 2.5)
 	return {
 		id = &"the_captain",
 		title = "PAN KAPITÁN\nHradov, červen 1992",

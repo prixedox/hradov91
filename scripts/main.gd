@@ -216,7 +216,7 @@ func _ready() -> void:
 	minimap.mission_target = func() -> Variant: return missions.marker_position() if missions.is_running() else campaign.start_position()
 	save_point = SavePoint.build(self, layout.spawn)
 	add_child(save_point)
-	gun_dealer = GunDealer.build(self, GUN_DEALER_AT)
+	gun_dealer = GunDealer.build(self, Hradov.at(GUN_DEALER_AT))
 	add_child(gun_dealer)
 	# Left of the shop's centre: the door, where the story meets people, is right of it.
 	var grocer := ActOne.building(layout, &"shop")
@@ -230,9 +230,9 @@ func _ready() -> void:
 	minimap.for_sale = businesses.for_sale
 	if layout.places.has(&"station_square"):
 		taxi_fares = TaxiFares.new()
-		taxi_fares.setup(self, OldTown.STATION_PARKING)
+		taxi_fares.setup(self, Hradov.rect(OldTown.STATION_PARKING))
 		add_child(taxi_fares)
-		var rank := OldTown.STATION_PARKING.get_center()
+		var rank := Hradov.rect(OldTown.STATION_PARKING).get_center()
 		minimap.shops.append(Vector3(rank.x, 0, rank.y))
 	if layout.places.has(&"rail_yard"):
 		turf_fights = TurfFights.new()
@@ -259,7 +259,7 @@ func _ready() -> void:
 		# At the avenue kerb, clear of the story's cars there (x - 8 to x + 8 from the door):
 		# parked on Mareš's spot, his car landed on its roof and never drove off.
 		var hq: Vector3 = layout.places[&"police_hq"].pos
-		vigilante.park_patrol_car(Vector3(hq.x - PATROL_PARK_X, 0, Hradov.AVENUE_Z + 2.5), PI / 2.0)
+		vigilante.park_patrol_car(Vector3(hq.x - PATROL_PARK_X, 0, Hradov.avenue_z() + 2.5), PI / 2.0)
 	if layout.places.has(&"chop_shop"):
 		var shop: Dictionary = layout.places[&"chop_shop"]
 		respray = Respray.build(self, shop.pos + Vector3(0, GroundBuilder.AREA_TOP, 0), shop.facing)

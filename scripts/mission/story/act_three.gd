@@ -150,7 +150,7 @@ static func the_witness(layout: EstateLayout) -> Dictionary:
 		steps = [
 			{type = &"time", minutes = 18 * 60 + 30},
 			{type = &"spawn", id = &"hana", who = &"hana", at = hq.call(Vector3(0.6, 0, 1.4)), facing = PI},
-			{type = &"spawn_car", id = &"car", kind = &"lidovka", paint = 2, at = Vector3(hq.call(Vector3.ZERO).x - 8, 0, Hradov.AVENUE_Z + 2.5), yaw = PI / 2.0},
+			{type = &"spawn_car", id = &"car", kind = &"lidovka", paint = 2, at = Vector3(hq.call(Vector3.ZERO).x - 8, 0, Hradov.avenue_z() + 2.5), yaw = PI / 2.0},
 			{type = &"talk", shot = {from = hq.call(Vector3(-2.2, 1.7, 4.4)), at = hq.call(Vector3(0.6, 1.5, 1.4))}, lines = [
 				[&"hana", "JUDr. Kratochvílová, útvar pro odhalování organizovaného zločinu. Z Prahy. Vy jste ten řidič."],
 				[&"pavel", "Dvě knihy. Šustrova a Burešova. Kypr, převody, podpisy. A jména."],
@@ -159,7 +159,7 @@ static func the_witness(layout: EstateLayout) -> Dictionary:
 				[&"hana", "Pak nečekejte na mě. Přivezte matku sem. Já vám otevřu bránu."],
 			]},
 			{type = &"give", weapon = &"vosa", ammo = 120},
-			{type = &"enter_car", at = Vector3(hq.call(Vector3.ZERO).x - 8, 0, Hradov.AVENUE_Z + 2.5), text = "Nasedni do auta."},
+			{type = &"enter_car", at = Vector3(hq.call(Vector3.ZERO).x - 8, 0, Hradov.avenue_z() + 2.5), text = "Nasedni do auta."},
 			{type = &"spawn", id = &"marie", who = &"marie", at = home + Vector3(1.2, 0, 1.4), facing = PI},
 			{type = &"protect", id = &"marie"},
 			{type = &"drive_to", at = home + Vector3(0, 0, 10), radius = 10.0, limit = 150.0, text = "Do Družby pro mámu, než tam dorazí Burešovi lidé."},

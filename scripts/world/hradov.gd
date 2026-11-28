@@ -12,6 +12,29 @@ const LINK_WIDTH := 8.0
 const TRAM_END := 792.0
 const MAIN_LINE_Z := 14.0
 
+## Where the city's own (0, 0) lies in the world. The districts are written in city
+## coordinates; build() moves them here, and every other city-coordinate position the game
+## uses goes through at(), xz() or rect(). Zero until the region places the city.
+static var origin := Vector2.ZERO
+
+
+## A city-coordinate point in world coordinates.
+static func at(city: Vector3) -> Vector3:
+	return city + Vector3(origin.x, 0, origin.y)
+
+
+static func xz(city: Vector2) -> Vector2:
+	return city + origin
+
+
+static func rect(city: Rect2) -> Rect2:
+	return Rect2(city.position + origin, city.size)
+
+
+## The avenue's centre line in world Z.
+static func avenue_z() -> float:
+	return AVENUE_Z + origin.y
+
 
 static func build() -> EstateLayout:
 	var l := EstateDruzba.build()
@@ -28,6 +51,9 @@ static func build() -> EstateLayout:
 	IndustrialZone.add(l)
 	_drop_buried_props(l)
 	StuntJumps.add_ramps(l)
+	if origin != Vector2.ZERO:
+		LayoutShift.move_by(l, origin)
+		l.size = SIZE + origin
 	return l
 
 

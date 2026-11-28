@@ -108,8 +108,8 @@ func _enter() -> void:
 
 func _process(delta: float) -> void:
 	_angle += ORBIT_SPEED * delta
-	_camera.global_position = ORBIT_CENTRE + Vector3(cos(_angle) * ORBIT_RADII.x, ORBIT_HEIGHT, sin(_angle) * ORBIT_RADII.y)
-	_camera.look_at(ORBIT_CENTRE + Vector3(0, 10, 0))
+	_camera.global_position = Hradov.at(ORBIT_CENTRE) + Vector3(cos(_angle) * ORBIT_RADII.x, ORBIT_HEIGHT, sin(_angle) * ORBIT_RADII.y)
+	_camera.look_at(Hradov.at(ORBIT_CENTRE) + Vector3(0, 10, 0))
 
 
 ## Behind the title the player stands still, unarmed and unseen, and Esc does nothing;

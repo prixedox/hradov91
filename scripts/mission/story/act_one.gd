@@ -24,7 +24,7 @@ static func front_door(layout: EstateLayout, kind: StringName) -> Vector3:
 ## On the ring road in front of the shops, where a car can pull up.
 static func kerb_in_front(layout: EstateLayout, kind: StringName) -> Vector3:
 	var r := building(layout, kind)
-	return Vector3(r.get_center().x, 0, layout.size.y - EstateDruzba.RING_INSET - 2.0)
+	return Vector3(r.get_center().x, 0, Hradov.at(Vector3(0, 0, Hradov.SIZE.y - EstateDruzba.RING_INSET - 2.0)).z)
 
 
 ## Mission 1: laid off, Pavel drives home and finds Brko, out on the amnesty, being
@@ -35,7 +35,7 @@ static func last_shift(layout: EstateLayout) -> Dictionary:
 	var scene := Vector3(garages.get_center().x, 0, garages.end.y + 4.0)
 	var pub_stop := kerb_in_front(layout, &"pub")
 	var home := layout.spawn
-	var car_spot := Vector3(62, 0, 95)
+	var car_spot := Hradov.at(Vector3(62, 0, 95))
 	return {
 		id = &"last_shift",
 		title = "POSLEDNÍ SMĚNA\nHradov, léto 1991",
@@ -171,8 +171,8 @@ static func foreign_order(layout: EstateLayout) -> Dictionary:
 		Vector3(garages.position.x + 24, 0, garages.end.y + 4.0),
 		Vector3(garages.end.x - 10, 0, garages.end.y + 4.0),
 	]
-	var white := Vector3(252, 0, 95)
-	var blue := Vector3(242, 0, 301)
+	var white := Hradov.at(Vector3(252, 0, 95))
+	var blue := Hradov.at(Vector3(242, 0, 301))
 	var two_stroke := parked_at(layout, &"dvoutaktka")
 	return {
 		id = &"foreign_order",
