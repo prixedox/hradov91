@@ -8,6 +8,9 @@ extends Node
 
 enum Cause { BUMP, GUN, SPEEDING, STARE, BRAWL }
 
+## `p` spoke up for `cause`.
+signal spoke(p: Pedestrian, cause: Cause)
+
 const LINES := {
 	Cause.BUMP: ["Hej, koukej kam šlapeš!", "Neumíte chodit?", "Pozor, mladej!", "Jejda… no dovolte!"],
 	Cause.GUN: ["Proboha, nestřílejte!", "Já nic, já muzikant!", "Klid, pane, klid!", "Vezměte si peněženku, jen nestřílejte!"],
@@ -130,6 +133,7 @@ func speak(p: Pedestrian, cause: Cause) -> bool:
 	say(p, pool[_rng.randi() % pool.size()])
 	_quiet[p] = PERSON_QUIET_S
 	_town_s = TOWN_QUIET_S
+	spoke.emit(p, cause)
 	return true
 
 

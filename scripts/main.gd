@@ -59,6 +59,7 @@ var street_events: StreetEvents
 var businesses: Businesses
 var traffic_stops: TrafficStops
 var remarks: Remarks
+var grudges: Grudges
 var minimap: Minimap
 var world_map: WorldMap
 var sfx: Sfx
@@ -251,6 +252,9 @@ func _ready() -> void:
 	remarks = Remarks.new()
 	add_child(remarks)
 	remarks.setup(self)
+	grudges = Grudges.new()
+	add_child(grudges)
+	grudges.setup(self)
 	stunt_jumps = StuntJumps.new()
 	add_child(stunt_jumps)
 	stunt_jumps.setup(self)

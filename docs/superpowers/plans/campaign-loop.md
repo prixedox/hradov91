@@ -572,3 +572,10 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
   mission `give` steps accept any registered weapon. Layout pickups of the new weapons wait
   on the engine (`PICKUP_KINDS`); the real-sounding "Samopal 58" is raised with engine-50.
   Suites: unit 115/115, integration 340/340, no orphans, only the 7 provoked errors.
+- **2026-11-28, D1 (S4.1): passers-by remember Pavel.** `Grudges` records whoever Pavel hits
+  (`Arsenal.fired`) or aims at (a new `Remarks.spoke` signal with the GUN cause) for 5 game
+  hours. When he comes within 10 m in their sight, they say a line. Then a tough one attacks
+  him; anyone else backs away, and someone he hit calls the police (one star), but not during
+  a mission. One reaction per grudge. Tests: a hit is remembered and answered with a call, a
+  tough one fights, a grudge fades, a threat is remembered without a call. Suites: unit
+  115/115, integration 344/344, no orphans, only the 7 provoked errors.
