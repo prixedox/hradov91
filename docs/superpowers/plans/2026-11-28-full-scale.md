@@ -139,7 +139,7 @@ Exit: you can drive from one end of the region to the other at budget.
 - [x] S1.3 Frame budget per cell
 - [ ] S1.4 Streaming actors
 - [ ] S1.5 Densities raised
-- [ ] S1.6 World map and scaling radar
+- [x] S1.6 World map and scaling radar
 - [ ] S2.1 Region design note
 - [ ] S2.2 Terrain
 - [ ] S2.3 Regional roads

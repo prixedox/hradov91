@@ -1,11 +1,15 @@
 class_name Minimap
 extends Control
-## A round radar, 160 m across, of the city around the player, turned so the camera's
-## forward is up: roads, buildings, parking, pickups, police, north and the home save
+## A round radar of the city around the player, 160 m across on foot and zooming out to
+## 320 m at driving speed, turned so the camera's forward is up: roads, buildings, parking, pickups, police, north and the home save
 ## point, which sits on the rim when it is out of range.
 
 const SIZE := Vector2(200, 200)
 const SPAN := 160.0
+## How far the radar shows at FAST_SPAN_SPEED (m/s) or faster, and how quickly it zooms.
+const FAST_SPAN := 320.0
+const FAST_SPAN_SPEED := 25.0
+const ZOOM_RATE := 2.0
 const MARGIN := 18.0
 const BAR_SPACE := 52.0
 const BACK := Color(0.18, 0.22, 0.16, 0.85)
@@ -48,6 +52,13 @@ var for_sale: Callable
 ## Returns where racketeer crews wait (Vector3s), drawn as red squares when in range.
 var turf: Callable
 var _blink := 0.0
+## Returns how fast the player is going (m/s), driving or not; set by main.
+var speed: Callable
+## The radar's current width in metres, easing between SPAN and FAST_SPAN.
+var span := SPAN
+## Returns the player's waypoint (a Vector3) or null; set by main.
+var waypoint: Callable
+var _index: MapIndex
 
 
 func _init() -> void:
@@ -66,6 +77,17 @@ func setup(layout: EstateLayout, player: Player, camera: FollowCamera, police: P
 	_police = police
 	_pickups = pickups
 	_wanted = wanted
+	_index = MapIndex.build(layout)
+
+
+## The shapes the radar draws, bucketed by cell; the world map draws them too.
+func index() -> MapIndex:
+	return _index
+
+
+## The width the radar eases toward at `speed_ms`.
+static func span_for_speed(speed_ms: float) -> float:
+	return lerpf(SPAN, FAST_SPAN, clampf(speed_ms / FAST_SPAN_SPEED, 0.0, 1.0))
 
 
 ## Map pixel for a world XZ point, with `centre_xz` in the middle and the camera's
@@ -104,12 +126,14 @@ func police_blips() -> PackedVector2Array:
 
 func _process(delta: float) -> void:
 	_blink = fmod(_blink + delta, BLINK_S * 2.0)
+	var target := span_for_speed(speed.call() if speed.is_valid() else 0.0)
+	span = lerpf(span, target, clampf(delta * ZOOM_RATE, 0.0, 1.0))
 	queue_redraw()
 
 
 func _to_map(p: Vector2) -> Vector2:
 	var centre := Vector2(_player.global_position.x, _player.global_position.z)
-	return world_to_map(p, centre, _camera.yaw, SIZE.x / SPAN, SIZE)
+	return world_to_map(p, centre, _camera.yaw, SIZE.x / span, SIZE)
 
 
 func _draw() -> void:
@@ -117,16 +141,9 @@ func _draw() -> void:
 		return
 	var centre := SIZE / 2.0
 	draw_circle(centre, RADIUS, BACK)
-	for area: Dictionary in _layout.areas:
-		_draw_rect_world(area.rect, AREA)
-	for rail: Dictionary in _layout.rails:
-		_draw_rect_world(EstateLayout.segment_rect({from = rail.from, to = rail.to, width = 1.6}), RAIL)
-	for road: Dictionary in _layout.roads:
-		_draw_rect_world(EstateLayout.segment_rect(road), ROAD)
-	for lot: Rect2 in _layout.parking:
-		_draw_rect_world(lot, PARKING)
-	for f: Dictionary in _layout.footprints():
-		_draw_rect_world(f.rect, BUILDING)
+	var here := Vector2(_player.global_position.x, _player.global_position.z)
+	for item: Dictionary in _index.query(Rect2(here - Vector2(span, span), Vector2(span, span) * 2.0)):
+		_draw_rect_world(item.rect, item.color)
 	# Home always shows, on the rim when far away, so the way back is never lost.
 	var home := clamp_to_rim(_to_map(Vector2(_layout.spawn.x, _layout.spawn.z)), centre, RADIUS - 6.0)
 	draw_rect(Rect2(home - Vector2(5, 5), Vector2(10, 10)), HOME)
@@ -160,6 +177,11 @@ func _draw() -> void:
 	for at in police_blips():
 		draw_circle(at, 4.5, Color.WHITE if flashing else POLICE)
 	_draw_mission(centre)
+	if waypoint.is_valid():
+		var w: Variant = waypoint.call()
+		if w != null:
+			var p := clamp_to_rim(_to_map(Vector2(w.x, w.z)), centre, RADIUS - 7.0)
+			draw_colored_polygon(PackedVector2Array([p + Vector2(0, -6), p + Vector2(6, 0), p + Vector2(0, 6), p + Vector2(-6, 0)]), WorldMap.WAYPOINT)
 	_draw_player_arrow()
 	draw_arc(centre, RADIUS, 0.0, TAU, CIRCLE_SIDES, RIM, 4.0, true)
 	_draw_north(centre)
@@ -189,9 +211,9 @@ func _draw_north(centre: Vector2) -> void:
 
 ## A world rectangle, turned and clipped to the radar circle.
 func _draw_rect_world(rect: Rect2, color: Color) -> void:
-	# The city is far bigger than the radar: skip what cannot reach it before clipping.
+	# The index hands over whole cells: skip what cannot reach the radar before clipping.
 	var here := Vector2(_player.global_position.x, _player.global_position.z)
-	if not rect.grow(SPAN * 0.75).has_point(here):
+	if not rect.grow(span * 0.75).has_point(here):
 		return
 	var corners := PackedVector2Array([
 		_to_map(rect.position), _to_map(Vector2(rect.end.x, rect.position.y)),

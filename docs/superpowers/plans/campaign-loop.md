@@ -520,3 +520,10 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
   walkers out of view pose 15 times a second, and `WeaponSpecs.register` lets the game add
   weapons. Suites: unit 106/106, integration 332/332, no orphans, only the 7 provoked
   errors. S1.4 (Population for a large map) is asked of engine-50; S1.6 goes ahead meanwhile.
+- **2026-11-28, S1.6: world map and a radar that scales.** `MapIndex` buckets the layout's
+  map shapes by 256 m cell, so the radar draws only nearby shapes instead of walking the
+  whole layout every frame. The radar eases from 160 m to 320 m across at driving speed. M
+  opens `WorldMap`: the whole region on one screen, paused, showing the player, home, shops
+  and the mission. A left click sets a waypoint, shown on the radar (on the rim when far);
+  a right click or arriving within 20 m clears it. Render-checked. Suites: unit 108/108,
+  integration 335/335, no orphans, only the 7 provoked errors.

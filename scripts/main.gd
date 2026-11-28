@@ -60,6 +60,7 @@ var businesses: Businesses
 var traffic_stops: TrafficStops
 var remarks: Remarks
 var minimap: Minimap
+var world_map: WorldMap
 var sfx: Sfx
 var ambience: Ambience
 var music: Music
@@ -83,6 +84,7 @@ var _shots := 0
 
 
 func _ready() -> void:
+	InputBindings.register({"map": [InputBindings.key(KEY_M)]})
 	NightLights.clear()
 	Wetness.clear()
 	AudioBuses.ensure()
@@ -174,6 +176,7 @@ func _ready() -> void:
 	minimap = Minimap.new()
 	ui.add_child(minimap)
 	minimap.setup(layout, player, camera, police, world.get_node("Pickups"), wanted)
+	world_map = WorldMap.new()
 	var cutscene := Cutscene.new()
 	ui.add_child(cutscene)
 	cutscene.setup(player, seat, arsenal, camera.camera)
@@ -220,6 +223,7 @@ func _ready() -> void:
 	snack_counter = SnackCounter.build(self, Vector3(grocer.get_center().x - grocer.size.x * 0.3, 0.02, grocer.end.y + 1.6))
 	add_child(snack_counter)
 	minimap.shops = [gun_dealer.global_position, snack_counter.global_position]
+	minimap.speed = func() -> float: return seat.car.linear_velocity.length() if seat.car else 0.0
 	businesses = Businesses.new()
 	add_child(businesses)
 	businesses.setup(self, Businesses.offers_for(layout))
@@ -265,6 +269,12 @@ func _ready() -> void:
 		continue_saved()
 	pause_menu = PauseMenu.new()
 	ui.add_child(pause_menu)
+	# After the pause menu, so an open map takes Esc first.
+	ui.add_child(world_map)
+	world_map.setup(layout, minimap.index(), player)
+	world_map.mission_target = minimap.mission_target
+	world_map.shops = minimap.shops
+	minimap.waypoint = func() -> Variant: return world_map.waypoint
 	# A settings file older than the quality option starts at MEDIUM: the engine default
 	# (HIGH) adds SSAO and SSIL, too costly on the integrated GPUs we target.
 	settings.quality = Settings.Quality.MEDIUM
@@ -474,6 +484,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if event.is_action_pressed("toggle_view") and not player.is_driving() and not on_title:
 		toggle_view()
+	if event.is_action_pressed("map") and not on_title and not get_tree().paused:
+		world_map.open()
+		get_viewport().set_input_as_handled()
 	if event.is_action_pressed("radio") and player.is_driving() and not on_title:
 		hud.flash_message(radio.next())
 	if event.is_action_pressed("screenshot"):

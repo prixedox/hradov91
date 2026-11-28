@@ -46,7 +46,7 @@ const CONTROLS: Array[Array] = [
 	["Auto", "E nastoupit / vystoupit, za jízdy vyskočit · W plyn · S brzda, couvání · A/D řízení · mezerník ruční brzda · Q rádio"],
 	["Mise", "vejdi do zlatého sloupu světla · E mluvit, přeskočit větu"],
 	["Uložení", "E na zelené rohožce u domu"],
-	["Kdykoli", "Esc pauza · F12 snímek obrazovky"],
+	["Kdykoli", "Esc pauza · M mapa · F12 snímek obrazovky"],
 ]
 
 
