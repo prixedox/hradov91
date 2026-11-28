@@ -473,3 +473,12 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
     showed it was not the cause.
   Act three then act two passes 12/12. Suites: unit 105/105, integration 327/327, no
   orphans, only the 7 provoked errors. Area A is done.
+- **2026-11-28, full-scale plan.** Martin asked for a game the size of the big 2000s crime
+  sandboxes. `2026-11-28-full-scale.md` orders areas C–I into phases S1–S6 and adds the
+  rest (region, towns, vehicles, a long story). Area B no longer blocks the code work.
+- **2026-11-28, C1 (S1.1): graphics quality in the pause menu.** A "Kvalita obrazu" list
+  (Nízká / Střední / Vysoká) sets `Settings.quality` and calls `Main.apply_quality`, which
+  runs `GraphicsQuality.apply` and turns glow off only on LOW (the night look needs it).
+  A first boot, or an older settings file, starts at MEDIUM, because HIGH adds SSAO and SSIL.
+  Render check: LOW has no sun shadows, HIGH has them. Suites: unit 105/105, integration
+  328/328, no orphans, only the 7 provoked errors.

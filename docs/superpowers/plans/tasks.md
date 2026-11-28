@@ -53,7 +53,7 @@ Since 2026-11-28 the areas below are worked in the order set by the full-scale p
 
 ## C. Wire up what the engine already gives
 
-- [ ] A graphics quality option (`Settings.quality`, `GraphicsQuality.apply`) in the pause menu
+- [x] A graphics quality option (`Settings.quality`, `GraphicsQuality.apply`) in the pause menu
       settings, saved in `settings.cfg`.
 - [ ] Show the problems list from `Settings` (bad or missing values) once at boot.
 - [ ] Lock-on aiming (`FollowCamera.lock_on`) for the pistols: RMB near a target snaps to them.

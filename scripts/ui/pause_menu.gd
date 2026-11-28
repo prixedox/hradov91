@@ -2,7 +2,7 @@ class_name PauseMenu
 extends Control
 ## Esc toggles; losing window focus opens it. Pausing the tree stops the player
 ## and frees the mouse. Sliders set mouse sensitivity, the master volume and the music;
-## a toggle switches fullscreen.
+## a toggle switches fullscreen and a list picks the graphics quality.
 
 
 var _settings: Settings
@@ -12,6 +12,8 @@ var _slider := HSlider.new()
 var _volume := HSlider.new()
 var _music := HSlider.new()
 var _fullscreen := CheckButton.new()
+var _quality := OptionButton.new()
+var _apply_quality: Callable
 
 
 func _init() -> void:
@@ -30,6 +32,9 @@ func _init() -> void:
 	_music.value_changed.connect(_on_music)
 	_fullscreen.text = "Celá obrazovka"
 	_fullscreen.toggled.connect(_on_fullscreen)
+	for q: String in ["Nízká", "Střední", "Vysoká"]:
+		_quality.add_item(q)
+	_quality.item_selected.connect(_on_quality)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	visible = false
@@ -65,6 +70,10 @@ func _ready() -> void:
 	box.add_child(music_label)
 	box.add_child(_music)
 	box.add_child(_fullscreen)
+	var quality_label := Label.new()
+	quality_label.text = "Kvalita obrazu"
+	box.add_child(quality_label)
+	box.add_child(_quality)
 	for entry: Array in [["Pokračovat", close], ["Konec", func() -> void: get_tree().quit()]]:
 		var b := Button.new()
 		b.text = entry[0]
@@ -72,8 +81,9 @@ func _ready() -> void:
 		box.add_child(b)
 
 
-## Hooks the sliders up to the camera, the mixer and the settings file.
-func setup(settings: Settings, settings_path: String, camera: FollowCamera) -> void:
+## Hooks the sliders up to the camera, the mixer and the settings file. `apply_quality` takes a
+## Settings.Quality and sets the renderer to it.
+func setup(settings: Settings, settings_path: String, camera: FollowCamera, apply_quality: Callable) -> void:
 	_settings = settings
 	_settings_path = settings_path
 	_camera = camera
@@ -81,6 +91,8 @@ func setup(settings: Settings, settings_path: String, camera: FollowCamera) -> v
 	_volume.value = settings.master_volume
 	_music.value = settings.music_volume
 	_fullscreen.set_pressed_no_signal(settings.fullscreen)
+	_apply_quality = apply_quality
+	_quality.select(settings.quality)
 
 
 func sensitivity_slider() -> HSlider:
@@ -99,6 +111,10 @@ func fullscreen_toggle() -> CheckButton:
 	return _fullscreen
 
 
+func quality_list() -> OptionButton:
+	return _quality
+
+
 ## The window mode for the setting; the headless test runner has no window to change.
 static func apply_fullscreen(on: bool) -> void:
 	if DisplayServer.get_name() == "headless":
@@ -110,6 +126,12 @@ func _on_fullscreen(on: bool) -> void:
 	if _settings:
 		_settings.fullscreen = on
 		apply_fullscreen(on)
+
+
+func _on_quality(index: int) -> void:
+	if _settings:
+		_settings.quality = index as Settings.Quality
+		_apply_quality.call(_settings.quality)
 
 
 func _on_volume(value: float) -> void:

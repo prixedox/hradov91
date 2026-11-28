@@ -237,6 +237,29 @@ func test_fullscreen_toggle_is_saved() -> void:
 	main.pause_menu.close()
 
 
+func test_quality_list_sets_the_renderer_and_is_saved() -> void:
+	var main: Node = await _boot()
+	assert_eq(main.pause_menu.quality_list().selected, main.settings.quality, "the list shows the loaded quality")
+	main.pause_menu.open()
+	main.pause_menu.quality_list().select(Settings.Quality.LOW)
+	main.pause_menu.quality_list().item_selected.emit(Settings.Quality.LOW)
+	assert_eq(main.settings.quality, Settings.Quality.LOW)
+	assert_false(main.sun.shadow_enabled, "LOW drops the sun's shadows")
+	assert_false(main.environment.environment.glow_enabled, "LOW drops the bloom")
+	assert_almost_eq(main.get_viewport().scaling_3d_scale, 0.7, 0.001)
+	main.pause_menu.close()
+	var reread := Settings.new()
+	assert_eq(reread.load(main.settings_path), OK)
+	assert_eq(reread.quality, Settings.Quality.LOW, "saved when the menu closes")
+	main.pause_menu.open()
+	main.pause_menu.quality_list().item_selected.emit(Settings.Quality.HIGH)
+	assert_true(main.sun.shadow_enabled)
+	assert_true(main.environment.environment.glow_enabled)
+	assert_true(main.environment.environment.ssao_enabled, "HIGH turns on SSAO")
+	main.pause_menu.quality_list().item_selected.emit(Settings.Quality.MEDIUM)
+	main.pause_menu.close()
+
+
 func test_night_brings_out_the_crickets() -> void:
 	var main: Node = await _boot()
 	assert_gt(main.ambience.gain(&"traffic"), 0.0, "the city hums by day")

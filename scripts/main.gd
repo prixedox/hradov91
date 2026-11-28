@@ -43,6 +43,8 @@ var police: PoliceDispatch
 var clock := GameClock.new()
 var weather := Weather.new()
 var day_cycle: DayCycle
+var environment: WorldEnvironment
+var sun: DirectionalLight3D
 var save_point: SavePoint
 ## Bureš's paint shop; null in a city without the industrial zone.
 var respray: Respray
@@ -93,7 +95,8 @@ func _ready() -> void:
 		return
 	var env := _environment()
 	add_child(env)
-	var sun := _sun()
+	environment = env
+	sun = _sun()
 	add_child(sun)
 	day_cycle = DayCycle.new()
 	add_child(day_cycle)
@@ -259,6 +262,9 @@ func _ready() -> void:
 		continue_saved()
 	pause_menu = PauseMenu.new()
 	ui.add_child(pause_menu)
+	# A first boot, or a settings file older than the quality option, starts at MEDIUM: the
+	# engine default (HIGH) adds SSAO and SSIL, too costly on the integrated GPUs we target.
+	settings.quality = Settings.Quality.MEDIUM
 	var settings_err := settings.load(settings_path)
 	if settings_err != OK and settings_err != ERR_FILE_NOT_FOUND:
 		push_error("main: could not read settings %s (%s); using defaults" % [settings_path, error_string(settings_err)])
@@ -266,7 +272,8 @@ func _ready() -> void:
 	AudioBuses.set_master_volume(settings.master_volume)
 	AudioBuses.set_music_volume(settings.music_volume)
 	PauseMenu.apply_fullscreen(settings.fullscreen)
-	pause_menu.setup(settings, settings_path, camera)
+	apply_quality(settings.quality)
+	pause_menu.setup(settings, settings_path, camera, apply_quality)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -377,6 +384,13 @@ func _drive_view(_car: Car) -> void:
 func _foot_view(_car: Car) -> void:
 	if _first_person_wanted:
 		camera.first_person(player)
+
+
+## Sets the renderer to `quality`. Glow is Hradov's own call: the night look needs the bloom of
+## lit windows and lamps, so only LOW, meant for the weakest GPUs, gives it up.
+func apply_quality(quality: Settings.Quality) -> void:
+	GraphicsQuality.apply(quality, get_viewport(), environment.environment, sun)
+	environment.environment.glow_enabled = quality != Settings.Quality.LOW
 
 
 func _environment() -> WorldEnvironment:
