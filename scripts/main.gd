@@ -12,6 +12,7 @@ const SUN_AZIMUTH_DEG := 40.0
 const PATROL_PARK_X := 18.0
 const RESPAWN_DELAY := 3.0
 const DEATH_PENALTY := 100
+const SETTINGS_PROBLEM_S := 6.0
 ## The lock-up past the west end of the Družba garage row.
 const GUN_DEALER_AT := Vector3(55, 0.02, 33.5)
 const GUN_SHAKE := 0.3
@@ -268,6 +269,9 @@ func _ready() -> void:
 	var settings_err := settings.load(settings_path)
 	if settings_err != OK and settings_err != ERR_FILE_NOT_FOUND:
 		push_error("main: could not read settings %s (%s); using defaults" % [settings_path, error_string(settings_err)])
+	# Settings.load already warns each bad value with its key; the player gets one line.
+	if not settings.problems.is_empty():
+		hud.flash_message("Nastavení: některé hodnoty byly neplatné, použity výchozí.", SETTINGS_PROBLEM_S)
 	camera.sensitivity = settings.mouse_sensitivity
 	AudioBuses.set_master_volume(settings.master_volume)
 	AudioBuses.set_music_volume(settings.music_volume)

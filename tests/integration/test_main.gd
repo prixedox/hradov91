@@ -260,6 +260,17 @@ func test_quality_list_sets_the_renderer_and_is_saved() -> void:
 	main.pause_menu.close()
 
 
+func test_bad_settings_are_reported_and_defaults_kept() -> void:
+	var cfg := ConfigFile.new()
+	cfg.set_value("controls", "mouse_sensitivity", "fast")
+	assert_eq(cfg.save(OS.get_environment("HRADOV91_SETTINGS_PATH")), OK)
+	var main: Node = await _boot()
+	assert_almost_eq(main.settings.mouse_sensitivity, Settings.new().mouse_sensitivity, 0.001, "the default is kept")
+	assert_eq(main.settings.problems.size(), 1)
+	assert_string_contains(main.hud.message_text(), "neplatné")
+	assert_eq(main.settings.save(main.settings_path), OK, "leave a good file for the other tests")
+
+
 func test_night_brings_out_the_crickets() -> void:
 	var main: Node = await _boot()
 	assert_gt(main.ambience.gain(&"traffic"), 0.0, "the city hums by day")

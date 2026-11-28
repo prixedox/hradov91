@@ -49,6 +49,8 @@ The camera has `FollowCamera.lock_on(target)` and `release_lock()`.
    when it is forced on a mouse. Make it a setting (on by default only on a gamepad), or
    skip it if there is no gamepad support.
 
+**Outcome (2026-11-28):** skipped. Hradov has no gamepad support, so step 5 applies.
+
 ## C4. The chase camera for events
 
 The camera has `FollowCamera.chase(vehicle, height, arm_length)`.

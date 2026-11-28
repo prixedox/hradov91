@@ -482,3 +482,11 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
   A first boot, or an older settings file, starts at MEDIUM, because HIGH adds SSAO and SSIL.
   Render check: LOW has no sun shadows, HIGH has them. Suites: unit 105/105, integration
   328/328, no orphans, only the 7 provoked errors.
+- **2026-11-28, C2: settings problems at boot.** When `Settings.load` lists bad values,
+  the HUD shows "Nastavení: některé hodnoty byly neplatné, použity výchozí." for 6 s. The
+  engine already warns each value with its key. Test: a non-numeric sensitivity keeps the
+  default and shows the line. Suites: unit 105/105, integration 329/329, no orphans, only
+  the 7 provoked errors.
+- **2026-11-28, C3 skipped: lock-on aiming.** The game has no gamepad support, and the plan
+  says to skip it then: players dislike lock-on forced on a mouse. Revisit with gamepad
+  support.

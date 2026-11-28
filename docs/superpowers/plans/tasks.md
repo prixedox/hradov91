@@ -55,8 +55,9 @@ Since 2026-11-28 the areas below are worked in the order set by the full-scale p
 
 - [x] A graphics quality option (`Settings.quality`, `GraphicsQuality.apply`) in the pause menu
       settings, saved in `settings.cfg`.
-- [ ] Show the problems list from `Settings` (bad or missing values) once at boot.
-- [ ] Lock-on aiming (`FollowCamera.lock_on`) for the pistols: RMB near a target snaps to them.
+- [x] Show the problems list from `Settings` (bad or missing values) once at boot.
+- [x] ~~Lock-on aiming (`FollowCamera.lock_on`) for the pistols~~: skipped 2026-11-28, no gamepad
+      support; forced lock-on on a mouse is disliked. Revisit with gamepad support.
 - [ ] Use `FollowCamera.chase` for the vigilante and police-chase street events, if it reads
       better than the plain car camera.
 - [ ] Register Hradov's own sounds and textures with the new `SoundBank`, `Sfx` and
