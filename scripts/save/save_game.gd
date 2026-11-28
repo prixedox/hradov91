@@ -43,7 +43,8 @@ static func validate(data: Dictionary) -> String:
 	if not data.get("weapons") is Dictionary:
 		return "save weapons is %s, expected an object" % data.get("weapons")
 	for id: String in data.weapons:
-		if not StringName(id) in WeaponSpecs.ORDER:
+		WeaponCatalogue.register_all()
+		if not StringName(id) in WeaponSpecs.order():
 			return "save has unknown weapon '%s'" % id
 		var w = data.weapons[id]
 		if not w is Dictionary or not (w.get("mag") is int or w.get("mag") is float) or not (w.get("reserve") is int or w.get("reserve") is float):

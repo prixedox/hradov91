@@ -25,7 +25,7 @@ func _press_use() -> void:
 
 func test_the_mats_lie_on_open_ground() -> void:
 	var main: Node = await _boot()
-	for mat: Vector3 in [GunDealer.AMMO_MAT, GunDealer.VEST_MAT]:
+	for mat: Vector3 in [GunDealer.AMMO_MAT, GunDealer.VEST_MAT, GunDealer.RACK_MAT]:
 		var at: Vector3 = main.gun_dealer.to_global(mat)
 		assert_true(main.layout.is_point_free(Vector2(at.x, at.z), 0.8), "mat at %s is clear of buildings and roads" % at)
 	assert_has(main.minimap.shops, main.gun_dealer.global_position, "the radar shows where the dealer is")
@@ -66,3 +66,24 @@ func test_a_vest_adds_armour_up_to_full() -> void:
 	main.player.health.add_armour(Health.MAX_ARMOUR)
 	assert_string_contains(main.gun_dealer.buy(&"vest"), "už máš")
 	assert_eq(main.wallet.money, 1000 - GunDealer.VEST_COST, "a full vest is not sold twice")
+
+
+func test_the_rack_sells_the_next_gun_cheapest_first() -> void:
+	var main: Node = await _boot()
+	main.wallet.money = 5000
+	main.player.teleport(main.gun_dealer.to_global(GunDealer.RACK_MAT) + Vector3.UP * 0.2)
+	await wait_physics_frames(3)
+	assert_eq(main.gun_dealer.mat_under_player(), &"rack")
+	await _press_use()
+	var first: Array = GunDealer.STOCK[0]
+	assert_has(main.arsenal.owned(), first[0], "bought the cheapest")
+	assert_eq(main.wallet.money, 5000 - first[1])
+	assert_eq(main.gun_dealer.next_offer(), GunDealer.STOCK[1], "the next one is offered")
+	main.wallet.money = 0
+	assert_string_contains(main.gun_dealer.buy(&"rack"), "stojí", "no credit")
+	for item: Array in GunDealer.STOCK:
+		main.arsenal.give(item[0], 0)
+	assert_string_contains(main.gun_dealer.buy(&"rack"), "máš všechno")
+	var data := SaveGame.capture(main)
+	assert_eq(SaveGame.validate(data), "", "a save holding the rack's guns is accepted")
+	await wait_physics_frames(1)

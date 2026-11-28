@@ -152,7 +152,7 @@ Exit: you can drive from one end of the region to the other at budget.
 - [ ] S3.2 Motorbikes, trucks, buses
 - [ ] S3.3 Boats
 - [ ] S3.4 Plane (stretch)
-- [ ] S3.5 Weapons to 30
+- [x] S3.5 Weapons to 30 (pickups of the new ones wait on the engine)
 - [ ] S4.1 Area D
 - [ ] S4.2 District populations
 - [ ] S4.3 Gangs and territories

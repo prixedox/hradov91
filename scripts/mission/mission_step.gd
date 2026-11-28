@@ -119,8 +119,10 @@ static func validate(step: Dictionary) -> String:
 		CarCatalogue.register_all()
 		if not step.get("kind", &"") in CarSpecs.kinds():
 			return "mission step spawn_car: kind '%s' is not one of %s" % [step.get("kind"), CarSpecs.kinds()]
-	if type == &"give" and not step.get("weapon", &"") in WeaponSpecs.ORDER:
-		return "mission step give: weapon '%s' is not one of %s" % [step.get("weapon"), WeaponSpecs.ORDER]
+	if type == &"give":
+		WeaponCatalogue.register_all()
+		if not step.get("weapon", &"") in WeaponSpecs.order():
+			return "mission step give: weapon '%s' is not one of %s" % [step.get("weapon"), WeaponSpecs.order()]
 	if type == &"pay" and not step.get("amount") is int:
 		return "mission step pay needs a whole 'amount'"
 	if type == &"wanted" and not step.get("crime") in Wanted.Crime.values():

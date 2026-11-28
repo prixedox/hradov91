@@ -558,3 +558,17 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
   - Traffic still uses the engine's three, since Population picks them; that is asked of
     engine-50.
   - Suites: unit 113/113, integration 339/339, no orphans, only the 7 provoked errors.
+- **2026-11-28, S3.5: thirty weapons.** `WeaponCatalogue` registers 18 fictional weapons
+  with `WeaponSpecs.register`, each drawn and heard as a built-in it resembles and sitting in
+  that weapon's number-key group:
+  - melee: knuckles, machete, pipe, shovel, hockey stick, chain;
+  - pistols: a revolver, a pocket pistol, a target pistol;
+  - shotguns: a double barrel, a pump;
+  - machine pistols: two;
+  - rifles: a carbine, a scoped hunting rifle, a light machine gun;
+  - thrown: dynamite, firecrackers.
+  The gun dealer has a third mat, the rack, which sells the cheapest gun not yet owned (seven
+  guns, 100–1800 Kčs). The heavy ones wait for the garrison dealer in Kamenec. Saves and
+  mission `give` steps accept any registered weapon. Layout pickups of the new weapons wait
+  on the engine (`PICKUP_KINDS`); the real-sounding "Samopal 58" is raised with engine-50.
+  Suites: unit 115/115, integration 340/340, no orphans, only the 7 provoked errors.

@@ -130,4 +130,4 @@ Since 2026-11-28 the areas below are worked in the order set by the full-scale p
 - [ ] The river and boats.
 - [ ] Gang territories with fictional crews (local racketeers, a post-Soviet crew, a
       Balkan crew) and gang wars.
-- [ ] Weapons past twelve, toward a roster of 30.
+- [x] Weapons past twelve, toward a roster of 30 (2026-11-28).
