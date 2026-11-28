@@ -179,4 +179,4 @@ static func _furnish(l: EstateLayout, rng: RandomNumberGenerator) -> void:
 	# A crate of bottles somebody filled from a car's tank, left by the station's bins.
 	l.pickups.append({kind = &"molotov", pos = Vector2(STATION_SQUARE.position.x + 44.0, 62.0)})
 	for k in 3:
-		l.parked.append({kind = CarSpecs.KINDS[k % CarSpecs.KINDS.size()], pos = STATION_PARKING.position + Vector2(8.0 + k * 10.0, 8.0), rot = 0.0, seed = 300 + k})
+		l.parked.append({kind = CarCatalogue.for_seed(300 + k), pos = STATION_PARKING.position + Vector2(8.0 + k * 10.0, 8.0), rot = 0.0, seed = 300 + k})

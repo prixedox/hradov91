@@ -69,7 +69,7 @@ func job_near(from: Vector3) -> Dictionary:
 	var spot: Dictionary = spots[_rng.randi() % spots.size()]
 	var pay := (level + 1) * PAY_PER_LEVEL
 	return {id = ID, title = "", start = spot.at, steps = [
-		{type = &"spawn_car", id = &"thief", kind = CarSpecs.KINDS[_rng.randi() % CarSpecs.KINDS.size()], paint = _rng.randi() % 6, at = spot.at, yaw = spot.yaw},
+		{type = &"spawn_car", id = &"thief", kind = CarCatalogue.pick(_rng), paint = _rng.randi() % 6, at = spot.at, yaw = spot.yaw},
 		{type = &"flee", id = &"thief", who = THIEVES[_rng.randi() % THIEVES.size()]},
 		{type = &"stop_car", id = &"thief", limit = LIMIT_S, text = "Hlídka %d: zastav ukradené auto, nebo ho rozbij." % (level + 1)},
 		{type = &"pay", amount = pay},

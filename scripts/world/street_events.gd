@@ -216,7 +216,7 @@ func start_police_chase() -> bool:
 		return false
 	var spot: Dictionary = spots[_rng.randi() % spots.size()]
 	var basis := Basis(Vector3.UP, spot.yaw)
-	thief_car = CarBuilder.build(CarSpecs.KINDS[_rng.randi() % CarSpecs.KINDS.size()], _rng.randi())
+	thief_car = CarBuilder.build(CarCatalogue.pick(_rng), _rng.randi())
 	cars.add_child(thief_car)
 	thief_car.global_transform = Transform3D(basis, spot.at + Vector3.UP * 0.3)
 	thief_car.seat(BodyMesh.build(_rng.randi()), Car.LEFT)
@@ -363,7 +363,7 @@ func start_breakdown() -> bool:
 	if spots.is_empty():
 		return false
 	var spot: Dictionary = spots[_rng.randi() % spots.size()]
-	broken_car = CarBuilder.build(CarSpecs.KINDS[_rng.randi() % CarSpecs.KINDS.size()], _rng.randi())
+	broken_car = CarBuilder.build(CarCatalogue.pick(_rng), _rng.randi())
 	cars.add_child(broken_car)
 	broken_car.global_transform = Transform3D(Basis(Vector3.UP, spot.yaw), spot.at + Vector3.UP * 0.3)
 	broken_car.smoke.emitting = true

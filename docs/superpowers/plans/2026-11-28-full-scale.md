@@ -148,7 +148,7 @@ Exit: you can drive from one end of the region to the other at budget.
 - [ ] S2.6 Second town
 - [ ] S2.7 Third town and border
 - [ ] S2.8 Rail line
-- [ ] S3.1 Car generator, 40+ models
+- [ ] S3.1 Car generator, 40+ models (catalogue in; traffic waits on the engine)
 - [ ] S3.2 Motorbikes, trucks, buses
 - [ ] S3.3 Boats
 - [ ] S3.4 Plane (stretch)

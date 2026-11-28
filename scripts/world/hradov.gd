@@ -37,6 +37,7 @@ static func avenue_z() -> float:
 
 
 static func build() -> EstateLayout:
+	CarCatalogue.register_all()
 	var l := EstateDruzba.build()
 	l.size = SIZE
 	var first_road := l.roads.size()

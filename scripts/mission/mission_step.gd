@@ -115,8 +115,10 @@ static func validate(step: Dictionary) -> String:
 		return "mission step spawn: '%s' is not a cast member with a look" % step.get("who")
 	if type == &"spawn" and step.has("weapon") and not WeaponSpecs.get_spec(step.weapon).has("enemy"):
 		return "mission step spawn: weapon '%s' is not a gun anyone can be given" % step.weapon
-	if type == &"spawn_car" and not step.get("kind", &"") in CarSpecs.KINDS:
-		return "mission step spawn_car: kind '%s' is not one of %s" % [step.get("kind"), CarSpecs.KINDS]
+	if type == &"spawn_car":
+		CarCatalogue.register_all()
+		if not step.get("kind", &"") in CarSpecs.kinds():
+			return "mission step spawn_car: kind '%s' is not one of %s" % [step.get("kind"), CarSpecs.kinds()]
 	if type == &"give" and not step.get("weapon", &"") in WeaponSpecs.ORDER:
 		return "mission step give: weapon '%s' is not one of %s" % [step.get("weapon"), WeaponSpecs.ORDER]
 	if type == &"pay" and not step.get("amount") is int:

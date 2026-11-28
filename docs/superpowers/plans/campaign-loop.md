@@ -546,3 +546,15 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
   - a guard fails if the engine adds an `EstateLayout` field that `LayoutShift` does not know.
   Done ahead of S2.2–S2.4, which wait on the engine. Suites: unit 110/110, integration
   338/338, no orphans, only the 7 provoked errors.
+- **2026-11-28, S3.1 (Hradov's part): forty car models.** `CarCatalogue` registers 40
+  fictional models with `CarSpecs`, made from ten body classes (saloon, hatch, estate, coupé,
+  van, pickup, off-roader, limousine, sports, minibus) in three eras (old Eastern chrome,
+  80s black plastic, a 1991 Western import). Each model sets its length, power and
+  two-stroke engine, plus how common it is. The bazaar, the station rank, street events and
+  vigilante thieves use them; mission `spawn_car` accepts any registered kind. Special cars
+  (ambulance, the general's limousine) never appear as passers-by.
+  - Tests: every model validates, registers and is named once; every model stands upright
+    and drives straight; the fictional-names test passes. Render-checked in two line-ups.
+  - Traffic still uses the engine's three, since Population picks them; that is asked of
+    engine-50.
+  - Suites: unit 113/113, integration 339/339, no orphans, only the 7 provoked errors.

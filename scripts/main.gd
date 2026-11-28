@@ -85,6 +85,7 @@ var _shots := 0
 
 func _ready() -> void:
 	InputBindings.register({"map": [InputBindings.key(KEY_M)]})
+	CarCatalogue.register_all()
 	NightLights.clear()
 	Wetness.clear()
 	AudioBuses.ensure()

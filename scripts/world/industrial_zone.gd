@@ -91,13 +91,12 @@ static func _steelworks(l: EstateLayout, rng: RandomNumberGenerator) -> void:
 static func _bazaar(l: EstateLayout, rng: RandomNumberGenerator) -> void:
 	var lot := BAZAAR_LOT
 	l.parking.append(lot)
-	var kinds := CarSpecs.KINDS
 	var k := 0
 	for row in 2:
 		for col in 5:
 			var at := lot.position + Vector2(7.0 + col * 11.0, 9.0 + row * 20.0)
 			if rng.randf() < 0.85:
-				l.parked.append({kind = kinds[k % kinds.size()], pos = at, rot = PI if row == 0 else 0.0, seed = 400 + k})
+				l.parked.append({kind = CarCatalogue.for_seed(400 + k), pos = at, rot = PI if row == 0 else 0.0, seed = 400 + k})
 				l.props.append({kind = &"price_board", pos = at + Vector2(0.0, -3.6 if row == 1 else 3.6), rot = 0.0 if row == 1 else PI, seed = 0})
 				k += 1
 	# Its sign faces the avenue, for customers driving by.
