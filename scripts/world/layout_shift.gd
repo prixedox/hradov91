@@ -7,12 +7,17 @@ extends RefCounted
 ## a new field is never silently left behind.
 const MOVED := [&"blocks", &"buildings", &"roads", &"paths", &"parking", &"props", &"parked",
 	&"pickups", &"decals", &"tram_track", &"rails", &"areas", &"places", &"spawn", &"chimney"]
-## Fields with nothing positional in them.
-const UNMOVED := [&"size"]
+## Fields with nothing positional in them, and `terrain`, which is built for the whole region
+## after its towns are placed, so a town is moved before it has any.
+const UNMOVED := [&"size", &"terrain"]
 
 
-## Moves every position in `l` by `by`; `l.size` is left to the caller.
+## Moves every position in `l` by `by`; `l.size` is left to the caller. Refuses a layout with
+## terrain, whose ridges, pads and cuts are baked in place.
 static func move_by(l: EstateLayout, by: Vector2) -> void:
+	if l.terrain != null:
+		push_error("LayoutShift.move_by: the layout already has terrain, baked where it is; place the towns first, then build the terrain")
+		return
 	var by3 := Vector3(by.x, 0, by.y)
 	for list: Array in [l.blocks, l.buildings, l.areas]:
 		for e: Dictionary in list:

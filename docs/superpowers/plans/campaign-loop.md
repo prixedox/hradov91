@@ -579,3 +579,17 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
   a mission. One reaction per grudge. Tests: a hit is remembered and answered with a call, a
   tough one fights, a grudge fades, a threat is remembered without a call. Suites: unit
   115/115, integration 344/344, no orphans, only the 7 provoked errors.
+- **2026-11-29, S1.4 wiring on engine 83cc950 (Population for a large map, terrain).**
+  - Main passes `Hradov.density`: old town 1.0, estate 0.8, works 0.45, outside town 0.02.
+  - Main passes `CarCatalogue.pick`, so traffic drives all 43 models.
+  - Any jump of over 60 m in a frame (respawn, retry, loaded save, chapter replay) now
+    calls `refill_around`, so the streets there fill at once.
+  - `test_far_traffic_comes_back_behind_the_camera` now runs with a pool of one car: with
+    the rest about, the density is met and the far car is parked instead.
+  - `LayoutShift` lists `terrain` as unmoved and refuses to move a layout that has terrain.
+  - The refill exposed an engine bug: two walkers placed on one walk node flung each other
+    to NaN and hung `test_vigilante`. Engine-50 found and fixed it (762bbae, spots kept
+    1.5 m apart).
+  - Before that fix: unit 117/117, integration 343/343 without `test_vigilante.gd`, no
+    orphans, only the 7 provoked errors. S1.4 is ticked once the full suite passes on the
+    fixed engine.

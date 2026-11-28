@@ -31,6 +31,19 @@ static func rect(city: Rect2) -> Rect2:
 	return Rect2(city.position + origin, city.size)
 
 
+## How busy the streets are at world `xz`, 0 to 1, for the Population pool: the old town
+## fullest, the estate a little less, the works quieter, and nearly no one outside town.
+static func density(xz: Vector2) -> float:
+	var city := xz - origin
+	if city.x < 0.0 or city.y < 0.0 or city.x > SIZE.x or city.y > SIZE.y:
+		return 0.02
+	if city.x < 400.0:
+		return 0.8
+	if city.x < IndustrialZone.WEST:
+		return 1.0
+	return 0.45
+
+
 ## The avenue's centre line in world Z.
 static func avenue_z() -> float:
 	return AVENUE_Z + origin.y

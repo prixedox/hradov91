@@ -13,6 +13,7 @@ const PATROL_PARK_X := 18.0
 const RESPAWN_DELAY := 3.0
 const DEATH_PENALTY := 100
 const SETTINGS_PROBLEM_S := 6.0
+const TELEPORT_M := 60.0
 ## The lock-up past the west end of the Družba garage row.
 const GUN_DEALER_AT := Vector3(55, 0.02, 33.5)
 const GUN_SHAKE := 0.3
@@ -79,6 +80,8 @@ var resume_save := true
 var _going_home := false
 ## Pavel's chosen on-foot view, restored after each drive since the car is always seen from behind.
 var _first_person_wanted := false
+## Where the player stood last physics frame, to notice a teleport.
+var _last_xz := Vector2.INF
 ## The headless test runner's dummy renderer has no real frame rate to measure.
 var probe_quality_on_first_boot := DisplayServer.get_name() != "headless"
 var _shots := 0
@@ -148,7 +151,8 @@ func _ready() -> void:
 	lane_graph = LaneGraph.from_layout(layout)
 	add_child(crime_log)
 	crime_log.crime.connect(func(kind: Wanted.Crime, _at: Vector3) -> void: wanted.report(kind))
-	population = Population.spawn(layout, walk_graph, lane_graph, 1991, world.get_node("Cars"), player, crime_log)
+	population = Population.spawn(layout, walk_graph, lane_graph, 1991, world.get_node("Cars"), player, crime_log,
+		Population.PEDESTRIANS, Population.TRAFFIC, Hradov.density, CarCatalogue.pick)
 	add_child(population)
 	population.wanted = wanted
 	seat = CarSeat.new()
@@ -483,6 +487,17 @@ func _sun() -> DirectionalLight3D:
 	sun.shadow_enabled = true
 	sun.directional_shadow_max_distance = 120.0
 	return sun
+
+
+## A jump further than any car goes in a frame is a teleport (a respawn, a retry, a loaded
+## save, a chapter replay): the streets there are filled at once instead of a few at a time.
+func _physics_process(_delta: float) -> void:
+	if player == null or population == null:
+		return
+	var xz := Vector2(player.global_position.x, player.global_position.z)
+	if _last_xz != Vector2.INF and xz.distance_to(_last_xz) > TELEPORT_M:
+		population.refill_around(xz)
+	_last_xz = xz
 
 
 func _unhandled_input(event: InputEvent) -> void:

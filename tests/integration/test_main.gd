@@ -365,12 +365,15 @@ func test_far_townspeople_come_back_behind_the_camera() -> void:
 func test_far_traffic_comes_back_behind_the_camera() -> void:
 	var main: Node = await _boot()
 	var here := Vector2(main.player.global_position.x, main.player.global_position.z)
-	var far: Array = main.population.traffic.filter(func(c: Car) -> bool:
-		return Vector2(c.global_position.x, c.global_position.z).distance_to(here) > Population.TRAFFIC_FAR)
-	assert_gt(far.size(), 0, "some traffic starts across the city")
-	var car: Car = far[0]
-	for c: Car in far.slice(1):
-		c.get_node("TrafficDriver").queue_free()
+	# The pool starts round the player, so send one car off across the city first.
+	var about: Array = main.population.traffic.filter(func(c: Car) -> bool: return not Population.is_parked(c))
+	var car: Car = about[0]
+	car.global_position = Vector3(here.x + Population.TRAFFIC_FAR + 200.0, car.global_position.y, here.y)
+	# A pool of this one car: with the rest still about, the density is met and it would be
+	# parked out of the world instead.
+	for c: Car in main.population.traffic:
+		if c != car:
+			c.get_node("TrafficDriver").queue_free()
 	await wait_physics_frames(2)
 	assert_true(main.population.recycle_car())
 	var d := Vector2(car.global_position.x, car.global_position.z) - here
@@ -399,3 +402,15 @@ func test_money_changes_show_under_the_total_then_fade() -> void:
 	assert_eq(main.hud.money_change_text(), "−40 Kčs")
 	await wait_seconds(Hud.MONEY_DELTA_S + 0.5)
 	assert_eq(main.hud.money_change_text(), "")
+
+
+func test_a_teleport_fills_the_streets_there_at_once() -> void:
+	var main: Node = await _boot()
+	var to := Vector3(1000, 0, Hradov.AVENUE_Z + 8.0)
+	main.streamer.load_now(Vector2(to.x, to.z))
+	main.player.teleport(to)
+	await wait_physics_frames(3)
+	var near: int = main.population.pedestrians.filter(func(p: Pedestrian) -> bool:
+		return not Population.is_parked(p) and p.global_position.distance_to(to) <= Population.SETTLE_TO.y + 5.0).size()
+	assert_gt(near, Population.PEDESTRIANS / 4, "people about straight after the jump, not a few a round")
+	await wait_physics_frames(1)

@@ -120,3 +120,10 @@ func test_the_square_is_lit_at_night() -> void:
 	var lanterns := _city.props.filter(func(p: Dictionary) -> bool: return p.kind == &"lantern" and square.has_point(p.pos))
 	assert_gte(lanterns.size(), 12, "lanterns ring the square and line its walk")
 	assert_true(lanterns.any(func(p: Dictionary) -> bool: return p.pos.distance_to(square.get_center()) < 10.0), "one stands by the middle")
+
+
+func test_density_is_busiest_in_the_old_town_and_empty_outside() -> void:
+	assert_eq(Hradov.density(Vector2(600, 200)), 1.0, "old town")
+	assert_lt(Hradov.density(Vector2(100, 200)), 1.0, "estate a little less")
+	assert_lt(Hradov.density(Vector2(1000, 200)), Hradov.density(Vector2(100, 200)), "the works quieter")
+	assert_lt(Hradov.density(Vector2(1500, 200)), 0.1, "next to no one outside town")

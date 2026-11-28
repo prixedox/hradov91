@@ -27,3 +27,12 @@ func test_move_by_moves_each_kind_of_position() -> void:
 	assert_eq(l.tram_track.from, Vector2(101, 201))
 	assert_eq(l.places[&"x"].pos, Vector3(101, 0, 202))
 	assert_eq(l.spawn, Vector3(103, 0, 204))
+
+
+func test_a_layout_with_terrain_is_not_moved() -> void:
+	var l := EstateLayout.new()
+	l.spawn = Vector3(3, 0, 4)
+	l.terrain = TerrainShape.new(1)
+	LayoutShift.move_by(l, Vector2(100, 100))
+	assert_push_error("place the towns first")
+	assert_eq(l.spawn, Vector3(3, 0, 4), "left where it was")
