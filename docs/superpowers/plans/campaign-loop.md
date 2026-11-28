@@ -495,3 +495,6 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
   being chased, so it reads no better than the normal car camera, which already widens its
   field of view with speed. `FollowCamera.chase` also takes mouse look away mid-drive.
   Kept the normal camera.
+- **2026-11-28, S1.1 closed.** C5 (registries) waits for a sound task, as its plan says, and
+  C6 waits for the engine's outfit registry, which has not landed. Next: S1.2, the engine
+  traffic pull.

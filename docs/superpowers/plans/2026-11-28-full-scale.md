@@ -134,7 +134,7 @@ Exit: you can drive from one end of the region to the other at budget.
 
 ## Checklist
 
-- [ ] S1.1 Area C wired
+- [x] S1.1 Area C wired (C1, C2 done; C3, C4 skipped; C5 waits for G, C6 for the engine)
 - [ ] S1.2 Engine traffic pull, two tests fixed
 - [ ] S1.3 Frame budget per cell
 - [ ] S1.4 Streaming actors

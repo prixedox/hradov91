@@ -60,9 +60,9 @@ Since 2026-11-28 the areas below are worked in the order set by the full-scale p
       support; forced lock-on on a mouse is disliked. Revisit with gamepad support.
 - [x] ~~Use `FollowCamera.chase` for the vigilante and police-chase street events~~: dropped
       2026-11-28, the render check read no better than the plain car camera.
-- [ ] Register Hradov's own sounds and textures with the new `SoundBank`, `Sfx` and
+- [ ] (Deferred to G, per its plan) Register Hradov's own sounds and textures with the new `SoundBank`, `Sfx` and
       `TexCache` registries instead of the engine's defaults, where the game adds any.
-- [ ] Once engine-9b turns outfits into a registry, revisit the clothes shop (see F).
+- [ ] (Waiting on the engine) Once engine-9b turns outfits into a registry, revisit the clothes shop (see F).
 
 ## D. A living city
 
