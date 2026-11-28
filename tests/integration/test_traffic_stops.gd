@@ -2,12 +2,13 @@ extends "res://tests/support/story_test.gd"
 ## Speeding past the patrol car in traffic: stop for a fine, or drive off and be wanted.
 
 
-## Puts Pavel in a car of his own beside the patrol, going well over the limit.
+## Puts Pavel in a car of his own on the patrol's lane behind it, going well over the limit.
+## Behind on its own lane, not beside it: beside a lane can be a kerb, a parked car or a ditch.
 func _speed_past_patrol(main: Node) -> Car:
 	var patrol: Car = main.traffic_stops.patrol
 	var car := CarBuilder.build(&"lidovka", 7)
 	main.get_node("World/Cars").add_child(car)
-	car.global_position = patrol.global_position + patrol.global_basis.x * 6.0 + Vector3.UP * 0.3
+	car.global_transform = patrol.global_transform.translated_local(Vector3(0, 0.3, 10.0))
 	main.player.global_position = car.door_point(Car.LEFT)
 	main.seat.use()
 	await wait_physics_frames(5)

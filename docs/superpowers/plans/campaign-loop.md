@@ -498,3 +498,11 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
 - **2026-11-28, S1.1 closed.** C5 (registries) waits for a sound task, as its plan says, and
   C6 waits for the engine's outfit registry, which has not landed. Next: S1.2, the engine
   traffic pull.
+- **2026-11-28, S1.2: engine traffic pull (09338d4).** Crossings of road centre lines are
+  now junctions (Hradov's lanes 68 to 100, junctions 25 to 33), with kerbside parking and
+  smarter traffic drivers. `test_running_from_the_patrol_makes_you_wanted` failed because
+  its helper put Pavel's car 6 m beside the patrol; with the patrol on a new lane that spot
+  sank the car 1.5 m and tilted it, so he could not get out. The helper now starts him
+  10 m behind the patrol on its own lane (3/3). Act two passed in the full run, which
+  engine-50 had seen fail; watch it. Suites: unit 105/105, integration 329/329, no orphans,
+  only the 7 provoked errors.
