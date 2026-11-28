@@ -8,6 +8,8 @@ const SKY_HORIZON := Color("c9c2b0")
 const FOG := Color("a39d8f")
 const SUN_ELEVATION_DEG := 35.0
 const SUN_AZIMUTH_DEG := 40.0
+## How far west of the police station's door the takeable patrol car is parked.
+const PATROL_PARK_X := 18.0
 const RESPAWN_DELAY := 3.0
 const DEATH_PENALTY := 100
 ## The lock-up past the west end of the Družba garage row.
@@ -244,9 +246,10 @@ func _ready() -> void:
 		vigilante = VigilanteJobs.new()
 		add_child(vigilante)
 		vigilante.setup(self, world.get_node("Cars"))
-		# At the avenue kerb, the other side of the door from where the story parks its car.
+		# At the avenue kerb, clear of the story's cars there (x - 8 to x + 8 from the door):
+		# parked on Mareš's spot, his car landed on its roof and never drove off.
 		var hq: Vector3 = layout.places[&"police_hq"].pos
-		vigilante.park_patrol_car(Vector3(hq.x + 8.0, 0, Hradov.AVENUE_Z + 2.5), PI / 2.0)
+		vigilante.park_patrol_car(Vector3(hq.x - PATROL_PARK_X, 0, Hradov.AVENUE_Z + 2.5), PI / 2.0)
 	if layout.places.has(&"chop_shop"):
 		var shop: Dictionary = layout.places[&"chop_shop"]
 		respray = Respray.build(self, shop.pos + Vector3(0, GroundBuilder.AREA_TOP, 0), shop.facing)

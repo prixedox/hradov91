@@ -106,3 +106,21 @@ After A3, two tests still leave orphans in a full integration run:
    - Leaked: free the node where it is made. If that code is in the engine, the fix goes
      to engine-9b.
 3. Done when a full integration run reports no orphans.
+
+## A8. Act two fails after act three
+
+Found 2026-11-24 in a full run on engine 3312efe: `test_the_captain_lets_the_witness_go`
+times out waiting for Mareš to reach the rail yard. Engine-74 saw it too under load.
+
+1. Reproduce it: on its own the file passes, even on a starved CPU core. With
+   `test_story_act_three.gd` run first in the same process it fails every time.
+2. Log Mareš's car. It spawned at y ≈ 1.1 on a police car and sat there with its wheels in
+   the air. That car is the vigilante patrol car that `main.gd` parks for the player to take.
+   It stands exactly on Mareš's spawn spot, `(hq.x + 8, AVENUE_Z + 2.5)`, although its comment
+   says "the other side of the door". Whether his car lands on its roof or shoves it aside
+   depends on tiny timing differences, so earlier tests in the process tip it.
+3. Park the patrol car 18 m west of the door (`Main.PATROL_PARK_X`), clear of every story
+   car on that kerb. Add a test that every story `spawn_car` stands more than 6 m from it;
+   it fails on the old spot. (A first guess, clearing traffic off story spawn spots, was
+   reverted: its own test showed a story car spawned on traffic only shoves it.)
+4. Done when act three then act two passes, and the full suites are green.

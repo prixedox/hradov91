@@ -456,3 +456,20 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
     mission, an invalid weapon). The soak has passed 14 runs in a row since the traffic
     fix.
   Suites: unit 105/105, integration 326/326.
+- 2026-11-28: Engine addon 3312efe pulled (03840c8). Merged props keep every part: the
+  Marian column has its steps and pedestal again (render-checked). The camera snaps along
+  with a teleported player instead of gliding across the city. `FollowCamera.punch` is new
+  and not wired; it belongs to area C.
+- 2026-11-28: Task A8 (act two failed after act three) done.
+  - In the police-captain mission Mareš's car spawned on the roof of the patrol car that
+    `main.gd` parks for the vigilante jobs. Both stood at `(hq.x + 8, AVENUE_Z + 2.5)`,
+    although the parking comment said "the other side of the door". Whether his car landed
+    on the roof or shoved it aside hung on tiny timing differences, so tests run earlier
+    in the process tipped it.
+  - The patrol car now parks 18 m west of the door (`Main.PATROL_PARK_X`). A new vigilante
+    test checks that every story car spawns more than 6 m from it; on the old spot it fails
+    with a gap of 0 m.
+  - A first guess, moving traffic off story spawn spots, was reverted, since its own test
+    showed it was not the cause.
+  Act three then act two passes 12/12. Suites: unit 105/105, integration 327/327, no
+  orphans, only the 7 provoked errors. Area A is done.

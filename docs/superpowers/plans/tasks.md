@@ -36,6 +36,8 @@ questions for every task.
       `test_respawn_loads_home_first` (found 2026-11-23).
 - [x] Orphans left by `test_unload_then_reload_same_nodes` (5143) and
       `test_an_ally_rides_along_and_gets_out` (1) (found 2026-11-23).
+- [x] `test_story_act_two.gd` fails when act three's tests ran first in the same process
+      (found 2026-11-24).
 
 ## B. Gates only Martin can close
 

@@ -40,3 +40,13 @@ func test_a_patrol_car_waits_and_the_radio_sends_thieves_once_the_police_lose_yo
 	main.missions.fail("test")
 	await wait_physics_frames(2)
 	assert_eq(main.vigilante.level, 0, "a miss starts the run again")
+
+
+func test_the_parked_patrol_car_is_clear_of_every_story_car() -> void:
+	var main: Node = await _boot()
+	var car := _patrol_car(main)
+	for m: Dictionary in main.campaign.missions:
+		for step: Dictionary in m.steps:
+			if step.type == &"spawn_car":
+				var gap := Vector2(car.global_position.x - step.at.x, car.global_position.z - step.at.z).length()
+				assert_gt(gap, 6.0, "%s's %s parks clear of the patrol car" % [m.id, step.id])
