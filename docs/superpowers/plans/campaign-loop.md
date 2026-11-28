@@ -490,3 +490,8 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
 - **2026-11-28, C3 skipped: lock-on aiming.** The game has no gamepad support, and the plan
   says to skip it then: players dislike lock-on forced on a mouse. Revisit with gamepad
   support.
+- **2026-11-28, C4 dropped: chase camera for events.** Render check during a police chase:
+  the wider framing (2.4 m up, 9.5 m back) shows a little more road but shrinks the cars
+  being chased, so it reads no better than the normal car camera, which already widens its
+  field of view with speed. `FollowCamera.chase` also takes mouse look away mid-drive.
+  Kept the normal camera.

@@ -59,6 +59,9 @@ The camera has `FollowCamera.chase(vehicle, height, arm_length)`.
    during them, frame wider (higher, longer arm).
 2. Keep it only if a render check reads better. Otherwise drop the task and note why.
 
+**Outcome (2026-11-28):** dropped. Wider framing shrank the chased cars and read no
+better; `chase` also takes mouse look away.
+
 ## C5. Registries
 
 The engine has `Sfx.register` and `Sfx.register_footing`, plus `SoundBank`, `TexCache` and
