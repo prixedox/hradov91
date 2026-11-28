@@ -527,3 +527,12 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
   and the mission. A left click sets a waypoint, shown on the radar (on the rim when far);
   a right click or arriving within 20 m clears it. Render-checked. Suites: unit 108/108,
   integration 335/335, no orphans, only the 7 provoked errors.
+- **2026-11-28, S2.1: region design note.** `specs/2026-11-28-region.md`: Hradovsko,
+  6 × 6 km (576 cells). It has three towns: Hradov grown to 2 × 1.6 km, the spa and garrison
+  town Lázně Kamenec, and the border town Hraničná. Between them lie villages, the
+  cooperative farm, a reservoir, a forest ridge, an airfield and an unfinished motorway,
+  with 25 km of road and 9 km of rail. Terrain keeps towns on flat pads at y = 0, so nothing
+  in town changes; height lives only in the countryside, with roads graded. Hradov is moved
+  by a layout offset once its absolute positions are made relative. The note also has
+  densities for the Population request, the countryside cell budget (about 120 surfaces)
+  and activities per place. Draft; three questions are open for Martin.

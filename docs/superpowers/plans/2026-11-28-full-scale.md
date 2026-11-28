@@ -140,7 +140,7 @@ Exit: you can drive from one end of the region to the other at budget.
 - [ ] S1.4 Streaming actors
 - [ ] S1.5 Densities raised
 - [x] S1.6 World map and scaling radar
-- [ ] S2.1 Region design note
+- [x] S2.1 Region design note (`specs/2026-11-28-region.md`, draft awaiting Martin)
 - [ ] S2.2 Terrain
 - [ ] S2.3 Regional roads
 - [ ] S2.4 Countryside builders
