@@ -606,3 +606,14 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
   Render check: the road runs through a cutting with near-vertical 30 m banks, and country
   roads get town pavements. Both are asked of engine-50 (a bank slope limit, a pavement-free
   country road). Not yet the game's world.
+- **2026-11-29, S1.4 closed on engine e53280b.**
+  - The walker NaN fix: refill spots are kept 1.5 m apart.
+  - Pads win over roads, so the village is level.
+  - Banks are never steeper than 1 : 1.5, so the cutting has slopes.
+  - The country road takes a grass verge: no pavements, and nobody walks it.
+  - `test_far_townspeople_come_back_behind_the_camera` turns the density off, because it
+    tests recycling, not whether the street is full.
+  - Render checks: sloped cutting; the village a street of family houses (too uniform, for
+    S6).
+  - Suites: unit 117/117, integration 350/350 with `test_vigilante`, no orphans, no NaN,
+    only the 7 provoked errors.

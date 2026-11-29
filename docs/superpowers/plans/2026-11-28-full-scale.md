@@ -137,7 +137,7 @@ Exit: you can drive from one end of the region to the other at budget.
 - [x] S1.1 Area C wired (C1, C2 done; C3, C4 skipped; C5 waits for G, C6 for the engine)
 - [x] S1.2 Engine traffic pull, two tests fixed
 - [x] S1.3 Frame budget per cell
-- [ ] S1.4 Streaming actors
+- [x] S1.4 Streaming actors (engine pool round the player, density by place, refill after a jump)
 - [ ] S1.5 Densities raised
 - [x] S1.6 World map and scaling radar
 - [x] S2.1 Region design note (`specs/2026-11-28-region.md`, draft awaiting Martin)

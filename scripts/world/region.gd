@@ -23,7 +23,7 @@ const SEED := 1991
 static func build() -> EstateLayout:
 	var l := Hradov.build()
 	l.size = SIZE
-	l.roads.append({from = Vector2(IndustrialZone.EAST, Hradov.avenue_z()), to = Vector2(ROAD_END_X, Hradov.avenue_z()), width = ROAD_WIDTH})
+	l.roads.append({from = Vector2(IndustrialZone.EAST, Hradov.avenue_z()), to = Vector2(ROAD_END_X, Hradov.avenue_z()), width = ROAD_WIDTH, verge = &"grass"})
 	Village.add(l, Vector2(FAR_PAD.get_center().x, Hradov.avenue_z()), ROAD_WIDTH, FAR_PAD.size.x - 40.0, SEED)
 	var t := TerrainShape.new(SEED)
 	# The city's own pad reaches out past its walls, so its edge streets stay level.

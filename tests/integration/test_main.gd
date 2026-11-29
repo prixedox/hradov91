@@ -349,6 +349,8 @@ func test_respawn_loads_home_first() -> void:
 
 func test_far_townspeople_come_back_behind_the_camera() -> void:
 	var main: Node = await _boot()
+	# The recycling itself, without the density deciding the street is already full.
+	main.population.density = Callable()
 	var ped: Pedestrian = main.population.pedestrians[0]
 	ped.global_position = main.player.global_position + Vector3(600, 0, 0)
 	for p: Pedestrian in main.population.pedestrians:
