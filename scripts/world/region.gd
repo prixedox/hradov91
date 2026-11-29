@@ -16,7 +16,8 @@ const MOTORWAY_WIDTH := 15.0
 const RIDGE_HEIGHT := 60.0
 const RIDGE_WIDTH := 500.0
 const RIDGE := [Vector2(600, 2150), Vector2(2200, 1750), Vector2(4400, 1300)]
-const RIVER := [Vector2(0, 3900), Vector2(1800, 3300), Vector2(3600, 3250), Vector2(6144, 3800)]
+## South of the city's pad for now; S2.5's river front brings it through town as water.
+const RIVER := [Vector2(0, 4000), Vector2(1800, 3800), Vector2(3600, 3800), Vector2(6144, 3950)]
 const PAD_MARGIN := 60.0
 const KAMENEC_PAD := Rect2(700, 650, 800, 700)
 const KAMENEC_HEIGHT := 25.0
@@ -42,7 +43,7 @@ static func village_pad(centre: Vector2) -> Rect2:
 ## The polylines of the regional network, in world coordinates: [{points, width}].
 static func network() -> Array[Dictionary]:
 	var avenue_east := Hradov.xz(Vector2(IndustrialZone.EAST, Hradov.AVENUE_Z))
-	var south_east := Hradov.xz(Vector2(IndustrialZone.EAST, OldTown.SOUTH_Z))
+	var south_east := Hradov.xz(Vector2(IndustrialZone.EAST, Allotments.SOUTH_Z))
 	var west_ring := Hradov.xz(Vector2(EstateDruzba.RING_INSET, Hradov.AVENUE_Z))
 	var foot := Vector2(1700, west_ring.y)
 	var kc := KAMENEC_PAD.get_center()
@@ -73,8 +74,8 @@ static func network() -> Array[Dictionary]:
 	r.append({points = [dolany_e, Vector2(2600, 5300), Vector2(3600, 5500), Vector2(hc.x, HRANICNA_PAD.end.y - TOWN_STREET_INSET)], width = ROAD_WIDTH})
 	# Dolní Lhota's road on to the foot of state road 2.
 	r.append({points = [lhota_e, Vector2(1400, 3050), foot], width = ROAD_WIDTH})
-	# The unfinished motorway: from the south link toward the border, ending in the fields.
-	r.append({points = [south_east, Vector2(3900, 3700), Vector2(4700, 4300)], width = MOTORWAY_WIDTH})
+	# The unfinished motorway: from the city's south-east corner toward the border, ending in the fields.
+	r.append({points = [south_east, Vector2(3900, 3750), Vector2(4700, 4300)], width = MOTORWAY_WIDTH})
 	# The dam road, north to where the reservoir will be.
 	r.append({points = [turn, Vector2(3700, 2000), Vector2(4200, 1500)], width = DAM_ROAD_WIDTH})
 	for road: Dictionary in r:

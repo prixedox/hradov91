@@ -89,7 +89,7 @@ func test_the_countryside_cells_keep_to_the_budget() -> void:
 
 func test_the_ridge_rises_and_the_river_cuts_below() -> void:
 	assert_gt(_layout.height_at(Vector2(2600, 1650)), 30.0, "a ridge, not a bump")
-	assert_lt(_layout.height_at(Vector2(900, 3600)), 0.0, "the river bed is below the fields")
+	assert_lt(_layout.height_at(Vector2(900, 3900)), 0.0, "the river bed is below the fields")
 
 
 func test_a_traffic_car_drives_the_serpentine_up_the_ridge() -> void:
