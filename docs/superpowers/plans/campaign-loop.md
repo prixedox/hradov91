@@ -675,3 +675,16 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
   Engine 21a2fb6 also refills nearer the player, so the streets are busy straight after a
   jump. Traffic has picked from CarCatalogue since S3.1, which closes S3.1. Suites: unit
   118/118, integration 356/356, no orphans, no NaN, only the 7 provoked errors.
+
+- **S2.3 Regional roads: held on branch `s2-3-roads` (69a036a).** Region is now the region
+  note's 6144 m square with Hradov at (2000, 2600):
+  - state road 1 to Hraničná;
+  - state road 2, a serpentine over the ridge to Kamenec;
+  - the country road through Dolní Lhota and Dolany;
+  - a motorway stub (one lane each way, as LaneGraph has) and a dam road.
+  Corners are rounded on 20° arcs. The lane graph is strongly connected, the villages and
+  town pads are level, the cells keep to budget, and a car drives the hairpins.
+  One test fails: the engine's TerrainShape.grade makes a chain of short road pieces a
+  staircase, up to 24% locally against the 8% grade, and sharp bends slope across where the
+  legs' strips overlap. Engine-50 has a standalone repro. The branch is merged once the
+  engine grades chains smoothly.
