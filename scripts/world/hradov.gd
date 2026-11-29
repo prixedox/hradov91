@@ -3,9 +3,10 @@ extends RefCounted
 ## The city as one layout: sídliště Družba where it always was (x 0 to 400), the old town
 ## east of it and the industrial zone beyond, joined by an avenue through the middle and
 ## the tram road along the south. The main line runs along the north edge. South of the
-## tram, the city grows (S2.5): sídliště Jih, then the garden colony.
+## tram, the city grows (S2.5): sídliště Jih and the garden colony; east of the works, the
+## station quarter.
 
-const SIZE := Vector2(1200, 1000)
+const SIZE := Vector2(2000, 1000)
 ## The tram line's side of the first city; everything south of it is S2.5's growth.
 const TRAM_Z := 400.0
 ## The avenue carries Družba's east-west service road on through both districts.
@@ -40,6 +41,8 @@ static func density(xz: Vector2) -> float:
 	var city := xz - origin
 	if city.x < 0.0 or city.y < 0.0 or city.x > SIZE.x or city.y > SIZE.y:
 		return 0.02
+	if city.x > IndustrialZone.EAST:
+		return 1.0 if city.y < StationQuarter.SOUTH_Z + 10.0 else 0.02
 	if city.y > TRAM_Z:
 		if city.x < EstateJih.EAST_X + 10.0:
 			return 0.8
@@ -72,6 +75,7 @@ static func build() -> EstateLayout:
 	IndustrialZone.add(l)
 	EstateJih.add(l)
 	Allotments.add(l)
+	StationQuarter.add(l)
 	_drop_buried_props(l)
 	StuntJumps.add_ramps(l)
 	if origin != Vector2.ZERO:

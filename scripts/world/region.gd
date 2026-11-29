@@ -42,7 +42,7 @@ static func village_pad(centre: Vector2) -> Rect2:
 
 ## The polylines of the regional network, in world coordinates: [{points, width}].
 static func network() -> Array[Dictionary]:
-	var avenue_east := Hradov.xz(Vector2(IndustrialZone.EAST, Hradov.AVENUE_Z))
+	var avenue_east := Hradov.xz(Vector2(StationQuarter.EAST_X, Hradov.AVENUE_Z))
 	var south_east := Hradov.xz(Vector2(IndustrialZone.EAST, Allotments.SOUTH_Z))
 	var west_ring := Hradov.xz(Vector2(EstateDruzba.RING_INSET, Hradov.AVENUE_Z))
 	var foot := Vector2(1700, west_ring.y)
@@ -52,10 +52,10 @@ static func network() -> Array[Dictionary]:
 	var lhota_e := DOLNI_LHOTA + Vector2(VILLAGE_LENGTH / 2.0 + 10.0, 0)
 	var dolany_w := DOLANY - Vector2(VILLAGE_LENGTH / 2.0 + 10.0, 0)
 	var dolany_e := DOLANY + Vector2(VILLAGE_LENGTH / 2.0 + 10.0, 0)
-	var turn := Vector2(3600, avenue_east.y)
+	var turn := Vector2(avenue_east.x + 300.0, avenue_east.y)
 	var r: Array[Dictionary] = []
 	# State road 1: the avenue on east, then south-east to the border town's west street.
-	r.append({points = [avenue_east, turn, Vector2(4200, 3500), Vector2(4300, 4400), Vector2(HRANICNA_PAD.position.x + TOWN_STREET_INSET, hc.y)], width = ROAD_WIDTH})
+	r.append({points = [avenue_east, turn, Vector2(4400, 3500), Vector2(4300, 4400), Vector2(HRANICNA_PAD.position.x + TOWN_STREET_INSET, hc.y)], width = ROAD_WIDTH})
 	# State road 2: out of Družba's west ring, a serpentine up the ridge, down to Kamenec.
 	r.append({points = [west_ring, foot, Vector2(1600, 2500), Vector2(1850, 2300), Vector2(1650, 2100), Vector2(1900, 1900), Vector2(1600, 1700), Vector2(1350, 1550), Vector2(kc.x, KAMENEC_PAD.end.y - TOWN_STREET_INSET)], width = ROAD_WIDTH})
 	# Kamenec and Hraničná placeholder streets, a cross each.
@@ -77,7 +77,7 @@ static func network() -> Array[Dictionary]:
 	# The unfinished motorway: from the city's south-east corner toward the border, ending in the fields.
 	r.append({points = [south_east, Vector2(3900, 3750), Vector2(4700, 4300)], width = MOTORWAY_WIDTH})
 	# The dam road, north to where the reservoir will be.
-	r.append({points = [turn, Vector2(3700, 2000), Vector2(4200, 1500)], width = DAM_ROAD_WIDTH})
+	r.append({points = [turn, Vector2(4300, 2000), Vector2(4500, 1500)], width = DAM_ROAD_WIDTH})
 	for road: Dictionary in r:
 		road.points = rounded(road.points)
 	return r

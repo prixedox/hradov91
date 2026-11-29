@@ -126,7 +126,7 @@ func test_density_is_busiest_in_the_old_town_and_empty_outside() -> void:
 	assert_eq(Hradov.density(Vector2(600, 200)), 1.0, "old town")
 	assert_lt(Hradov.density(Vector2(100, 200)), 1.0, "estate a little less")
 	assert_lt(Hradov.density(Vector2(1000, 200)), Hradov.density(Vector2(100, 200)), "the works quieter")
-	assert_lt(Hradov.density(Vector2(1500, 200)), 0.1, "next to no one outside town")
+	assert_lt(Hradov.density(Vector2(2500, 200)), 0.1, "next to no one outside town")
 
 
 func test_chats_fit_the_hour_and_the_weather() -> void:
