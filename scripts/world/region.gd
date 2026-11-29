@@ -20,11 +20,29 @@ const RIVER_Z := 760.0
 const SEED := 1991
 
 
+## Woods on the ridge, the cooperative's fields either side of it, and poplars along the
+## road out of town with hedges between the fields: the land between Hradov and the village.
+static func _countryside(l: EstateLayout) -> void:
+	var z := Hradov.avenue_z()
+	# Kept to about one tree per 100 m² so a wooded cell stays within FrameBudget.
+	l.forests.append({rect = Rect2(RIDGE_X - 260.0, 0, 520, 690), density = 0.9, seed = 1})
+	l.forests.append({rect = Rect2(2700, 420, 380, 260), density = 0.7, seed = 2})
+	l.fields.append({rect = Rect2(1260, z + 14.0, 420, 380), crop = &"wheat"})
+	l.fields.append({rect = Rect2(1260, 20, 420, z - 34.0), crop = &"ploughed"})
+	l.fields.append({rect = Rect2(2320, z + 14.0, 360, 380), crop = &"rapeseed"})
+	l.fields.append({rect = Rect2(2320, 20, 760, z - 34.0), crop = &"meadow"})
+	for side: float in [-9.0, 9.0]:
+		l.hedges.append({points = PackedVector2Array([Vector2(1240, z + side), Vector2(1700, z + side)]), kind = &"poplars"})
+	l.hedges.append({points = PackedVector2Array([Vector2(1470, z + 14.0), Vector2(1470, z + 394.0)]), kind = &"hedge"})
+	l.hedges.append({points = PackedVector2Array([Vector2(2320, z + 400.0), Vector2(2680, z + 400.0)]), kind = &"hedge"})
+
+
 static func build() -> EstateLayout:
 	var l := Hradov.build()
 	l.size = SIZE
 	l.roads.append({from = Vector2(IndustrialZone.EAST, Hradov.avenue_z()), to = Vector2(ROAD_END_X, Hradov.avenue_z()), width = ROAD_WIDTH, verge = &"grass"})
 	Village.add(l, Vector2(FAR_PAD.get_center().x, Hradov.avenue_z()), ROAD_WIDTH, FAR_PAD.size.x - 40.0, SEED)
+	_countryside(l)
 	var t := TerrainShape.new(SEED)
 	# The city's own pad reaches out past its walls, so its edge streets stay level.
 	t.add_pad(Rect2(Hradov.origin, Hradov.SIZE).grow(10.0), 0.0, PAD_MARGIN)

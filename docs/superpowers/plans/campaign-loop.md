@@ -617,3 +617,14 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
     S6).
   - Suites: unit 117/117, integration 350/350 with `test_vigilante`, no orphans, no NaN,
     only the 7 provoked errors.
+- **2026-11-29, S2.2 and S2.4 in the test region (engine 262e74d, countryside).**
+  - `Region` now has woods on the ridge and to the east, and the cooperative's fields
+    (wheat, ploughed, rapeseed, meadow).
+  - A poplar avenue lines the road out of town, with hedges between the fields.
+  - `LayoutShift` moves forests, fields and hedges.
+  - A test keeps a wooded cell and a field cell within `FrameBudget`.
+  - Render check: the poplar avenue between ploughed land and wheat, and the wooded ridge on
+    the skyline.
+  - Suites: unit 117/117, integration 351/351, no orphans, no NaN, only the 7 provoked
+    errors.
+  - The region is not the game's world yet; that is S2.5.

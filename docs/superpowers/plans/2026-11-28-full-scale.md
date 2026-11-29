@@ -141,9 +141,9 @@ Exit: you can drive from one end of the region to the other at budget.
 - [ ] S1.5 Densities raised
 - [x] S1.6 World map and scaling radar
 - [x] S2.1 Region design note (`specs/2026-11-28-region.md`, draft awaiting Martin)
-- [ ] S2.2 Terrain
+- [x] S2.2 Terrain (engine TerrainShape; tested in `Region`)
 - [ ] S2.3 Regional roads
-- [ ] S2.4 Countryside builders
+- [x] S2.4 Countryside builders (forests, fields, hedges, `Village`)
 - [ ] S2.5 Hradov grown
 - [ ] S2.6 Second town
 - [ ] S2.7 Third town and border

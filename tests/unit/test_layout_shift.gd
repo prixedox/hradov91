@@ -19,7 +19,11 @@ func test_move_by_moves_each_kind_of_position() -> void:
 	l.tram_track = {from = Vector2(1, 1), to = Vector2(9, 1)}
 	l.places[&"x"] = {pos = Vector3(1, 0, 2), facing = 0.0}
 	l.spawn = Vector3(3, 0, 4)
+	l.forests.append({rect = Rect2(10, 10, 5, 5), density = 1.0, seed = 1})
+	l.hedges.append({points = PackedVector2Array([Vector2(0, 0), Vector2(5, 0)]), kind = &"hedge"})
 	LayoutShift.move_by(l, by)
+	assert_eq(l.forests[0].rect.position, Vector2(110, 210))
+	assert_eq(l.hedges[0].points[1], Vector2(105, 200))
 	assert_eq(l.blocks[0].rect.position, Vector2(101, 202))
 	assert_eq(l.roads[0].to, Vector2(110, 200))
 	assert_eq(l.parking[0].position, Vector2(105, 205))

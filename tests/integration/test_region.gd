@@ -23,6 +23,19 @@ func test_the_village_stands_on_its_pad() -> void:
 		assert_almost_eq(_layout.height_at(b.rect.get_center()), Region.FAR_PAD_HEIGHT, 0.01, "level on the pad")
 
 
+func test_the_countryside_cells_keep_to_the_budget() -> void:
+	var index := WorldCells.index(_layout)
+	for cell: Vector2i in [WorldCells.cell_of(Vector2(Region.RIDGE_X, 300)), WorldCells.cell_of(Vector2(1400, 300))]:
+		var node := Node3D.new()
+		for chunk: Vector2i in index[cell].countryside:
+			node.add_child(Countryside.build(_layout, chunk))
+		var cost := FrameBudget.measure(node)
+		node.free()
+		assert_gt(cost.surfaces, 0, "cell %s has trees or hedges" % cell)
+		assert_lte(cost.surfaces, FrameBudget.CELL_SURFACES, "cell %s" % cell)
+		assert_lte(cost.triangles, FrameBudget.CELL_TRIANGLES, "cell %s" % cell)
+
+
 func test_the_ridge_rises_and_the_river_cuts_below() -> void:
 	var off_road := Vector2(Region.RIDGE_X, 500)
 	assert_gt(_layout.height_at(off_road), 20.0, "a ridge, not a bump")
