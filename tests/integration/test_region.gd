@@ -54,9 +54,9 @@ func test_no_road_climbs_steeper_than_the_grade() -> void:
 				var q := a.lerp(b, float(s + 1) / steps)
 				var grade := absf(_layout.height_at(q) - _layout.height_at(p)) / p.distance_to(q)
 				top = maxf(top, _layout.height_at(p))
-				# Heights are read bilinearly between posts TerrainShape.GRID apart, which round a
-				# kink in the road a little: the engine's own tests allow the same 0.01.
-				if grade > TerrainShape.ROAD_GRADE + 0.01:
+				# Heights read back between the terrain's grid posts cut corners at kinks, bends
+				# and pad edges by up to the engine's stated slack.
+				if grade > TerrainShape.ROAD_GRADE + TerrainShape.GRADE_READ_SLACK:
 					fail_test("%.3f grade at %s on the road %s" % [grade, p, road.points])
 					return
 	assert_gt(top, Region.KAMENEC_HEIGHT + 5.0, "the roads do climb over the ridge")

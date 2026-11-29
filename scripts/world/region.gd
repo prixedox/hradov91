@@ -77,7 +77,8 @@ static func network() -> Array[Dictionary]:
 	# The unfinished motorway: from the city's south-east corner toward the border, ending in the fields.
 	r.append({points = [south_east, Vector2(3900, 3750), Vector2(4700, 4300)], width = MOTORWAY_WIDTH})
 	# The dam road, north to where the reservoir will be.
-	r.append({points = [turn, Vector2(4300, 2000), Vector2(4500, 1500)], width = DAM_ROAD_WIDTH})
+	# It leaves state road 1's straight, not its corner: rounded() turns corners into arcs.
+	r.append({points = [Vector2(avenue_east.x + 150.0, avenue_east.y), Vector2(4200, 2000), Vector2(4500, 1500)], width = DAM_ROAD_WIDTH})
 	for road: Dictionary in r:
 		road.points = rounded(road.points)
 	return r
