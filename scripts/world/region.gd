@@ -5,7 +5,7 @@ extends RefCounted
 ## raised pad 2 km away, and a river cut along the south. Not the game's world yet: main
 ## still builds Hradov alone until the city moves into the region (S2.5).
 
-const SIZE := Vector2(3584, 1024)
+const SIZE := Vector2(3584, 1536)
 ## The country road leaves the avenue's east end and runs on east at the avenue's Z.
 const ROAD_END_X := 3400.0
 const ROAD_WIDTH := 7.0
@@ -16,7 +16,8 @@ const RIDGE_WIDTH := 320.0
 const FAR_PAD := Rect2(3150, 80, 300, 240)
 const FAR_PAD_HEIGHT := 12.0
 const PAD_MARGIN := 60.0
-const RIVER_Z := 760.0
+## South of the grown city's pad: a cut under a pad is levelled away.
+const RIVER_Z := 1300.0
 const SEED := 1991
 
 

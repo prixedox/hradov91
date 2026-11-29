@@ -49,6 +49,8 @@ const FIX_PAY := 80
 ## kerb side (traffic keeps right). At the kerb edge, a car queued behind the wreck at an angle
 ## still swept him with its sensor and waited for him forever.
 const KERB_SIDE_M := 3.6
+## How close to the line between the drunk and his mark someone is too close to stop and watch.
+const IN_THE_WAY_M := 1.5
 const BREAKDOWN_S := 90.0
 const BREAKDOWN_ALERT := "Porouchané auto u silnice. Řidič by potřeboval pomoct."
 const ASK := "Zase ten motor! Nerozumíte autům?"
@@ -275,14 +277,13 @@ func start_brawl() -> bool:
 		return false
 	var walk := _main.walk_graph
 	var node := walk.nearest(Vector2(victim.global_position.x, victim.global_position.z))
+	var at := _clear_approach(victim, node)
+	if not at.is_finite():
+		return false
 	drunk = Pedestrian.spawn(walk, node, _rng.randi())
 	drunk.name = "Drunk"
 	# He walks up from a few metres along the pavement, placed before he enters the world
 	# for the same reason as the mugger.
-	var near: PackedInt32Array = walk.neighbours[node]
-	var here := Vector2(victim.global_position.x, victim.global_position.z)
-	var along := (walk.points[near[0]] - here).normalized() if not near.is_empty() else Vector2.RIGHT
-	var at := here + along * BRAWL_GAP
 	drunk.position = Vector3(at.x, drunk.position.y, at.y)
 	add_child(drunk)
 	brawler = victim
@@ -297,7 +298,7 @@ func start_brawl() -> bool:
 	_onlookers.clear()
 	for p in _main.population.pedestrians:
 		if is_instance_valid(p) and p != brawler and not p.hold and not p.is_down() and not p.is_fighting() \
-				and p.global_position.distance_to(brawler.global_position) <= ONLOOKER_M:
+				and p.global_position.distance_to(brawler.global_position) <= ONLOOKER_M and not _in_the_way(p):
 			p.hold = true
 			p.onlooked = drunk
 			_onlookers.append(p)
@@ -305,6 +306,31 @@ func start_brawl() -> bool:
 	_cheer_s = 1.0
 	_main.hud.flash_message(BRAWL_ALERT, 4.0)
 	return true
+
+
+## Where the drunk starts, BRAWL_GAP along the pavement from `victim` towards one of the
+## neighbours of walk node `node`, with nobody standing in between; Vector2.INF when every way
+## is taken. Someone waiting there behind the victim walled the two apart.
+func _clear_approach(victim: Pedestrian, node: int) -> Vector2:
+	var walk := _main.walk_graph
+	var here := Vector2(victim.global_position.x, victim.global_position.z)
+	for n: int in walk.neighbours[node]:
+		var at := here + (walk.points[n] - here).normalized() * BRAWL_GAP
+		var blocked := _main.population.pedestrians.any(func(p: Pedestrian) -> bool:
+			if not is_instance_valid(p) or p == victim or Population.is_parked(p):
+				return false
+			var xz := Vector2(p.global_position.x, p.global_position.z)
+			return xz.distance_to(Geometry2D.get_closest_point_to_segment(xz, here, at)) < IN_THE_WAY_M)
+		if not blocked:
+			return at
+	return Vector2.INF
+
+
+## Standing on the pavement between the drunk and the one he goes for: held there to watch,
+## such a person walled the two apart and no blow ever landed. Those walk on instead.
+func _in_the_way(p: Pedestrian) -> bool:
+	var on_line := Geometry3D.get_closest_point_to_segment(p.global_position, drunk.global_position, brawler.global_position)
+	return p.global_position.distance_to(on_line) < IN_THE_WAY_M
 
 
 func _follow_brawl(delta: float) -> void:

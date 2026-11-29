@@ -27,7 +27,7 @@ func test_ten_minute_soak() -> void:
 				continue
 			var off := walk.distance_to_edges(Vector2(p.global_position.x, p.global_position.z))
 			if off > 1.5:
-				fail_test("pedestrian %s is %.1f m off the walk graph at %d s" % [p.name, off, second])
+				fail_test("pedestrian %s is %.1f m off the walk graph at %s, %d s in" % [p.name, off, p.global_position, second])
 				return
 		for car in pop.traffic:
 			var driver: TrafficDriver = car.get_node_or_null("TrafficDriver")

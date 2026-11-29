@@ -145,3 +145,28 @@ func test_taking_the_broken_down_car_is_theft() -> void:
 	await wait_seconds(Witnesses.WITNESS_S + 0.5)
 	assert_eq(main.wanted.stars, Wanted.STARS[Wanted.Crime.CARJACK], "and called it in")
 	assert_false(main.street_events.is_busy())
+
+
+func test_the_drunk_comes_from_a_side_nobody_stands_on() -> void:
+	var main: Node = await _boot()
+	var walk: WalkGraph = main.walk_graph
+	var ev: StreetEvents = main.street_events
+	var pool: Array = main.population.pedestrians
+	var victim: Pedestrian = pool[0]
+	var node := walk.nearest(Vector2(victim.global_position.x, victim.global_position.z))
+	var here := Vector2(victim.global_position.x, victim.global_position.z)
+	var ways: PackedInt32Array = walk.neighbours[node]
+	assert_gt(ways.size(), 1, "a pavement node with two ways along it")
+	# Someone stands a metre and a half along the first way.
+	var first := here + (walk.points[ways[0]] - here).normalized() * 1.5
+	var blocker: Pedestrian = pool[1]
+	blocker.global_position = Vector3(first.x, victim.global_position.y, first.y)
+	var at := ev._clear_approach(victim, node)
+	assert_true(at.is_finite(), "another way is free")
+	assert_gt(at.distance_to(first), StreetEvents.BRAWL_GAP, "the drunk comes from the other side")
+	# Block every way: no brawl starts there.
+	for i in ways.size():
+		var p: Pedestrian = pool[2 + i]
+		var on := here + (walk.points[ways[i]] - here).normalized() * 1.5
+		p.global_position = Vector3(on.x, victim.global_position.y, on.y)
+	assert_false(ev._clear_approach(victim, node).is_finite(), "every way taken: nowhere to come from")

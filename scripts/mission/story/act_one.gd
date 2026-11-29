@@ -24,7 +24,7 @@ static func front_door(layout: EstateLayout, kind: StringName) -> Vector3:
 ## On the ring road in front of the shops, where a car can pull up.
 static func kerb_in_front(layout: EstateLayout, kind: StringName) -> Vector3:
 	var r := building(layout, kind)
-	return Vector3(r.get_center().x, 0, Hradov.at(Vector3(0, 0, Hradov.SIZE.y - EstateDruzba.RING_INSET - 2.0)).z)
+	return Vector3(r.get_center().x, 0, Hradov.at(Vector3(0, 0, Hradov.TRAM_Z - EstateDruzba.RING_INSET - 2.0)).z)
 
 
 ## Mission 1: laid off, Pavel drives home and finds Brko, out on the amnesty, being
