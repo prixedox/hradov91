@@ -81,4 +81,4 @@ func _react(p: Pedestrian, what: StringName) -> void:
 	p.flee_from(player.global_position)
 	# A call mid-mission would bring the police into a story scene that did not ask for them.
 	if what == &"hit" and not _main.missions.is_running():
-		_main.crime_log.report(Wanted.Crime.ASSAULT, player.global_position)
+		_main.witnesses.call_in(Wanted.Crime.ASSAULT, p)

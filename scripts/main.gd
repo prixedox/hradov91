@@ -65,6 +65,7 @@ var businesses: Businesses
 var traffic_stops: TrafficStops
 var remarks: Remarks
 var grudges: Grudges
+var witnesses: Witnesses
 var minimap: Minimap
 var world_map: WorldMap
 var sfx: Sfx
@@ -154,7 +155,6 @@ func _ready() -> void:
 	walk_graph = WalkGraph.from_layout(layout)
 	lane_graph = LaneGraph.from_layout(layout)
 	add_child(crime_log)
-	crime_log.crime.connect(func(kind: Wanted.Crime, _at: Vector3) -> void: wanted.report(kind))
 	population = Population.spawn(layout, walk_graph, lane_graph, 1991, world.get_node("Cars"), player, crime_log,
 		PEDESTRIANS, TRAFFIC, Hradov.density, CarCatalogue.pick)
 	add_child(population)
@@ -256,13 +256,19 @@ func _ready() -> void:
 	street_events = StreetEvents.new()
 	add_child(street_events)
 	street_events.setup(self)
-	minimap.alerts = street_events.alerts
 	remarks = Remarks.new()
 	add_child(remarks)
 	remarks.setup(self)
 	grudges = Grudges.new()
 	add_child(grudges)
 	grudges.setup(self)
+	witnesses = Witnesses.new()
+	add_child(witnesses)
+	witnesses.setup(self)
+	minimap.alerts = func() -> Array[Vector3]:
+		var spots: Array[Vector3] = street_events.alerts()
+		spots.append_array(witnesses.spots())
+		return spots
 	stunt_jumps = StuntJumps.new()
 	add_child(stunt_jumps)
 	stunt_jumps.setup(self)

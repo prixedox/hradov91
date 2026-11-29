@@ -136,9 +136,12 @@ func test_taking_the_broken_down_car_is_theft() -> void:
 	var main: Node = await _boot()
 	assert_true(main.street_events.start_breakdown())
 	var car: Car = main.street_events.broken_car
+	var driver: Pedestrian = main.street_events.stranded
 	main.player.global_position = car.door_point(Car.LEFT)
 	main.seat.use()
 	await wait_physics_frames(5)
 	assert_eq(main.seat.car, car, "in the car")
-	assert_eq(main.wanted.stars, Wanted.STARS[Wanted.Crime.CARJACK], "the driver saw it")
+	assert_true(main.witnesses.is_calling(driver), "the driver saw it")
+	await wait_seconds(Witnesses.WITNESS_S + 0.5)
+	assert_eq(main.wanted.stars, Wanted.STARS[Wanted.Crime.CARJACK], "and called it in")
 	assert_false(main.street_events.is_busy())

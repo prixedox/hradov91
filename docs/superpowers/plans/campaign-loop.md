@@ -638,3 +638,17 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
   0.8 ms per car. The pool stays at 32 and 9 (now `Main.PEDESTRIANS` and `Main.TRAFFIC`). Light
   movement for far walkers and cars (actor LOD) is asked of engine-50; the pool grows once
   it lands.
+- **2026-11-29, D2 (S4.1): witnesses.** `Witnesses` sits between `CrimeLog` and `Wanted`.
+  - A punch, killing or carjacking nobody saw goes unreported.
+  - A witness (the nearest within 30 m who can see Pavel; a punched victim always knows) runs
+    off and calls it in 8 s later, shown on the radar. Knocking them down or aiming at them
+    stops the call.
+  - A carjacked driver, and the broken-down car's owner, witness their own car (`call_in`).
+  - Gunfire is heard: anyone within 60 m calls at once.
+  - With stars already up, or an officer or patrol within 40 m, everything counts at once.
+  - Story missions raise stars directly, so they are untouched.
+  - Grudge calls go through the witness too.
+  - A bug found on the way: a killed victim was picked as their own witness, since the
+    killing is reported before the victim is marked dead. Witnesses now check health.
+  - The crime, carjack, grudge and street-event tests now wait out the call.
+  - Suites: unit 117/117, integration 356/356, no orphans, only the 7 provoked errors.

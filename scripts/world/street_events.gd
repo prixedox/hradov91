@@ -406,7 +406,7 @@ func _follow_breakdown(delta: float) -> void:
 	if _main.seat.car == broken_car:
 		if _stranded_ok():
 			_main.remarks.say(stranded, ROBBED)
-			_main.crime_log.report(Wanted.Crime.CARJACK, broken_car.global_position)
+			_main.witnesses.call_in(Wanted.Crime.CARJACK, stranded)
 		_end_breakdown(false)
 		return
 	if not _stranded_ok() or broken_car.is_wrecked():

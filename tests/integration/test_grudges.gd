@@ -33,7 +33,9 @@ func test_a_hit_is_remembered_and_answered_with_a_call() -> void:
 	assert_eq(_said(p), "", "too far off to notice")
 	await _face_off(main, p, 6.0)
 	assert_has(Grudges.LINES[&"hit"], _said(p), "recognised")
-	assert_eq(main.wanted.stars, Wanted.STARS[Wanted.Crime.ASSAULT], "and the police are called")
+	assert_true(main.witnesses.is_calling(p), "and off to call the police")
+	await wait_seconds(Witnesses.WITNESS_S + 0.5)
+	assert_eq(main.wanted.stars, Wanted.STARS[Wanted.Crime.ASSAULT], "who come")
 	assert_false(main.grudges.holds(p), "one reaction per grudge")
 
 
