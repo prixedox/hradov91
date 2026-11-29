@@ -177,7 +177,8 @@ func say(p: Pedestrian, text: String) -> void:
 	if old:
 		old.free()
 	p.add_child(label)
-	get_tree().create_timer(SHOW_S, false).timeout.connect(_drop.bind(label))
+	# Straight to the label: freed early by a newer line, its connection goes with it.
+	get_tree().create_timer(SHOW_S, false).timeout.connect(label.queue_free)
 
 
 func is_chatting() -> bool:
@@ -266,6 +267,3 @@ func _still_chatting(p: Pedestrian) -> bool:
 	return is_instance_valid(p) and not (p.is_dead() or p.is_down() or p.is_fighting() or p.brain.is_fleeing())
 
 
-func _drop(label: Label3D) -> void:
-	if is_instance_valid(label):
-		label.queue_free()

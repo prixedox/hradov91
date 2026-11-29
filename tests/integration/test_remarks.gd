@@ -74,3 +74,17 @@ func test_two_passers_by_stop_for_a_chat_and_walk_on() -> void:
 	assert_false(main.remarks.is_chatting(), "the chat is over")
 	assert_false(a.hold or b.hold, "and they walk on")
 	assert_eq(a.onlooked, main.player)
+
+
+func test_a_second_line_replaces_the_first_and_both_fade_cleanly() -> void:
+	var main: Node = await _boot()
+	var p := _someone(main)
+	main.remarks.say(p, "První.")
+	await wait_seconds(0.5)
+	main.remarks.say(p, "Druhá.")
+	assert_eq(_said(p), "Druhá.", "the new line shows")
+	assert_eq(p.get_children().filter(func(c: Node) -> bool: return c is Label3D).size(), 1, "one line at a time")
+	# The first line's timer runs out after its label is gone: it must not trip over it.
+	await wait_seconds(Remarks.SHOW_S + 0.5)
+	assert_eq(_said(p), "", "and it fades")
+	assert_engine_error_count(0, "no timer calls into a freed line")
