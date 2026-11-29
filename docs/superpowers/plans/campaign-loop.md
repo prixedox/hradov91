@@ -662,3 +662,16 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
   no pub talk, a wet evening has both evening and rain talk, and two o'clock has only the
   everyday. Suites: unit 118/118, integration 356/356, no orphans, only the 7 provoked
   errors.
+
+- **S1.5 Densities raised; S3.1 closed.** The engine's actor LOD (8230ec6) runs far walkers
+  and cars light. On LOW, 80 walkers and 30 cars went from 14.1 fps to 56.7. Past about 100
+  walkers it drops again: 120/36 gives 38.1, and 150/40 gives 34.9. Main.PEDESTRIANS is now
+  80 and Main.TRAFFIC 30. The bigger pool showed two stalls:
+  - The broken-down car's driver waited at the kerb edge, where an angled car queued behind
+    the wreck swept him with its sensor. He now waits mid-pavement, and the engine (6a38db6)
+    no longer lets anyone on the pavement block a car.
+  - A police car got stuck behind a car that had pulled over for its siren. This passes on
+    6a38db6 and has been reported to engine-50 in case it comes back.
+  Engine 21a2fb6 also refills nearer the player, so the streets are busy straight after a
+  jump. Traffic has picked from CarCatalogue since S3.1, which closes S3.1. Suites: unit
+  118/118, integration 356/356, no orphans, no NaN, only the 7 provoked errors.
