@@ -17,6 +17,8 @@ func test_every_city_cell_is_within_budget() -> void:
 			node.add_child(WorldBuilder.prop_node(layout, i))
 		for chunk: Vector2i in index[cell].detail:
 			node.add_child(WorldBuilder.detail_node(layout, chunk))
+		for chunk: Vector2i in index[cell].countryside:
+			node.add_child(Countryside.build(layout, chunk))
 		var cost := FrameBudget.measure(node)
 		node.free()
 		assert_lte(cost.surfaces, FrameBudget.CELL_SURFACES, "cell %s builds %d surfaces" % [cell, cost.surfaces])
