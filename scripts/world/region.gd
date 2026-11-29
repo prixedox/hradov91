@@ -28,6 +28,7 @@ const DOLNI_LHOTA_HEIGHT := 6.0
 const DOLANY := Vector2(1500, 4900)
 const DOLANY_HEIGHT := 3.0
 const VILLAGE_LENGTH := 260.0
+const TOWN_STREET_INSET := 20.0
 const BEND_RADIUS := 60.0
 const BEND_STEP := deg_to_rad(20.0)
 const SEED := 1991
@@ -46,27 +47,30 @@ static func network() -> Array[Dictionary]:
 	var foot := Vector2(1700, west_ring.y)
 	var kc := KAMENEC_PAD.get_center()
 	var hc := HRANICNA_PAD.get_center()
-	var lhota_w := DOLNI_LHOTA - Vector2(VILLAGE_LENGTH / 2.0 + 20.0, 0)
-	var lhota_e := DOLNI_LHOTA + Vector2(VILLAGE_LENGTH / 2.0 + 20.0, 0)
-	var dolany_w := DOLANY - Vector2(VILLAGE_LENGTH / 2.0 + 20.0, 0)
-	var dolany_e := DOLANY + Vector2(VILLAGE_LENGTH / 2.0 + 20.0, 0)
+	var lhota_w := DOLNI_LHOTA - Vector2(VILLAGE_LENGTH / 2.0 + 10.0, 0)
+	var lhota_e := DOLNI_LHOTA + Vector2(VILLAGE_LENGTH / 2.0 + 10.0, 0)
+	var dolany_w := DOLANY - Vector2(VILLAGE_LENGTH / 2.0 + 10.0, 0)
+	var dolany_e := DOLANY + Vector2(VILLAGE_LENGTH / 2.0 + 10.0, 0)
 	var turn := Vector2(3600, avenue_east.y)
 	var r: Array[Dictionary] = []
 	# State road 1: the avenue on east, then south-east to the border town's west street.
-	r.append({points = [avenue_east, turn, Vector2(4200, 3500), Vector2(4300, 4400), Vector2(HRANICNA_PAD.position.x, hc.y)], width = ROAD_WIDTH})
+	r.append({points = [avenue_east, turn, Vector2(4200, 3500), Vector2(4300, 4400), Vector2(HRANICNA_PAD.position.x + TOWN_STREET_INSET, hc.y)], width = ROAD_WIDTH})
 	# State road 2: out of Družba's west ring, a serpentine up the ridge, down to Kamenec.
-	r.append({points = [west_ring, foot, Vector2(1600, 2500), Vector2(1850, 2300), Vector2(1650, 2100), Vector2(1900, 1900), Vector2(1600, 1700), Vector2(1350, 1550), Vector2(kc.x, KAMENEC_PAD.end.y)], width = ROAD_WIDTH})
+	r.append({points = [west_ring, foot, Vector2(1600, 2500), Vector2(1850, 2300), Vector2(1650, 2100), Vector2(1900, 1900), Vector2(1600, 1700), Vector2(1350, 1550), Vector2(kc.x, KAMENEC_PAD.end.y - TOWN_STREET_INSET)], width = ROAD_WIDTH})
 	# Kamenec and Hraničná placeholder streets, a cross each.
-	r.append({points = [Vector2(KAMENEC_PAD.position.x, kc.y), Vector2(KAMENEC_PAD.end.x, kc.y)], width = ROAD_WIDTH})
-	r.append({points = [Vector2(kc.x, KAMENEC_PAD.position.y), Vector2(kc.x, KAMENEC_PAD.end.y)], width = ROAD_WIDTH})
-	r.append({points = [Vector2(HRANICNA_PAD.position.x, hc.y), Vector2(HRANICNA_PAD.end.x, hc.y)], width = ROAD_WIDTH})
-	r.append({points = [Vector2(hc.x, HRANICNA_PAD.position.y), Vector2(hc.x, HRANICNA_PAD.end.y)], width = ROAD_WIDTH})
+	# They stop short of the pads' edges, so the roads out leave across the edge, not along it.
+	var k := KAMENEC_PAD.grow(-TOWN_STREET_INSET)
+	var h := HRANICNA_PAD.grow(-TOWN_STREET_INSET)
+	r.append({points = [Vector2(k.position.x, kc.y), Vector2(k.end.x, kc.y)], width = ROAD_WIDTH})
+	r.append({points = [Vector2(kc.x, k.position.y), Vector2(kc.x, k.end.y)], width = ROAD_WIDTH})
+	r.append({points = [Vector2(h.position.x, hc.y), Vector2(h.end.x, hc.y)], width = ROAD_WIDTH})
+	r.append({points = [Vector2(hc.x, h.position.y), Vector2(hc.x, h.end.y)], width = ROAD_WIDTH})
 	# The country road round the west and south, through both villages' through roads.
-	r.append({points = [Vector2(KAMENEC_PAD.position.x, kc.y), Vector2(550, 1700), Vector2(650, 2600), lhota_w], width = ROAD_WIDTH})
+	r.append({points = [Vector2(KAMENEC_PAD.position.x + TOWN_STREET_INSET, kc.y), Vector2(560, 1040), Vector2(550, 1700), Vector2(650, 2600), lhota_w], width = ROAD_WIDTH})
 	r.append({points = [lhota_w, lhota_e], width = ROAD_WIDTH})
 	r.append({points = [lhota_w, Vector2(700, 3500), Vector2(800, 4200), dolany_w], width = ROAD_WIDTH})
 	r.append({points = [dolany_w, dolany_e], width = ROAD_WIDTH})
-	r.append({points = [dolany_e, Vector2(2600, 5300), Vector2(3600, 5500), Vector2(hc.x, HRANICNA_PAD.end.y)], width = ROAD_WIDTH})
+	r.append({points = [dolany_e, Vector2(2600, 5300), Vector2(3600, 5500), Vector2(hc.x, HRANICNA_PAD.end.y - TOWN_STREET_INSET)], width = ROAD_WIDTH})
 	# Dolní Lhota's road on to the foot of state road 2.
 	r.append({points = [lhota_e, Vector2(1400, 3050), foot], width = ROAD_WIDTH})
 	# The unfinished motorway: from the south link toward the border, ending in the fields.
