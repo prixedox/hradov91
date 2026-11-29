@@ -15,6 +15,14 @@ func test_the_region_is_valid_and_the_city_is_flat() -> void:
 		assert_almost_eq(_layout.height_at(xz), 0.0, 0.01, "the city at %s stays at 0" % xz)
 
 
+func test_the_village_stands_on_its_pad() -> void:
+	var houses := _layout.buildings.filter(func(b: Dictionary) -> bool:
+		return b.kind in [&"house", &"semi_house"] and Region.FAR_PAD.has_point(b.rect.get_center()))
+	assert_gte(houses.size(), 10, "a village, not a farmstead")
+	for b: Dictionary in houses:
+		assert_almost_eq(_layout.height_at(b.rect.get_center()), Region.FAR_PAD_HEIGHT, 0.01, "level on the pad")
+
+
 func test_the_ridge_rises_and_the_river_cuts_below() -> void:
 	var off_road := Vector2(Region.RIDGE_X, 500)
 	assert_gt(_layout.height_at(off_road), 20.0, "a ridge, not a bump")

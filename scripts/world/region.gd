@@ -12,7 +12,7 @@ const ROAD_WIDTH := 7.0
 const RIDGE_X := 2000.0
 const RIDGE_HEIGHT := 45.0
 const RIDGE_WIDTH := 320.0
-## The far pad: an empty plateau where a village will stand.
+## The far pad: a plateau with a village on the road.
 const FAR_PAD := Rect2(3150, 80, 300, 240)
 const FAR_PAD_HEIGHT := 12.0
 const PAD_MARGIN := 60.0
@@ -24,6 +24,7 @@ static func build() -> EstateLayout:
 	var l := Hradov.build()
 	l.size = SIZE
 	l.roads.append({from = Vector2(IndustrialZone.EAST, Hradov.avenue_z()), to = Vector2(ROAD_END_X, Hradov.avenue_z()), width = ROAD_WIDTH})
+	Village.add(l, Vector2(FAR_PAD.get_center().x, Hradov.avenue_z()), ROAD_WIDTH, FAR_PAD.size.x - 40.0, SEED)
 	var t := TerrainShape.new(SEED)
 	# The city's own pad reaches out past its walls, so its edge streets stay level.
 	t.add_pad(Rect2(Hradov.origin, Hradov.SIZE).grow(10.0), 0.0, PAD_MARGIN)
