@@ -593,3 +593,16 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
   - Before that fix: unit 117/117, integration 343/343 without `test_vigilante.gd`, no
     orphans, only the 7 provoked errors. S1.4 is ticked once the full suite passes on the
     fixed engine.
+- **2026-11-29, S2.2 (Hradov's part, first cut): a test region with terrain.** `Region.build()`
+  holds:
+  - the city on its flat pad at the origin;
+  - a 3.5 km country road east over a 45 m ridge to a raised empty pad;
+  - a river cut along the south.
+  `main.layout_factory = Region.build` boots it. Tests:
+  - the city stays at height 0;
+  - the ridge rises and the river cuts below;
+  - the road never climbs steeper than 8 %;
+  - a traffic car drives the country road over the ridge, upright and on the surface.
+  Render check: the road runs through a cutting with near-vertical 30 m banks, and country
+  roads get town pavements. Both are asked of engine-50 (a bank slope limit, a pavement-free
+  country road). Not yet the game's world.
