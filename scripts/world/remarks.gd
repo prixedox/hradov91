@@ -26,7 +26,32 @@ const CHATS := [
 	["Kdy jede ta tramvaj?", "Měla jet před čtvrt hodinou.", "Tak jako vždycky."],
 	["Ve večerce maj banány, každej den!", "A kdo to má platit?"],
 	["Večer je hokej, přijdeš?", "Jestli mě stará pustí.", "Řekni, že jdeš na schůzi."],
+	["Prodávaj tu fabriku, slyšels?", "Komu? Těm z Prosperity?", "Komu jinýmu. Půlka lidí půjde domů."],
+	["Tvůj kluk už má práci?", "Prodává na tržnici rifle.", "No, aspoň něco."],
+	["Na náměstí otevřeli hernu.", "Další? To už je třetí.", "A pak se diví, kde jsou peníze."],
 ]
+## Small talk that belongs to a time of day or to the rain, added to CHATS when it fits.
+const TIMED_CHATS := {
+	&"morning": [
+		["Dobrý ráno. Ještě maj rohlíky?", "Poslední dva. Pospěšte si.", "Tak to beru oba."],
+		["Zase pojedu tramvají plnou jak plechovka.", "Aspoň že jede.", "Kdy naposled jela včas?"],
+		["Kafe už máte doma?", "Jenom to obyčejný. Na víc nemám."],
+	],
+	&"evening": [
+		["Jdeš na pivo?", "U Pětky čepujou do jedenácti.", "Tak jo, na jedno."],
+		["Viděls ten zápas?", "Prohráli jsme zase. Rozhodčí byl koupenej.", "Jako vždycky."],
+		["Paní, nebojíte se chodit takhle večer?", "Dřív se nikdo nebál.", "Dřív bylo všechno jinak."],
+	],
+	&"rain": [
+		["To je slejvák!", "A já si nevzal deštník.", "Tak pojďte pod stříšku."],
+		["Zase prší do sklepa?", "Domovník slíbil, že to spraví.", "To slibuje od jara."],
+		["Prý bude pršet celej tejden.", "Aspoň nemusím zalejvat."],
+	],
+}
+## Game minutes when the morning and evening talk is in the air, and how hard it must rain.
+const MORNING := Vector2(6 * 60, 10 * 60)
+const EVENING := Vector2(18 * 60, 23 * 60)
+const RAIN_TALK := 0.5
 ## A tough one answers a gun with this instead of begging.
 const TOUGH_GUN := ["Schovej to, frajere.", "Na mě s tím nechoď."]
 
@@ -183,6 +208,19 @@ func _tick_chat(delta: float) -> void:
 
 ## Two free walkers within CHAT_M of each other and CHAT_SEEN_M of Pavel stop, turn to each
 ## other and chat; false when no such pair is about.
+## The exchanges that fit `minutes` past midnight and `rain` (0 to 1): the everyday ones plus
+## the morning's, the evening's or the rain's when they apply.
+static func chat_pool(minutes: float, rain: float) -> Array:
+	var pool: Array = CHATS.duplicate()
+	if minutes >= MORNING.x and minutes < MORNING.y:
+		pool.append_array(TIMED_CHATS[&"morning"])
+	if minutes >= EVENING.x and minutes < EVENING.y:
+		pool.append_array(TIMED_CHATS[&"evening"])
+	if rain >= RAIN_TALK:
+		pool.append_array(TIMED_CHATS[&"rain"])
+	return pool
+
+
 func start_chat() -> bool:
 	var free: Array[Pedestrian] = []
 	for p: Pedestrian in _main.population.pedestrians:
@@ -198,7 +236,8 @@ func start_chat() -> bool:
 
 func _begin_chat(a: Pedestrian, b: Pedestrian) -> void:
 	_chat = [a, b]
-	_chat_lines = CHATS[_rng.randi() % CHATS.size()]
+	var pool := chat_pool(_main.clock.minutes, _main.weather.rain)
+	_chat_lines = pool[_rng.randi() % pool.size()]
 	_chat_line = 0
 	_chat_next_s = 0.6
 	for p: Pedestrian in _chat:

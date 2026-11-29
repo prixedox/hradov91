@@ -70,7 +70,7 @@ Since 2026-11-28 the areas below are worked in the order set by the full-scale p
       line, crossing the street, calling the police).
 - [x] Witnesses: a crime seen by a passer-by is reported after a delay, unless Pavel stops
       them.
-- [ ] More chats (12+ exchanges), some tied to the clock (morning queue for rolls, evening
+- [x] More chats (12+ exchanges), some tied to the clock (morning queue for rolls, evening
       pub talk) and the weather.
 - [ ] Daily routines: people head to the tram stop in the morning and the pub at night, and
       the streets empty after midnight.

@@ -127,3 +127,17 @@ func test_density_is_busiest_in_the_old_town_and_empty_outside() -> void:
 	assert_lt(Hradov.density(Vector2(100, 200)), 1.0, "estate a little less")
 	assert_lt(Hradov.density(Vector2(1000, 200)), Hradov.density(Vector2(100, 200)), "the works quieter")
 	assert_lt(Hradov.density(Vector2(1500, 200)), 0.1, "next to no one outside town")
+
+
+func test_chats_fit_the_hour_and_the_weather() -> void:
+	var morning := Remarks.chat_pool(7 * 60, 0.0)
+	assert_has(morning, Remarks.TIMED_CHATS[&"morning"][0], "rolls in the morning")
+	assert_does_not_have(morning, Remarks.TIMED_CHATS[&"evening"][0], "no pub talk at seven")
+	var wet_evening := Remarks.chat_pool(20 * 60, 0.8)
+	assert_has(wet_evening, Remarks.TIMED_CHATS[&"evening"][0])
+	assert_has(wet_evening, Remarks.TIMED_CHATS[&"rain"][0], "the rain is talked about")
+	assert_eq(Remarks.chat_pool(14 * 60, 0.0).size(), Remarks.CHATS.size(), "only everyday talk at two")
+	var count := Remarks.CHATS.size()
+	for pool: Array in Remarks.TIMED_CHATS.values():
+		count += pool.size()
+	assert_gte(count, 15, "a town's worth of small talk")

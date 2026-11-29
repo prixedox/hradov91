@@ -652,3 +652,13 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
     killing is reported before the victim is marked dead. Witnesses now check health.
   - The crime, carjack, grudge and street-event tests now wait out the call.
   - Suites: unit 117/117, integration 356/356, no orphans, only the 7 provoked errors.
+- **2026-11-29, D3 (S4.1): chats by hour and weather.** Small talk grows from 6 to 18
+  exchanges, all fictional:
+  - three more everyday ones;
+  - morning ones (6–10: rolls, the packed tram, coffee);
+  - evening ones (18–23: the pub, the lost match, walking home in the dark);
+  - rain ones (rain over 0.5).
+  `Remarks.chat_pool(minutes, rain)` picks what fits. Test: the morning pool has rolls and
+  no pub talk, a wet evening has both evening and rain talk, and two o'clock has only the
+  everyday. Suites: unit 118/118, integration 356/356, no orphans, only the 7 provoked
+  errors.
