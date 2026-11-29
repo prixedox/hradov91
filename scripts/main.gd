@@ -14,6 +14,10 @@ const RESPAWN_DELAY := 3.0
 const DEATH_PENALTY := 100
 const SETTINGS_PROBLEM_S := 6.0
 const TELEPORT_M := 60.0
+## The pool of townspeople and traffic round the player; the density decides how many of
+## them are out at once.
+const PEDESTRIANS := 32
+const TRAFFIC := 9
 ## The lock-up past the west end of the Družba garage row.
 const GUN_DEALER_AT := Vector3(55, 0.02, 33.5)
 const GUN_SHAKE := 0.3
@@ -152,7 +156,7 @@ func _ready() -> void:
 	add_child(crime_log)
 	crime_log.crime.connect(func(kind: Wanted.Crime, _at: Vector3) -> void: wanted.report(kind))
 	population = Population.spawn(layout, walk_graph, lane_graph, 1991, world.get_node("Cars"), player, crime_log,
-		Population.PEDESTRIANS, Population.TRAFFIC, Hradov.density, CarCatalogue.pick)
+		PEDESTRIANS, TRAFFIC, Hradov.density, CarCatalogue.pick)
 	add_child(population)
 	population.wanted = wanted
 	seat = CarSeat.new()

@@ -628,3 +628,13 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
   - Suites: unit 117/117, integration 351/351, no orphans, no NaN, only the 7 provoked
     errors.
   - The region is not the game's world yet; that is S2.5.
+- **2026-11-29, S1.5 measured, blocked on actor LOD.** Bench at LOW (Intel UHD 620, load
+  about 4 from other sessions), avg fps by pool:
+  - 32 walkers, 9 cars: 52.5;
+  - 80 walkers, 9 cars: 30.9;
+  - 32 walkers, 30 cars: 33.6;
+  - 80 walkers, 30 cars: 14.1.
+  Draw calls hardly change (501 to 565): the cost is CPU, about 0.4 ms per walker and
+  0.8 ms per car. The pool stays at 32 and 9 (now `Main.PEDESTRIANS` and `Main.TRAFFIC`). Light
+  movement for far walkers and cars (actor LOD) is asked of engine-50; the pool grows once
+  it lands.
