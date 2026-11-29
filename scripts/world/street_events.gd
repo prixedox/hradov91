@@ -45,9 +45,10 @@ const BREAKDOWN_RANGE := Vector2(30.0, 90.0)
 const FIX_M := 1.6
 const FIX_S := 3.0
 const FIX_PAY := 80
-## How far to the right of the broken car's centre line its driver waits: past the half of
-## the lane a traffic car's sensor sweeps, on the kerb side (traffic keeps right).
-const KERB_SIDE_M := 2.6
+## How far to the right of the broken car's centre line its driver waits: mid-pavement on the
+## kerb side (traffic keeps right). At the kerb edge, a car queued behind the wreck at an angle
+## still swept him with its sensor and waited for him forever.
+const KERB_SIDE_M := 3.6
 const BREAKDOWN_S := 90.0
 const BREAKDOWN_ALERT := "Porouchané auto u silnice. Řidič by potřeboval pomoct."
 const ASK := "Zase ten motor! Nerozumíte autům?"

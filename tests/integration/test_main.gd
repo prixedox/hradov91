@@ -81,7 +81,7 @@ func _enter_first_car(main: Node) -> Car:
 
 func test_main_has_cars_and_seat() -> void:
 	var main: Node = await _boot()
-	assert_eq(main.get_node("World/Cars").get_child_count(), main.layout.parked.size() + Population.TRAFFIC + 1, "parked cars, traffic and the patrol car outside the police station")
+	assert_eq(main.get_node("World/Cars").get_child_count(), main.layout.parked.size() + Main.TRAFFIC + 1, "parked cars, traffic and the patrol car outside the police station")
 	assert_not_null(main.seat)
 	var car := await _enter_first_car(main)
 	assert_same(main.seat.car, car)
@@ -130,8 +130,8 @@ func test_pause_while_driving() -> void:
 
 func test_main_populated() -> void:
 	var main: Node = await _boot()
-	assert_eq(main.population.pedestrians.size(), Population.PEDESTRIANS)
-	assert_eq(main.population.traffic.size(), Population.TRAFFIC)
+	assert_eq(main.population.pedestrians.size(), Main.PEDESTRIANS)
+	assert_eq(main.population.traffic.size(), Main.TRAFFIC)
 	for p in main.population.pedestrians:
 		assert_gt(p.global_position.distance_to(main.layout.spawn), Population.CLEAR_OF_SPAWN - 1.0)
 	for car in main.population.traffic:
@@ -414,5 +414,5 @@ func test_a_teleport_fills_the_streets_there_at_once() -> void:
 	await wait_physics_frames(3)
 	var near: int = main.population.pedestrians.filter(func(p: Pedestrian) -> bool:
 		return not Population.is_parked(p) and p.global_position.distance_to(to) <= Population.SETTLE_TO.y + 5.0).size()
-	assert_gt(near, Population.PEDESTRIANS / 4, "people about straight after the jump, not a few a round")
+	assert_gt(near, Main.PEDESTRIANS / 4, "people about straight after the jump, not a few a round")
 	await wait_physics_frames(1)

@@ -128,7 +128,7 @@ func test_killed_townspeople_are_replaced_out_of_sight() -> void:
 	var victim: Pedestrian = main.population.pedestrians[0]
 	victim.take_damage(500.0, main.player)
 	await wait_seconds(Pedestrian.CORPSE_TIME + 1.0)
-	assert_eq(main.population.pedestrians.size(), Population.PEDESTRIANS)
+	assert_eq(main.population.pedestrians.size(), Main.PEDESTRIANS)
 	var newest: Pedestrian = main.population.pedestrians[-1]
 	assert_gt(newest.global_position.distance_to(main.player.global_position), Population.REFILL_CLEAR_OF - 1.0)
 

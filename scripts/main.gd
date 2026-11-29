@@ -16,8 +16,8 @@ const SETTINGS_PROBLEM_S := 6.0
 const TELEPORT_M := 60.0
 ## The pool of townspeople and traffic round the player; the density decides how many of
 ## them are out at once.
-const PEDESTRIANS := 32
-const TRAFFIC := 9
+const PEDESTRIANS := 80
+const TRAFFIC := 30
 ## The lock-up past the west end of the Družba garage row.
 const GUN_DEALER_AT := Vector3(55, 0.02, 33.5)
 const GUN_SHAKE := 0.3
