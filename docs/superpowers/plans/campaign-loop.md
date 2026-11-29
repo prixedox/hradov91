@@ -688,3 +688,30 @@ The self-paced loop that turns HRADOV '91 into a finished game with a story camp
   staircase, up to 24% locally against the 8% grade, and sharp bends slope across where the
   legs' strips overlap. Engine-50 has a standalone repro. The branch is merged once the
   engine grades chains smoothly.
+
+## Paused 2026-11-29: where things stand and how to resume
+
+Resume with the same prompt:
+
+```
+/loop until game in size of gta san andreas.. with graphics, story, possibilities, pedestrians, number of cars, size of map, textures, etc.. write the plan first then go step by step
+```
+
+The work is on branch `s2-5-hradov`, which already merges `s2-3-roads` and `campaign`:
+- S2.3 regional roads: green.
+- S2.5a sídliště Jih, S2.5b the garden colony and S2.5d the station quarter: built.
+- The remarks timer fix.
+- Merge into `campaign` once both suites are green.
+
+Last full run on the branch: unit 134/134, integration 358 passing and 3 failing:
+- **test_police_gate**, spots (300, 150) and (210, 120): the police car stops a few metres
+  short and waits there (v 0, nothing beside it within 10 m) until the star decays. Not
+  traced further yet.
+- **test_soak:** Traffic4 waits for Pedestrian39, who is standing in the road near Družba's
+  west-ring zebra at (14, 66). This is probably the walker who cuts across the road, which
+  engine-50 could not reproduce. Send them a dump of the walker (velocity, is_on_floor,
+  process_mode, brain.previous/target, who last set it).
+
+Waiting on engine-50: water (the S2.5c river front) and a stadium kind (S2.5b's ground).
+Next after green: S2.5e hospital and militia barracks, then S2.5f moving the city to
+Region.HRADOV_AT.
